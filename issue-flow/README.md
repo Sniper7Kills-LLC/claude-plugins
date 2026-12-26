@@ -335,6 +335,7 @@ flowchart LR
     W -- "failed / rolled-back" --> F
     W -- "no deployment observed" --> T["check the merge message<br/>push a clean trigger commit"]
     F -- "code regression" --> H["type:hotfix issue<br/>standalone PR, CI on"] --> M
+    F -- "code regression" --> RV["revert pull request<br/>you choose"]
     F -- "config / secret / infra" --> U["park for human input"]
 ```
 
@@ -380,8 +381,11 @@ promotion from `dev` to the live branch.
    worktrees.
 5. **Deploy.** One background shell watches each merge to a terminal state. A
    deploy-verifier then drives a real browser to confirm the site works. On failure the
-   PM opens a `type:hotfix` issue (standalone, CI enabled), or parks the work for human
-   input on an infra or config cause.
+   PM opens a `type:hotfix` issue (standalone, CI enabled) and a pull request that reverts
+   the merge, and you choose between them. The PM never merges the revert on its own
+   authority. On an infra or config cause, it parks the work for human input. A revert does
+   not undo a migration. The hotfix lands the reverted work again with a revert of the
+   revert.
 6. **Report.** At every milestone the PM posts a terminal digest of 10 lines or fewer,
    updates the status issue body, and sends a push notification. Between milestones it
    stays quiet. The loop continues while workable backlog remains.

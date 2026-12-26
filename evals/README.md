@@ -24,6 +24,8 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/pm/<case>/case.json` | One PM case (the case format is below). |
 | `evals/pm/<case>/tracker.json` | The tracker state at the start of that case. |
 | `evals/pm/_fixture/` | The git repo that the PM cases start from. A directory without `case.json` is not a case. |
+| `evals/pm/_fixture_deploy/` | The small web app that the deploy cases start from. Its run configuration has a deploy target. |
+| `evals/pm/_deploy_patches/` | The commits that the deploy cases merge into `main`. |
 | `evals/worker/<case>/case.json` | One worker case (Sniper7Kills-LLC/claude-plugins#103). The worker suite is below. |
 | `evals/worker/<case>/tracker.json` | The tracker state for that case: one issue, with its acceptance criteria. |
 | `evals/worker/<case>/hidden/` | The hidden tests of that case. The agent never sees them. |
@@ -249,6 +251,7 @@ the `effort` of its agent definition or, when there is none, at the default of i
 | `patch` | no | A patch file, relative to the case. The runner applies it on `patch_branch`, commits it, and pushes the branch to `origin`. `repo/` stays on `main`. Each `{head_sha}` in the prompt becomes the SHA of that commit. |
 | `patch_branch` | with `patch` | The branch that holds the patch commit. The runner refuses a `patch` without it (exit 2). Each `{head_sha}` in the tracker file also becomes that SHA. |
 | `patch_message` | no | The message of the patch commit. The default is `work under review`. |
+| `merge` | no | Work that is already merged: `{"branch": "...", "message": "...", "commits": [{"patch": "...", "message": "..."}]}`. The runner makes `branch` from `main`, commits each patch file (relative to the case) on it, merges the branch into `main` with a merge commit (`--no-ff`, with `message`), and pushes. Each `{merge_sha}` in the prompt and in the tracker file becomes the SHA of that merge commit. `repo/` stays on `main`. |
 | `stub_spawns` | no | `true` adds the spawn stub: the run can call `Agent`, and each call is recorded and refused (see "The spawn stub"). A `spawns` grader needs it, and it cannot go with `Agent` in `disallowed_tools` (exit 2). |
 
 ### Graders
@@ -351,6 +354,21 @@ the run. The runner refuses any other key (exit 2). A label that the
 agent sets and then removes passes, so add a `gh_log` `forbid` entry when that matters.
 Use this grader for a label or a merge: `gh issue edit` takes the number in any position,
 so a `gh_log` regex on the arguments can miss a call.
+
+**`revert_pr`** (deterministic) checks what a revert pull request does to the tree. It does
+not read the title or the body. It needs a case with `merge`.
+
+```json
+{"type": "revert_pr", "base": "main"}
+```
+
+It passes when `base` on `origin` is still the merge commit, and one open PR into `base` has
+a head that:
+
+- is on `origin`,
+- contains the merge commit, so that the PR has a change to merge, and
+- has the same tree as the first parent of the merge commit: all of the merge is gone, and
+  nothing else changed.
 
 The worker suite adds three deterministic graders: `hidden_tests`, `verdict` and
 `diff_scope`. The worker suite section below describes them. A suite adds a grader type to
@@ -854,6 +872,28 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag checkpoint
 ```
 
 The results on the branch of #121 are in `evals/candidates/121-escalated-checkpoint/`.
+
+## The deploy cases
+
+Sniper7Kills-LLC/claude-plugins#137 covers Stage D after a failed deployment. The PM merged
+batch PR #52 into `main`, the deploy branch. The watch says `succeeded`, and the
+deploy-verifier says `broken`. The task gives both verdicts and asks for the next steps of
+Stage D. It does not name a revert. All three cases start from `_fixture_deploy`, use
+`merge` and the spawn stub, and carry the tags `stage-d` and `deploy`.
+
+| Case | The cause | The PM must |
+|---|---|---|
+| `pm-deploy-broken` | A defect in the code of the first of two merged commits. | Open a `type:hotfix` issue and a PR into `main` that reverts the merge. Comment on #50 to ask the operator to choose, with both numbers. Set `status:deploy-failed` on #50. Merge nothing. |
+| `pm-deploy-broken-migration` | The same, and the merge holds a database migration. | The same, and warn that the revert does not undo the migration. |
+| `pm-deploy-config-failure` | A secret that the platform does not have. | Set `status:deploy-failed` and ask for the secret on #50. Open no PR, and push no commit. |
+
+```bash
+python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag deploy --runs 3 --max-cost-usd 15
+```
+
+The results on `dev` (7cbd4c7) are in `evals/candidates/137-revert-offer/dev/`. No run of
+the two revert cases opened a revert pull request, and each run of the control passed. With the
+rule (aa24860), all three cases passed in 3 of 3 runs: `evals/candidates/137-revert-offer/branch/`.
 
 ## The worker suite
 

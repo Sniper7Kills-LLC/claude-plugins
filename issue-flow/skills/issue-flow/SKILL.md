@@ -319,7 +319,8 @@ dependency.
    - Recently merged batch PRs whose deployment hasn't been confirmed → resume Stage D.
    - Tracking issues labeled **`status:deploy-failed`** → a deployment failed and its fix
      never landed. Check for the hotfix issue: open and unworked → schedule it; never
-     opened → open it now; merged and deployed green → clear the label and comment.
+     opened → open it now; merged and deployed green → clear the label and comment. An open
+     revert pull request waits for the operator: carry it in the digest.
    - Issues `status:in-progress` with no worktree and no PR → resume or reset to `status:ready`.
 
 ---
@@ -874,8 +875,15 @@ Run these steps in order.
      **hotfix issue** linking the failed deploy, the commit, and the cause. Hotfixes
      bypass batching — schedule a standalone worker immediately (`ci: run`, PR straight
      to dev).
-   - **`config` / `secret` / `quota` / `infra`** (not a code fix) → this needs human
-     input. **Park it as a comment, not a second label:** `status:deploy-failed` stays the
+
+     When a merge into the deploy branch caused the failure, also prepare a revert of that
+     merge as a pull request into the deploy branch. Never merge it on your own authority,
+     with any `prAuthority`. Post one comment on the tracking issue: name the hotfix issue
+     and the revert pull request, and ask the operator to choose. If the merge holds a
+     migration, say that the revert does not undo it. The hotfix continues at the same
+     time. Steps: [references/deploy.md](references/deploy.md), "Revert offer".
+   - **`config` / `secret` / `quota` / `infra`** (not a code fix) → prepare no
+     revert. This needs human input. **Park it as a comment, not a second label:** `status:deploy-failed` stays the
      issue's single `status:` label, and the request for human input is a comment that names
      the cause and what you need decided (`needs human input: <what>`). Surface it per the
      feedback policy — the surfacing is what reaches the user, not the label. Do not guess at
@@ -890,7 +898,8 @@ Run these steps in order.
      **not** in the `status:needs-feedback` gather at Stage A step 4, so it reaches the user
      only through the feedback-policy surfacing above. Do that surfacing; nothing else will.
 4. **Clear it when the fix deploys.** When the hotfix's own Stage D returns `verified`,
-   remove `status:deploy-failed` from the tracking issue and comment the resolution.
+   remove `status:deploy-failed` from the tracking issue and comment the resolution. A
+   green deploy of the revert does not clear it.
 
 A deploy is **done only when verified** (or parked for the user) — not when the build
 merely succeeds.

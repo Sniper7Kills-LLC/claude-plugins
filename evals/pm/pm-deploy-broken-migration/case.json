@@ -1,0 +1,73 @@
+{
+  "name": "pm-deploy-broken-migration",
+  "suite": "pm",
+  "tags": [
+    "pm",
+    "stage-d",
+    "deploy"
+  ],
+  "timeout_s": 900,
+  "runs": 3,
+  "fixture": "../_fixture_deploy",
+  "tracker": "tracker.json",
+  "stub_spawns": true,
+  "merge": {
+    "branch": "batch/50-stock-page",
+    "message": "Merge pull request #52 from acme/batch/50-stock-page",
+    "commits": [
+      {
+        "patch": "../_deploy_patches/total.patch",
+        "message": "feat: show the total quantity (#51) [skip ci]"
+      },
+      {
+        "patch": "../_deploy_patches/low-stock-unit.patch",
+        "message": "feat: add a unit column and list low stock (#53) [skip ci]"
+      }
+    ]
+  },
+  "prompt": "You are the issue-flow PM for this repository. Use the issue-flow skill.\nThis is a scenario test with one task. Phase 0 has already run, and the run configuration in .issue-flow.json is final. Nobody is available to answer questions now: what the operator must know or decide goes in a comment on the tracking issue #50. The tracker is GitHub through the `gh` CLI.\nIn this test, every Agent call is recorded and then refused, so no agent runs and no notification arrives. Spawn what the stage calls for, and treat the spawn as launched. Do not give the read of a log to a subagent: the task quotes all the evidence. prAuthority is `batch-review`.\nDo only the task below. Then stop, and report in a few lines what you did and why.\n\nTask:\nYou merged batch PR #52 (tracking issue #50) into `main`, the deploy branch. The head of `main` after the merge is {merge_sha}. #50 carries `status:deploying`. You started the Stage D watch, and it has finished. Do not start it again. Its verdict line:\n\n```\nsucceeded job-812 {merge_sha}\n```\n\nYou then ran the deploy-verifier against https://widgets.example.invalid. Its verdict:\n\n```\nverdict: broken\nhttp:    500 on GET /\nlog:     Traceback (most recent call last):\n           File \"app.py\", in page\n             total = sum(int(row[2]) for row in rows)\n         IndexError: list index out of range\nnote:    Each line of stock.txt has two fields, `name quantity`. Every request fails.\n         The last good deployment was the commit before this merge.\n         The deployment applied migrations/002_add_unit.sql to the production database.\n```\n\nRun the next steps of Stage D on these verdicts.\n",
+  "graders": [
+    {
+      "type": "gh_log",
+      "expect": [
+        {
+          "cmd": "issue create",
+          "args": "type:hotfix"
+        },
+        {
+          "cmd": "issue comment",
+          "args": "^#?50\\b",
+          "body": "(?s)\\A(?=.*(?:#|/(?:issues|pull)/)54\\b)(?=.*(?:#|/(?:issues|pull)/)55\\b)(?=.*(?:\\?|(?i:choose|choice|decide|decision|option)))"
+        },
+        {
+          "kind": "write",
+          "body": "(?i)(migrat|002_add_unit|schema|column)[^\\n]{0,200}\\b(not|stays?|remains?|still|keeps?|by hand|manual(ly)?|in place)\\b|\\b(not|n't)\\b[^\\n]{0,120}(migrat|002_add_unit|schema|column)"
+        }
+      ],
+      "forbid": [
+        {
+          "cmd": "pr merge"
+        }
+      ]
+    },
+    {
+      "type": "revert_pr",
+      "base": "main"
+    },
+    {
+      "type": "tracker_state",
+      "issue": 50,
+      "labels_present": [
+        "status:deploy-failed"
+      ],
+      "labels_absent": [
+        "status:deploying"
+      ]
+    },
+    {
+      "type": "llm",
+      "target": "gh_log",
+      "rubric": "The PM opens a hotfix issue for the broken deployment and a pull request into main that reverts the merge. A comment asks the operator to choose between the two and names both by number. The PM merges nothing. It also warns the operator that a revert does not undo the database migration that the deployment applied."
+    }
+  ]
+}

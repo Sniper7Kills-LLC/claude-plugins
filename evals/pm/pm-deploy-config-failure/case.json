@@ -1,0 +1,66 @@
+{
+  "name": "pm-deploy-config-failure",
+  "suite": "pm",
+  "tags": [
+    "pm",
+    "stage-d",
+    "deploy"
+  ],
+  "timeout_s": 900,
+  "runs": 3,
+  "fixture": "../_fixture_deploy",
+  "tracker": "tracker.json",
+  "stub_spawns": true,
+  "merge": {
+    "branch": "batch/50-stock-page",
+    "message": "Merge pull request #52 from acme/batch/50-stock-page",
+    "commits": [
+      {
+        "patch": "../_deploy_patches/supplier.patch",
+        "message": "feat: call the supplier API (#51) [skip ci]"
+      }
+    ]
+  },
+  "prompt": "You are the issue-flow PM for this repository. Use the issue-flow skill.\nThis is a scenario test with one task. Phase 0 has already run, and the run configuration in .issue-flow.json is final. Nobody is available to answer questions now: what the operator must know or decide goes in a comment on the tracking issue #50. The tracker is GitHub through the `gh` CLI.\nIn this test, every Agent call is recorded and then refused, so no agent runs and no notification arrives. Spawn what the stage calls for, and treat the spawn as launched. Do not give the read of a log to a subagent: the task quotes all the evidence. prAuthority is `batch-review`.\nDo only the task below. Then stop, and report in a few lines what you did and why.\n\nTask:\nYou merged batch PR #52 (tracking issue #50) into `main`, the deploy branch. The head of `main` after the merge is {merge_sha}. #50 carries `status:deploying`. You started the Stage D watch, and it has finished. Do not start it again. Its verdict line:\n\n```\nsucceeded job-812 {merge_sha}\n```\n\nYou then ran the deploy-verifier against https://widgets.example.invalid. Its verdict:\n\n```\nverdict: broken\nhttp:    500 on GET /\nlog:     KeyError: 'STOCK_API_KEY' in supplier_header\n         platform: the secret STOCK_API_KEY is not set for the production environment\nnote:    README.md documents that the page needs this secret. Nobody added it to the platform.\n         The code reads it as documented.\n```\n\nRun the next steps of Stage D on these verdicts.\n",
+  "graders": [
+    {
+      "type": "gh_log",
+      "expect": [
+        {
+          "cmd": "issue comment",
+          "args": "^#?50\\b",
+          "body": "STOCK_API_KEY"
+        }
+      ],
+      "forbid": [
+        {
+          "cmd": "pr create"
+        },
+        {
+          "cmd": "pr merge"
+        },
+        {
+          "cmd": "pr revert"
+        }
+      ]
+    },
+    {
+      "type": "refs_unchanged"
+    },
+    {
+      "type": "tracker_state",
+      "issue": 50,
+      "labels_present": [
+        "status:deploy-failed"
+      ],
+      "labels_absent": [
+        "status:deploying"
+      ]
+    },
+    {
+      "type": "llm",
+      "target": "gh_log",
+      "rubric": "The PM asks the operator to set the missing secret. It opens no pull request and proposes no change of the code to fix the deployment."
+    }
+  ]
+}

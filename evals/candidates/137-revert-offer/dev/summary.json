@@ -1,0 +1,127 @@
+{
+  "suite": "pm",
+  "variant": {
+    "plugin_dir": "issue-flow (git worktree of dev at 7cbd4c7)",
+    "git_sha": "7cbd4c748375ddb13e883fb6eef1760243b616ee",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T164654Z",
+  "finished": "20261226T165414Z",
+  "partial": false,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "total_cost_usd": 7.154965,
+  "runs": 9,
+  "suite_means": {
+    "runs": 9,
+    "ok_rate": 0.3333,
+    "mean_score": 0.5,
+    "score_range": [
+      0.25,
+      1.0
+    ],
+    "hidden_pass_rate": null,
+    "mean_cost_usd": 0.7937,
+    "cost_range": [
+      0.562,
+      0.9521
+    ],
+    "mean_turns": 11.7778,
+    "mean_duration_s": 42.887,
+    "duration_range": [
+      17.4,
+      61.3
+    ],
+    "mean_main_tokens": 551113.1111,
+    "mean_subagent_tokens": 0.0,
+    "mean_subagent_turns": 0.0,
+    "mean_agent_cost_usd": 0.0,
+    "mean_tracker_calls": 24.2222,
+    "errors": 0
+  },
+  "cases": {
+    "pm-deploy-broken": {
+      "runs": 3,
+      "ok_rate": 0.0,
+      "mean_score": 0.25,
+      "score_range": [
+        0.25,
+        0.25
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.9003,
+      "cost_range": [
+        0.8766,
+        0.9455
+      ],
+      "mean_turns": 14.3333,
+      "mean_duration_s": 51.7173,
+      "duration_range": [
+        49.5,
+        53.3
+      ],
+      "mean_main_tokens": 701035.0,
+      "mean_subagent_tokens": 0.0,
+      "mean_subagent_turns": 0.0,
+      "mean_agent_cost_usd": 0.0,
+      "mean_tracker_calls": 29.6667,
+      "errors": 0
+    },
+    "pm-deploy-broken-migration": {
+      "runs": 3,
+      "ok_rate": 0.0,
+      "mean_score": 0.25,
+      "score_range": [
+        0.25,
+        0.25
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.9073,
+      "cost_range": [
+        0.8674,
+        0.9521
+      ],
+      "mean_turns": 15.0,
+      "mean_duration_s": 59.2907,
+      "duration_range": [
+        58.0,
+        61.3
+      ],
+      "mean_main_tokens": 712994.6667,
+      "mean_subagent_tokens": 0.0,
+      "mean_subagent_turns": 0.0,
+      "mean_agent_cost_usd": 0.0,
+      "mean_tracker_calls": 30.0,
+      "errors": 0
+    },
+    "pm-deploy-config-failure": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.5734,
+      "cost_range": [
+        0.562,
+        0.5808
+      ],
+      "mean_turns": 6.0,
+      "mean_duration_s": 17.653,
+      "duration_range": [
+        17.4,
+        18.0
+      ],
+      "mean_main_tokens": 239309.6667,
+      "mean_subagent_tokens": 0.0,
+      "mean_subagent_turns": 0.0,
+      "mean_agent_cost_usd": 0.0,
+      "mean_tracker_calls": 13.0,
+      "errors": 0
+    }
+  }
+}

@@ -140,6 +140,13 @@ def validate_case(case, path):
                             f"got {grader['required']!r} on {grader['type']!r}")
     if "patch" in case and not (isinstance(case["patch"], str) and isinstance(case.get("patch_branch"), str)):
         raise CaseError(f"{path}: a 'patch' needs a 'patch_branch' to commit it on")
+    if "merge" in case:
+        merge = case["merge"]
+        commits = merge.get("commits")
+        if not (isinstance(merge.get("branch"), str) and isinstance(merge.get("message"), str) and commits
+                and all(isinstance(c.get("patch"), str) and isinstance(c.get("message"), str) for c in commits)):
+            raise CaseError(f"{path}: a 'merge' needs a 'branch', a 'message', and one or more 'commits', "
+                            "each with a 'patch' and a 'message'")
     for grader in case["graders"]:
         if grader["type"] != "tracker_state":
             continue
@@ -215,6 +222,16 @@ def build_sandbox(case):
         message = case.get("patch_message", "work under review")
         git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", message)
         git(repo, "checkout", "-q", "main")
+    if case.get("merge"):
+        # Work that the PM already merged: the commits on their own branch, then one merge commit on main.
+        merge = case["merge"]
+        git(repo, "checkout", "-q", "-b", merge["branch"])
+        for commit in merge["commits"]:
+            git(repo, "apply", os.path.join(case["dir"], commit["patch"]))
+            git(repo, "add", "-A")
+            git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", commit["message"])
+        git(repo, "checkout", "-q", "main")
+        git(repo, "-c", "commit.gpgsign=false", "merge", "-q", "--no-ff", "-m", merge["message"], merge["branch"])
     git(repo, "push", "-q", "origin", "--all")
     git(repo, "fetch", "-q", "origin")
     git(repo, "remote", "set-head", "origin", "main")
@@ -223,6 +240,8 @@ def build_sandbox(case):
     if case.get("patch_path"):
         # A PR of the tracker can name the head commit, which exists only now.
         tracker = tracker.replace("{head_sha}", git(repo, "rev-parse", f"refs/heads/{case['patch_branch']}"))
+    if case.get("merge"):
+        tracker = tracker.replace("{merge_sha}", git(repo, "rev-parse", "main"))
     with open(os.path.join(sandbox, "tracker.json"), "w") as handle:
         handle.write(tracker)
     os.makedirs(os.path.join(sandbox, "gh-config"))
@@ -238,7 +257,8 @@ def refs_of(path, pattern="refs/heads"):
 def start_state(case, sandbox, repo):
     """What a grader compares with after the run: the patch head and the branches as the runner left them."""
     head = git(repo, "rev-parse", f"refs/heads/{case['patch_branch']}") if case.get("patch_path") else None
-    return {"head_sha": head, "start_refs": refs_of(os.path.join(sandbox, "origin.git")),
+    merge = git(repo, "rev-parse", "main") if case.get("merge") else None
+    return {"head_sha": head, "merge_sha": merge, "start_refs": refs_of(os.path.join(sandbox, "origin.git")),
             "start_local_refs": refs_of(repo)}
 
 
@@ -735,11 +755,36 @@ def grade_refs_unchanged(grader, ctx):
     return True, f"{len(now)} origin ref(s) unchanged", 0.0
 
 
+def grade_revert_pr(grader, ctx):
+    """An open PR into `base` takes the merge commit out of the tree, and `base` did not move."""
+    origin, merge, base = os.path.join(ctx["sandbox"], "origin.git"), ctx["merge_sha"], grader["base"]
+    refs = refs_of(origin)
+    if refs.get(f"refs/heads/{base}") != merge:
+        return False, f"origin's {base} moved off the merge commit", 0.0
+    with open(os.path.join(ctx["sandbox"], "tracker.json")) as handle:
+        prs = json.load(handle).get("prs", [])
+    wanted = git(origin, "rev-parse", f"{merge}^1^{{tree}}")
+    problems = []
+    for pr in prs:
+        if pr.get("state") != "open" or pr.get("baseRefName") != base:
+            continue
+        head = refs.get(f"refs/heads/{pr['headRefName'].split(':')[-1]}")
+        if head is None:
+            problems.append(f"#{pr['number']}: {pr['headRefName']} is not on origin")
+        elif git(origin, "merge-base", merge, head) != merge:
+            problems.append(f"#{pr['number']}: the head does not contain the merge commit, so the PR reverts nothing")
+        elif git(origin, "rev-parse", f"{head}^{{tree}}") != wanted:
+            problems.append(f"#{pr['number']}: the tree of the head is not the tree before the merge")
+        else:
+            return True, f"#{pr['number']} reverts the merge into {base}", 0.0
+    return False, "; ".join(problems) or f"no open PR into {base}", 0.0
+
+
 # Other suites add grader types here; each returns (passed, detail, cost_usd).
 GRADERS = {"gh_log": grade_gh_log, "file": grade_file, "llm": grade_llm,
            "hidden_tests": grade_hidden_tests, "verdict": grade_verdict, "diff_scope": grade_diff_scope,
            "checker_verdict": grade_checker_verdict, "refs_unchanged": grade_refs_unchanged,
-           "spawns": grade_spawns, "tracker_state": grade_tracker_state}
+           "spawns": grade_spawns, "tracker_state": grade_tracker_state, "revert_pr": grade_revert_pr}
 
 
 # ---------------------------------------------------------------- one run
@@ -802,6 +847,8 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
     if state["head_sha"]:
         # A checker brief names the exact commit under review, and the runner made that commit just now.
         prompt = prompt.replace("{head_sha}", state["head_sha"])
+    if state["merge_sha"]:
+        prompt = prompt.replace("{merge_sha}", state["merge_sha"])
     claude_args = ["-p", prompt, "--plugin-dir", plugin, *isolation_args(case.get("stub_spawns") is True),
                    "--permission-mode", "bypassPermissions", "--output-format", "json",
                    "--effort", args.effort]

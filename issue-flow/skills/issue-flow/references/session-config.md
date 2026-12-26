@@ -158,6 +158,10 @@ default `batch-review` a hotfix PR still needs a human approving review before t
 merges it. A run that must self-merge hotfixes unattended needs `autonomous`, chosen
 explicitly.
 
+**The revert of a failed deployment is the exception.** The PM never merges it on its own
+authority, with any value of `prAuthority`. The operator chooses the revert first
+([deploy.md](deploy.md), "Revert offer"), and then the batch-PR column governs its merge.
+
 Rules:
 
 - **`autonomous` on a public repository needs a separate confirmation, every session.**
