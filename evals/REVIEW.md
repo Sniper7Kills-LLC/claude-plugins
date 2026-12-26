@@ -51,7 +51,7 @@ The spread between the runs of one variant:
 |---|---|---|
 | lenses | $0.035, $0.23 to $0.32 | 8 s, 66 to 91 s |
 | plain-1 | $0.053, $0.24 to $0.41 | 48 s, 63 to 218 s |
-| plain-2 | $0.055, $0.19 to $0.33 | 9 s, 59 to 87 s |
+| plain-2 | $0.055, $0.19 to $0.33 | 8 s, 59 to 87 s |
 
 Each defect was fixed in 3 of 3 runs of each variant:
 
