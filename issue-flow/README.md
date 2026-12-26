@@ -544,6 +544,11 @@ triage and before every merge gate.
   person stays without a `status:` label until such a person adds `status:ready`. Their
   comments never reach a worker. See
   [collaboration](skills/issue-flow/references/collaboration.md#whose-text-a-worker-reads).
+- In a repository with `.issue-flow.json`, a hook refuses a `gh` or `tea` command that
+  prints issue or pull request text directly. It applies to your own session in that
+  repository too. To turn it off, set `ISSUE_FLOW_READ_GUARD` to `off` in the `env` of
+  `.claude/settings.json`, and start a new session. See
+  [the tracker-read guard](references/forge.md#the-tracker-read-guard).
 - On a public repository, the PM asks for a separate confirmation before it uses
   `prAuthority: autonomous`.
 

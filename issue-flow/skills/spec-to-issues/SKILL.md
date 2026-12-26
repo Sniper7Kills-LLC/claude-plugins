@@ -77,8 +77,8 @@ resolved in [../../references/forge.md](../../references/forge.md).
   documents.
 - **Dedup check — on ids, not titles.** Every issue this skill creates carries a marker
   naming its feature id: `<!-- spec:<slug> feature:<feature-id> -->`. Search existing
-  issue bodies for that marker before creating anything (`forge.issue.list` filtered on
-  `feature:<id>` in the body, plus a title search as a secondary signal). Titles get
+  issue bodies for that marker before creating anything (`forge.issue.list` with a search for
+  `feature:<id> in:body`, with no `body` field, plus a title search as a secondary signal). Titles get
   renamed between planning waves; ids do not, which is why they are the dedup key.
   **`feature:none` is a reserved marker value, never a feature id.** The PM writes it on
   a `type:spec-update` issue for a divergence that belongs to `spec.md` itself rather

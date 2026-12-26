@@ -120,6 +120,8 @@ dev ◄────────────────────────�
    `rtk git status`) and strips token-heavy output before it reaches context — for you
    and for every worker. Leave it in place: do not bypass it with `rtk proxy` except to
    debug an output the filter mangled.
+   A triage pass reads issue text with `forge.text.read`: `forge.issue.view` gives state
+   and labels only.
 6. **Every state change leaves a tracker trace** (label + comment). Someone reading only
    the tracker can reconstruct what happened — and so can Phase 0 recovery.
 
@@ -252,7 +254,8 @@ dependency.
    Find-or-create an open issue titled `issue-flow: session status — @<me>` labeled
    `flow:status`. The PM keeps its **body** updated with the current digest (shipped /
    in-flight / blocked / awaiting-feedback / active config) at every milestone — readable
-   from anywhere, survives restarts, and is a recovery input. The digest lives between
+   from anywhere, survives restarts, and is a recovery input. Before each edit, read the body with
+   `forge.text.raw` ([forge.md](../../references/forge.md#edit-a-body)). The digest lives between
    `<!-- issue-flow:begin @<me> -->` / `<!-- issue-flow:end @<me> -->` markers so human
    notes in the same body survive your edits. Never assign it to a worker; triage skips
    `flow:status`.
@@ -931,8 +934,8 @@ activity:
    authority, practices).
 2. **Status issue update:** rewrite **your marker block** in the body of your
    `issue-flow: session status — @<me>` issue with the same digest + timestamp,
-   preserving everything outside the markers (re-read the body first — a human may have
-   added notes). Don't spam comments; add one only for milestones worth a notification
+   preserving everything outside the markers (re-read the body first with `forge.text.raw`,
+   which is `trusted_text.py --raw`; a human may have added notes). Don't spam comments; add one only for milestones worth a notification
    trail. Never touch another operator's status issue.
 3. **Push notification** for milestones only (batch merged, deploy verified/failed,
    input needed, loop stopped): load `PushNotification` via

@@ -2,7 +2,7 @@
 """Print the text of one issue or pull request that a person with write access wrote or accepted.
 
     python3 "${CLAUDE_PLUGIN_ROOT}/scripts/trusted_text.py" <number>
-        [--repo <owner>/<name>] [--forge github|gitea] [--host <GitHub Enterprise host>]
+        [--repo <owner>/<name>] [--forge github|gitea] [--host <GitHub Enterprise host>] [--raw]
 
 The output is one JSON object: number, kind, url, state, labels, author,
 permission, accepted, reason, title, body, comments, heldBack and lookups. A held-back
@@ -16,6 +16,12 @@ item has an author, a kind and a URL, and no text.
 
 Every failed lookup counts as no write access. Exit 1 and no output: the issue
 or its comments are not readable, or the answer can come from a wrong server.
+
+With `--raw`, the output is the body only, with no cleaning, to edit it and write it back.
+It comes out only when the author and each editor have write access. If not, exit 1 and no
+output. Gitea keeps no edit history, but lets only the author and a user with write access
+to the issues or pull requests edit a body. So on Gitea, the author needs write access, and
+no team can edit bodies without write access to the code.
 
 On GitHub, the Git remotes of the checkout give the host. The answer must come from a
 host of the remotes that name the repository. With `--host` or GH_HOST, the script
@@ -47,13 +53,13 @@ SWAP = timedelta(seconds=5)
 # Characters that show nothing and that are not in the Unicode categories Cc and Cf.
 INVISIBLE = re.compile("[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2065\u2800\u3164\uffa0"
                        "\ufe00-\ufe0f\ufff0-\ufff8\U000e0000-\U000e0fff]")
-EDITS_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
+EDITS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $after: String) {
   repository(owner: $owner, name: $name) {
     issueOrPullRequest(number: $number) {
       ... on Issue { lastEditedAt editor { login }
-        userContentEdits(first: 100) { pageInfo { hasNextPage } nodes { editedAt editor { login } } } }
+        userContentEdits(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { editedAt editor { login } } } }
       ... on PullRequest { lastEditedAt editor { login }
-        userContentEdits(first: 100) { pageInfo { hasNextPage } nodes { editedAt editor { login } } } }
+        userContentEdits(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { editedAt editor { login } } } }
     }
   }
 }"""
@@ -345,28 +351,36 @@ class Reader:
                     removed = removed if added else time
         return accepted
 
-    def body_edits(self, number, url):
-        """Return (time, editor) for each edit of the body. Gitea keeps no such record."""
+    def body_edits(self, number, url, every_page=False):
+        """Return (time, editor) for each edit of the body. Gitea keeps no such record.
+
+        Without `every_page`, a history of more than 100 edits is a failure.
+        """
         if self.forge != "github":
             return []
         match = re.search(r"//[^/]+/([^/]+)/([^/]+)/", url)
         if not match:
             raise ReadError(f"no repository in {url!r}")
-        answer = self.call("graphql", "-f", f"query={EDITS_QUERY}", "-f", f"owner={match[1]}",
-                           "-f", f"name={match[2]}", "-F", f"number={number}")
-        try:
-            if answer.get("errors"):
-                raise ReadError(str(answer["errors"]))
-            item = answer["data"]["repository"]["issueOrPullRequest"]
-            edits = item["userContentEdits"]
-            if edits["pageInfo"]["hasNextPage"]:
-                raise ReadError("more than 100 edits")
-            found = [(when(edit["editedAt"]), login_of(edit, "editor")) for edit in edits["nodes"]]
-            if item.get("lastEditedAt"):
-                found.append((when(item["lastEditedAt"]), login_of(item, "editor")))
-        except (AttributeError, KeyError, TypeError, ValueError):
-            raise ReadError(f"unexpected edit history: {answer}")
-        return found
+        found, cursor = [], []
+        for _ in range(MAX_PAGES):
+            answer = self.call("graphql", "-f", f"query={EDITS_QUERY}", "-f", f"owner={match[1]}",
+                               "-f", f"name={match[2]}", "-F", f"number={number}", *cursor)
+            try:
+                if answer.get("errors"):
+                    raise ReadError(str(answer["errors"]))
+                item = answer["data"]["repository"]["issueOrPullRequest"]
+                edits = item["userContentEdits"]
+                found += [(when(edit["editedAt"]), login_of(edit, "editor")) for edit in edits["nodes"]]
+                if item.get("lastEditedAt"):
+                    found.append((when(item["lastEditedAt"]), login_of(item, "editor")))
+                if not edits["pageInfo"]["hasNextPage"]:
+                    return found
+                if not every_page:
+                    raise ReadError("more than 100 edits")
+                cursor = ["-f", f"after={edits['pageInfo']['endCursor']}"]
+            except (AttributeError, KeyError, TypeError, ValueError):
+                raise ReadError(f"unexpected edit history: {answer}")
+        raise ReadError(f"more than {MAX_PAGES} pages of edits")
 
     def acceptance(self, number, url, labels):
         """Return (accepted, reason) for an item whose author has no write access."""
@@ -404,7 +418,8 @@ class Reader:
             for record in self.pages(tail):
                 yield "review-comment", record
 
-    def read(self, number):
+    def item(self, number):
+        """Return the record of an issue or a pull request, from a permitted server."""
         item = self.call(self.path(f"issues/{number}"))
         if not isinstance(item, dict) or "body" not in item:
             raise ReadError(f"issue {number}: {item}")
@@ -413,6 +428,39 @@ class Reader:
         if self.hosts and answered not in self.hosts:
             raise ReadError(f"the repository is on {' or '.join(sorted(self.hosts))}, and the answer is from "
                             f"{answered or 'an unknown host'}. To select the server, set GH_HOST.")
+        return item
+
+    def teams_can_edit_without_code(self, is_pr):
+        """Gitea: True when a team can edit these bodies and cannot write the code."""
+        teams = self.call(self.path("teams"))
+        if isinstance(teams, dict) and teams.get("message") == NO_ORGANIZATION:
+            return False
+        unit = "repo.pulls" if is_pr else "repo.issues"
+        try:
+            return any(team["units_map"].get(unit) in WRITE["gitea"]
+                       and team["units_map"].get("repo.code") not in WRITE["gitea"] for team in teams)
+        except (AttributeError, KeyError, TypeError):
+            raise ReadError(f"the teams are not readable: {teams}")
+
+    def raw(self, number):
+        """Return the body with no cleaning, when only people with write access wrote it."""
+        item = self.item(number)
+        url, author = item.get("html_url", ""), login_of(item)
+        if not self.can_write(author):
+            raise ReadError(f"--raw: the author {author} has no write access")
+        if self.forge == "github":
+            outside = {str(who) for _, who in self.body_edits(number, url, every_page=True)
+                       if not self.can_write(who)}
+            if outside:
+                raise ReadError(f"--raw: edited by {', '.join(sorted(outside))}, with no write access")
+        elif self.teams_can_edit_without_code(bool(re.search(r"/pulls?/\d+$", url))):
+            raise ReadError("--raw: a team can edit this body and has no write access to the code, "
+                            "and Gitea gives no edit history")
+        return item["body"] or ""
+
+    def read(self, number):
+        item = self.item(number)
+        url, author = item.get("html_url", ""), login_of(item)
         is_pr = bool(item.get("pull_request") or re.search(r"/pulls?/\d+$", url))
         labels = [label["name"] for label in item.get("labels") or []]
         result = {"number": number, "kind": "pr" if is_pr else "issue", "url": url,
@@ -452,6 +500,8 @@ def main(argv=None):
     parser.add_argument("--repo", help="owner/name; the default is the repository of the checkout")
     parser.add_argument("--forge", choices=("github", "gitea"), default="github")
     parser.add_argument("--host", help="the GitHub host; the default is the host of the Git remotes")
+    parser.add_argument("--raw", action="store_true",
+                        help="print the body only, with no cleaning, to edit it")
     args = parser.parse_args(argv)
     host = args.host
     hosts = {host} if host == "github.com" else set()  # `gh` gets no --hostname for github.com.
@@ -461,7 +511,7 @@ def main(argv=None):
         reader = Reader(args.forge, args.repo, host, hosts=hosts)
         if args.forge == "gitea" and args.repo:
             reader.check_login()
-        result = reader.read(args.number)
+        result = reader.raw(args.number) if args.raw else reader.read(args.number)
     except ReadError as error:
         hint = " The forge is github; for a Gitea repository, pass --forge gitea." if args.forge == "github" else ""
         if len(hosts) > 1:
@@ -471,7 +521,10 @@ def main(argv=None):
             hint += f" The host from the Git remotes is {host}; to use a different one, pass --host."
         print(f"trusted_text: {error}{hint}", file=sys.stderr)
         return 1
-    print(json.dumps(result, indent=2))
+    if args.raw:
+        sys.stdout.write(result)
+    else:
+        print(json.dumps(result, indent=2))
     return 0
 
 
