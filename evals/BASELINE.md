@@ -1,7 +1,8 @@
 # Eval baseline: issue-flow 0.20.0
 
-This file records the numbers of issue-flow 0.20.0 on both eval suites. A later change is
-compared with these numbers by `scripts/eval-compare.py` (Sniper7Kills-LLC/claude-plugins#106).
+This file records the numbers of issue-flow 0.20.0 on both eval suites. The first changes after
+it were compared with these numbers by `scripts/eval-compare.py`
+(Sniper7Kills-LLC/claude-plugins#106).
 The PM run records are in `evals/baselines/0.20.0/pm/`. The worker suite was measured again after
 Sniper7Kills-LLC/claude-plugins#124: its records are in `evals/baselines/0.20.0/worker/` and
 `worker-large/` (Opus worker), and in `evals/baselines/0.21.0/worker/` and `worker-large/`

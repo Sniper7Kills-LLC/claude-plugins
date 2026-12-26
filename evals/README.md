@@ -38,7 +38,7 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/review/variants/` | One patch for each variant of the self-review step. |
 | `evals/REVIEW.md` | The report that compares the self-review variants. |
 | `evals/results/` | Run results. Git ignores this directory. |
-| `evals/baselines/<suite>/` | The newest full run records of each suite: `pm/`, `worker/`, `checker/` and `checker-test-changes/`. |
+| `evals/baselines/<suite>/` | The newest full run records of the PM, worker and checker suites: `pm/`, `worker/`, `checker/` and `checker-test-changes/`. |
 | `evals/BASELINE.md` | The numbers of the 0.20.0 and 0.21.0 measurements. |
 | `evals/rule-inventory.json` | The rule inventory of the PM `SKILL.md` at 0.20.0. `python3 scripts/rule-coverage.py extract` makes it, and `check` verifies a skill tree against it (Sniper7Kills-LLC/claude-plugins#104). |
 
@@ -740,7 +740,7 @@ or one result mixes two modes, it refuses and exits 5. A record without the key 
 
 Before the rules, the script compares the `effort` of the two results. When they differ,
 or one result has no `effort`, it refuses and exits 5. Run the candidate with the
-`--effort` of the baseline. The 0.20.0 baselines are `medium`.
+`--effort` of the baseline. All baselines are `medium`.
 
 The exit code is 0 for `ship`, 1 for `do not ship`, 3 for `hybrid`, 2 for bad input, and 5
 for a refusal: a different or unknown effort, a different permission mode, an incomplete
@@ -775,7 +775,7 @@ The first 3 runs of `pm-triage` failed because of a grader error, not a PM error
 `args` regex was matched with `re.M`, so the forbid entry `^4\b` (issue #4) matched a line
 `4. How often …` in the body of the comment on #2. The fix: `args` now anchors at the
 start of the arguments only, and `body` still matches line by line. `pm-triage` then ran
-3 more times. `superseded-pm-triage.json` keeps the first 3 runs.
+3 more times. `evals/baselines/0.20.0/pm/superseded-pm-triage.json` keeps the first 3 runs.
 
 ## Session-level PM cases
 
