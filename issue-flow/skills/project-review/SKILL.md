@@ -97,8 +97,9 @@ have damaged.
    the repo has a seed script; note any seeded credentials for the explorer briefs.
 4. **Scope — what shipped recently.** The review focuses on recent issue-flow output,
    plus a first-run pass:
-   - Find the last review marker: `forge.issue.list` with a search for
-     `project-review in:body`, with no `body` field. Read each match with `forge.text.read`
+   - Find the last review marker: `forge.issue.list` over all states
+     (`--state all`) with a search for `project-review in:body` (on Gitea, the plain keyword
+     `project-review`), with no `body` field. Read each match with `forge.text.read`
      and find `<!-- project-review:` in the body. Recent = closed issues / merged batch
      PRs since then (else since the user-given range, else ~the last 30 days).
    - `forge.issue.list` with `state: closed` + merged `Epic/Batch` PRs → group into
@@ -171,9 +172,10 @@ Sub-agents **report**; only the PM files. On all verdicts collected:
 
 1. **Merge findings** from every explorer, the auditor, and the Phase 1 E2E failures.
 2. **Dedup** — within the run (two explorers hitting the same broken API → one issue
-   listing both flows) and against the tracker (`forge.issue.list` with a search for
-   `<title keywords>`, and one for `project-review in:body` to find the issues of prior
-   runs, with no `body` field; read each match with `forge.text.read`).
+   listing both flows) and against the tracker (`forge.issue.list` over all states
+   (`--state all`) with a search for `<title keywords>`, and one for
+   `project-review in:body` (on Gitea, the plain keyword `project-review`) to find the
+   issues of prior runs, with no `body` field; read each match with `forge.text.read`).
    Update/comment an existing issue instead of double-filing.
 3. **Apply the filing gate** — [../../references/finding-policy.md](../../references/finding-policy.md).
    A finding earns an issue in five cases and never otherwise: **behavior**, **a

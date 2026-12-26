@@ -508,24 +508,28 @@ def api_read(forge, endpoint, flags, following):
     if method != "GET" or "--silent" in flags:
         return False
     path = re.sub(r"^https?://[^/]+", "", endpoint.split("?")[0]).strip("/")
-    path = re.sub(r"//+", "/", path)
     path = re.sub(r"^api/v\d+/", "", path)
+    # A file or a git object is surely not tracker text. Each other form, for example one with an
+    # expansion or a `..` segment, can lead to a different path, so the checks below decide it.
+    name = r"(?:[\w.-]+|\{owner\}|\{repo\}|:owner|:repo)"
+    if re.match(rf"repos/{name}/{name}/(?:contents|git)/", path) and not re.search(r"[$`%]", path) \
+            and not {"", ".", ".."} & set(path.split("/")):
+        return False
     # An event feed holds whole issues and comments. Gitea also gives a pull request by its two branches.
-    whole = re.search(r"(?:^|/)repos/(?:[^/]+/){1,2}(?:(?:issues/)?events(?:/\d+)?$|"
-                      r"pulls/(?!comments/)[^\d$<{/][^/]*/.)|"
-                      r"^(?:search/|user/|orgs/[^/]+/)?issues$|/issues/search$", path)
+    feeds = (r"(?:^|/)repos/(?:[^/]+/){1,2}(?:(?:issues/)?events(?:/\d+)?$|"
+             r"pulls/(?!comments/)[^\d$<{/][^/]*/.)|"
+             r"^(?:search/|user/|orgs/[^/]+/)?issues$|/issues/search$")
+    # A repeated slash does not hide a feed.
+    whole = any(re.search(feeds, form) for form in (path, re.sub(r"//+", "/", path)))
     if not whole:
-        # `repos/` names a repository in one segment (a variable) or two. A different depth
-        # is, for example, a file path or a branch name. An expansion can hold a `/`.
-        match = re.search(r"(?:^|/)(?:repos/(?:[^/]+/){1,2}(?:commits/.+?/)?|repositories/[^/]+/)"
-                          r"(?:issues|pulls)(/.*)?$", re.sub(r"\$\{[^}]*\}|\$\([^)]*\)", "$x", path))
+        match = re.search(r"(?:^|/)(?:repos/.+?|repositories/[^/]+)/(?:issues|pulls)(/.*)?$", path)
         if not match:
             return False
         # A different last part, for example `labels`, `files` or `<n>.diff`, holds no text.
         parts = (match[1] or "").split("/")[1:]
         if not all(re.fullmatch(r"\d+|.*[$<{].*(?<!\.diff)(?<!\.patch)|comments|reviews|timeline|parent|"
                                 r"sub_issues|relates_to|artifacts|dependencies|blocked_by|blocking|blocks|"
-                                r"pinned|times", part) for part in parts):
+                                r"pinned|times|", part) for part in parts):
             return False
     # `comments` is a number in each REST record, except in a timeline.
     return not filtered(values(flags, "-q", "--jq") if forge == "gh" else [], following,
@@ -651,8 +655,7 @@ def reason(call):
         "`--jq '.[] | {number, state}'`.\n\n"
         "To edit a body that the loop maintains, read it with the same script and `--raw`, "
         "change the file, and write it back with `--body-file` (references/forge.md).\n\n"
-        "To turn this check off, put this in the project's .claude/settings.json and start a "
-        'new session:\n    "env": { "ISSUE_FLOW_READ_GUARD": "off" }'
+        "The README of the issue-flow plugin tells a person how to change this check."
     )
 
 

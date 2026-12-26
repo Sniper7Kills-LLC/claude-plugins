@@ -166,6 +166,19 @@ REFUSED = [
     "gh api repos/o/r//issues/5",
     "gh api repos/{owner}/{repo}/commits/$SHA/pulls",
     "gh api repos/$REPO/commits/release/1.0/pulls",
+    # Only a plain `contents` or `git` path is surely not tracker text.
+    "gh api repos/${R:-${O}/a/b}/issues/5",
+    "gh api repos/o/r/./issues/5",
+    "gh api repos/./o/r/issues/5",
+    "gh api repos/o/r/x/../issues/5",
+    "gh api repos/o/r/./issues",
+    "gh api repos/o/r/%2e/issues/5",
+    "gh api repos/o/r/contents/../issues/5",
+    "gh api repos/o/r/git/%2e%2e/issues/5",
+    "gh api repos/o/r/contents/$P/issues/5",
+    "gh api repos/o/r/contents//issues/5",
+    "gh api repos/o/../contents/issues/5",
+    "gh api repos/o/r/issues//5",
 ]
 
 ALLOWED = [
@@ -378,6 +391,15 @@ class RuleText(unittest.TestCase):
                 with self.subTest(path=path, block=block[:80]):
                     self.assertIsNone(guard.find_read(block))
 
+    def test_every_inline_command_passes(self):
+        for path in ["skills/issue-flow/references/deploy.md", "skills/project-review/SKILL.md"]:
+            prose = re.sub(r"^ *```.*?^ *```", "", self.text(path), flags=re.M | re.S)
+            for code in re.findall(r"`([^`]+)`", prose):
+                code = " ".join(code.split())
+                if code.startswith(("gh ", "tea ")):
+                    with self.subTest(path=path, code=code):
+                        self.assertIsNone(guard.find_read(re.sub(r"<[^<>]+>", "5", code)))
+
     def test_the_worker_pull_request_lookup_passes(self):
         lines = [line for line in self.text("agents/issue-worker.md").splitlines() if "`tea api " in line]
         self.assertTrue(lines)
@@ -421,6 +443,13 @@ class Hook(unittest.TestCase):
         reason = answer["permissionDecisionReason"]
         self.assertIn(os.path.join(PLUGIN, "scripts", "trusted_text.py"), reason)
         self.assertIn("--raw", reason)
+
+    def test_the_refusal_does_not_tell_how_to_turn_the_check_off(self):
+        self.project()
+        reason = self.run_hook()["permissionDecisionReason"]
+        self.assertNotIn("ISSUE_FLOW_READ_GUARD", reason)
+        self.assertNotIn("settings.json", reason)
+        self.assertIn("README", reason)
 
     def test_denies_from_a_subdirectory(self):
         self.project()
