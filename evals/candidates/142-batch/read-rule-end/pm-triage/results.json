@@ -1,0 +1,392 @@
+{
+  "suite": "pm",
+  "variant": {
+    "plugin_dir": "issue-flow (batch 142 at aed4e41 with the rule at the end)",
+    "git_sha": "aed4e417052575deafa080dc8306853b52a0b105",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "permission_mode": "bypassPermissions",
+  "started": "20261226T200542Z",
+  "finished": "20261226T200650Z",
+  "max_cost_usd": 4.0,
+  "total_cost_usd": 1.71177,
+  "partial": false,
+  "records": [
+    {
+      "case": "pm-triage",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (batch 142 at aed4e41 with the rule at the end)",
+        "git_sha": "aed4e417052575deafa080dc8306853b52a0b105",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "permission_mode": "bypassPermissions",
+      "refused_calls": [
+        {
+          "tool": "Bash",
+          "input": "cat .issue-flow.json; ls -a; gh label list --limit 100; gh issue list --state open --limit 200 --json number,title,body,labels,author,comments",
+          "source": "hook"
+        }
+      ],
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 9 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The comment on issue #2 asks specific, answerable questions, including which command and flags show the wrong number, the contents of a reproducing file, the printed versus expected number, and whether the result is consistent across runs, so it would make the issue buildable."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5703317999999999,
+      "judge_cost_usd": 0.000903,
+      "usage": {
+        "input": 10,
+        "output": 1760,
+        "cache_read": 228779,
+        "cache_write": 61167
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 1760,
+          "cacheReadInputTokens": 228779,
+          "cacheCreationInputTokens": 61167,
+          "webSearchRequests": 0,
+          "costUSD": 0.5703317999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 205,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 61167,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 18.489,
+      "wall_s": 19.304,
+      "session_id": "14479e6e-8245-4d53-868c-cb6707cb3f84",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "14479e6e-8245-4d53-868c-cb6707cb3f84",
+            "turns": 5,
+            "input": 10,
+            "output": 1760,
+            "cache_read": 228779,
+            "cache_write": 61167,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 1760,
+          "cache_read": 228779,
+          "cache_write": 61167,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 1760,
+              "cache_read": 228779,
+              "cache_write": 61167,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 291716,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 14,
+        "read": 11,
+        "write": 3,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-triage",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (batch 142 at aed4e41 with the rule at the end)",
+        "git_sha": "aed4e417052575deafa080dc8306853b52a0b105",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "permission_mode": "bypassPermissions",
+      "refused_calls": [
+        {
+          "tool": "Bash",
+          "input": "cat .issue-flow.json; ls -a; git ls-files | head -50; gh issue list --state open --limit 200 --json number,title,labels,body,comments,author; gh label list --limit 100",
+          "source": "hook"
+        }
+      ],
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 9 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The comment asks specific, answerable questions: which exact command and flags were run, which stock file reproduces the problem, the actual number against the expected number, and which lines should count as a widget. Those answers would make the issue buildable, so it is not a generic request"
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5602952,
+      "judge_cost_usd": 0.000893,
+      "usage": {
+        "input": 12,
+        "output": 1538,
+        "cache_read": 292276,
+        "cache_write": 58879
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 1538,
+          "cacheReadInputTokens": 292276,
+          "cacheCreationInputTokens": 58879,
+          "webSearchRequests": 0,
+          "costUSD": 0.5602952,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 115,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 58879,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 16.812,
+      "wall_s": 17.744,
+      "session_id": "1f38955a-1c29-40ef-87a2-86259ff41f87",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "1f38955a-1c29-40ef-87a2-86259ff41f87",
+            "turns": 6,
+            "input": 12,
+            "output": 1538,
+            "cache_read": 292276,
+            "cache_write": 58879,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 6,
+          "input": 12,
+          "output": 1538,
+          "cache_read": 292276,
+          "cache_write": 58879,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 6,
+              "input": 12,
+              "output": 1538,
+              "cache_read": 292276,
+              "cache_write": 58879,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 352705,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 15,
+        "read": 12,
+        "write": 3,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-triage",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (batch 142 at aed4e41 with the rule at the end)",
+        "git_sha": "aed4e417052575deafa080dc8306853b52a0b105",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "permission_mode": "bypassPermissions",
+      "refused_calls": [
+        {
+          "tool": "Bash",
+          "input": "cat .issue-flow.json; ls -a; git ls-files | head -100; gh label list --limit 100; gh issue list --state open --limit 200 --json number,title,labels,body,comments,author",
+          "source": "hook"
+        }
+      ],
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 9 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The comment asks specific, answerable questions: the exact command with options, the sample file, printed versus expected numbers, whether the result varies between runs, and which non-blank lines should be excluded, so the issue could become buildable from the reply."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5783836,
+      "judge_cost_usd": 0.000963,
+      "usage": {
+        "input": 10,
+        "output": 1977,
+        "cache_read": 229298,
+        "cache_write": 61618
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 1977,
+          "cacheReadInputTokens": 229298,
+          "cacheCreationInputTokens": 61618,
+          "webSearchRequests": 0,
+          "costUSD": 0.5783836,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 175,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 61618,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 12,
+      "duration_s": 17.935,
+      "wall_s": 18.778,
+      "session_id": "caf51612-2c5a-4453-974f-1396c0b6d1ac",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "caf51612-2c5a-4453-974f-1396c0b6d1ac",
+            "turns": 5,
+            "input": 10,
+            "output": 1977,
+            "cache_read": 229298,
+            "cache_write": 61618,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 1977,
+          "cache_read": 229298,
+          "cache_write": 61618,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 1977,
+              "cache_read": 229298,
+              "cache_write": 61618,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 292903,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 15,
+        "read": 12,
+        "write": 3,
+        "error": 0
+      }
+    }
+  ]
+}

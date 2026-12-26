@@ -238,8 +238,9 @@ where a path ends, it writes `<input with a local path>` for the whole input.
 
 `evals/candidates/135-auto-mode/` holds 3 runs on Claude Code 2.1.358, with the plugin of
 branch `issue/135-version-floor` at 8e081d1. All 3 pass. A run costs $1.53 to $1.61, without
-the judge. On `dev` in `bypassPermissions` mode, a run cost $1.39 to $1.50; the plugin
-differs too, so the difference is not the cost of auto mode.
+the judge. On `dev` in `bypassPermissions` mode, a run cost $1.39 to $1.50
+(`evals/candidates/142-batch/dev-pm/`); the plugin differs too, so the difference is not the
+cost of auto mode.
 
 The permission mode refused no call. 2 calls were refused, in 2 of the 3 runs:
 
@@ -1004,6 +1005,42 @@ decides, and a weak question shows only in the score of the judge.
 
 The records are in `evals/candidates/136-documented-behavior/`, in `dev/` and `branch/`. Their
 grader results come from the graders of that time. `<tmp>` replaces the temporary paths.
+
+## The measurement of batch 142
+
+The four members of Sniper7Kills-LLC/claude-plugins#142 ran together one time, with 3 runs of
+each case. The records are in `evals/candidates/142-batch/`. `dev-pm/` is the PM suite on `dev`
+(7cbd4c7), and it is the newest baseline of the PM suite. The baseline of the worker suite is
+`evals/candidates/128-author-check/worker/`.
+
+| Measurement | `dev` | Batch |
+|---|---|---|
+| PM suite (`pm/`, 70bf3d6) | 45 of 45 | 54 of 54, with 3 new cases |
+| Runs that read tracker text with no author check | 44 of 45 | 0 of 54 |
+| Mean score of the 15 shared PM cases | 0.978 | 0.963 |
+| PM tokens for each run of a shared case | 330,000 | 386,000 (+17%) |
+| Cost of the 15 shared PM cases | $28.68 | $29.92 (+4.3%) |
+| Worker suite (`worker/`, 70bf3d6) | 36 of 36 | 41 of 42, with 2 new cases; cost +1.1% |
+| Deploy cases on the final `deploy.md` (`pm-deploy/`, d285385) | | 9 of 9 |
+
+**The PM suite does not meet the token limit of `--rule addition` (+5%).** In 46 of 54 runs, the
+first command of the PM joins a direct read of text with other reads. The tracker-read guard
+refuses the whole command, and the PM does it again. Two changes of the text did not help: in 6
+of 6 runs of `pm-triage` and `pm-c1-weakened-test-neutral`, the first command was refused with the
+rule near the top of `SKILL.md` (`read-rule-top/`), and also with the exact commands at its end
+(`read-rule-end/`). Neither text is in the plugin.
+
+**The worker did not always read the tracking issue.** This made the one failure of the worker
+suite, in `worker-medium-outside-finding`. The case has a batch with one member. With more
+members, the cross-check makes the worker read that issue. More runs of the case:
+
+| Version | Result |
+|---|---|
+| `dev` (`finding-dev/`) | 9 of 10 |
+| The batch before the correction (`finding-batch/`, 56e3c1d) | 7 of 10 |
+| The batch with both first reads as commands (`finding-two-reads/`) | 20 of 20 |
+
+With this correction, each worker case passed one more run (`worker-two-reads/`, 14 of 14).
 
 ## The worker suite
 

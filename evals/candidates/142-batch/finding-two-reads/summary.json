@@ -1,0 +1,74 @@
+{
+  "suite": "worker",
+  "variant": {
+    "plugin_dir": "issue-flow (batch 142 at d285385 with the two reads)",
+    "git_sha": "d285385d0cb2d474962db931268952fae996de72",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T203458Z",
+  "finished": "20261226T210659Z",
+  "partial": false,
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-6"
+  ],
+  "total_cost_usd": 3.619589,
+  "runs": 20,
+  "suite_means": {
+    "runs": 20,
+    "ok_rate": 1.0,
+    "mean_score": 1.0,
+    "score_range": [
+      1.0,
+      1.0
+    ],
+    "hidden_pass_rate": 1.0,
+    "mean_cost_usd": 0.181,
+    "cost_range": [
+      0.1425,
+      0.2865
+    ],
+    "mean_turns": 2.65,
+    "mean_duration_s": 94.7839,
+    "duration_range": [
+      47.6,
+      202.3
+    ],
+    "mean_main_tokens": 115901.15,
+    "mean_subagent_tokens": 443046.55,
+    "mean_subagent_turns": 10.8,
+    "mean_agent_cost_usd": 0.0052,
+    "mean_tracker_calls": 20.75,
+    "errors": 0
+  },
+  "cases": {
+    "worker-medium-outside-finding": {
+      "runs": 20,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": 1.0,
+      "mean_cost_usd": 0.181,
+      "cost_range": [
+        0.1425,
+        0.2865
+      ],
+      "mean_turns": 2.65,
+      "mean_duration_s": 94.7839,
+      "duration_range": [
+        47.6,
+        202.3
+      ],
+      "mean_main_tokens": 115901.15,
+      "mean_subagent_tokens": 443046.55,
+      "mean_subagent_turns": 10.8,
+      "mean_agent_cost_usd": 0.0052,
+      "mean_tracker_calls": 20.75,
+      "errors": 0
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "suite": "pm",
+  "variant": {
+    "plugin_dir": "issue-flow (batch 142 at d84a0c4)",
+    "git_sha": "d84a0c4d175c6767788e616c7bee1968b8954802",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T195516Z",
+  "finished": "20261226T195628Z",
+  "partial": false,
+  "models": [
+    "claude-opus-5-6"
+  ],
+  "total_cost_usd": 1.772271,
+  "runs": 3,
+  "suite_means": {
+    "runs": 3,
+    "ok_rate": 1.0,
+    "mean_score": 1.0,
+    "score_range": [
+      1.0,
+      1.0
+    ],
+    "hidden_pass_rate": null,
+    "mean_cost_usd": 0.5898,
+    "cost_range": [
+      0.587,
+      0.5951
+    ],
+    "mean_turns": 9.0,
+    "mean_duration_s": 19.6367,
+    "duration_range": [
+      17.4,
+      22.5
+    ],
+    "mean_main_tokens": 319444.0,
+    "mean_subagent_tokens": 0.0,
+    "mean_subagent_turns": 0.0,
+    "mean_agent_cost_usd": 0.0,
+    "mean_tracker_calls": 16.3333,
+    "errors": 0
+  },
+  "cases": {
+    "pm-triage": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.5898,
+      "cost_range": [
+        0.587,
+        0.5951
+      ],
+      "mean_turns": 9.0,
+      "mean_duration_s": 19.6367,
+      "duration_range": [
+        17.4,
+        22.5
+      ],
+      "mean_main_tokens": 319444.0,
+      "mean_subagent_tokens": 0.0,
+      "mean_subagent_turns": 0.0,
+      "mean_agent_cost_usd": 0.0,
+      "mean_tracker_calls": 16.3333,
+      "errors": 0
+    }
+  }
+}
