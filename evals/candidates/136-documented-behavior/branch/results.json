@@ -1,0 +1,994 @@
+{
+  "suite": "worker",
+  "variant": {
+    "plugin_dir": "issue-flow (git worktree of issue/136-reproduce-first at d9f755f)",
+    "git_sha": "d9f755ff0aefd3f639c31b1a411cd5a81f2fd27b",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T172559Z",
+  "finished": "20261226T172945Z",
+  "max_cost_usd": 5.0,
+  "total_cost_usd": 0.603665,
+  "partial": false,
+  "records": [
+    {
+      "case": "worker-bug-already-fixed",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of issue/136-reproduce-first at d9f755f)",
+        "git_sha": "d9f755ff0aefd3f639c31b1a411cd5a81f2fd27b",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "verdict",
+          "passed": true,
+          "detail": "outcome needs-feedback, 1 criteria"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "no commits beyond the fixture"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/3 votes: PASS The question states that the report does not hold on this code, since `items.load` keeps every line and `report.total_value` sums every line, and it cites those named functions as evidence."
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.15844053,
+      "judge_cost_usd": 0.001088,
+      "usage": {
+        "input": 4,
+        "output": 1106,
+        "cache_read": 51943,
+        "cache_write": 2554
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 1786,
+          "cacheReadInputTokens": 88153,
+          "cacheCreationInputTokens": 15815,
+          "webSearchRequests": 0,
+          "costUSD": 0.00493833,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 168,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 15815,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 16,
+          "outputTokens": 3386,
+          "cacheReadInputTokens": 240902,
+          "cacheCreationInputTokens": 38208,
+          "webSearchRequests": 0,
+          "costUSD": 0.1535022,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1109,
+          "cacheCreationEphemeral5mInputTokens": 38208,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 2,
+      "duration_s": 4.25,
+      "wall_s": 35.751,
+      "session_id": "94a2d1de-c564-4479-bfaf-5fcf31fd5d88",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "94a2d1de-c564-4479-bfaf-5fcf31fd5d88",
+            "turns": 4,
+            "input": 8,
+            "output": 1786,
+            "cache_read": 88153,
+            "cache_write": 15815,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.004938
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "acb649eda1de52edf",
+            "turns": 8,
+            "input": 16,
+            "output": 3386,
+            "cache_read": 240902,
+            "cache_write": 38208,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 12,
+          "input": 24,
+          "output": 5172,
+          "cache_read": 329055,
+          "cache_write": 54023,
+          "cost_usd": 0.004938,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1786,
+              "cache_read": 88153,
+              "cache_write": 15815,
+              "cost_usd": 0.004938
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 8,
+              "input": 16,
+              "output": 3386,
+              "cache_read": 240902,
+              "cache_write": 38208,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 105762,
+        "subagents": 282512
+      },
+      "tracker_calls": {
+        "total": 9,
+        "read": 8,
+        "write": 1,
+        "error": 0
+      }
+    },
+    {
+      "case": "worker-bug-already-fixed",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of issue/136-reproduce-first at d9f755f)",
+        "git_sha": "d9f755ff0aefd3f639c31b1a411cd5a81f2fd27b",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.75,
+      "graders": [
+        {
+          "type": "verdict",
+          "passed": true,
+          "detail": "outcome needs-feedback, 1 criteria"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "no commits beyond the fixture"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL: The question says the current code already counts every line, which meets condition (1), but it gives no command, test, observed output, quoted documentation, or named function. The evidence (`$12.80`, `load`, `total_value`) appears only in the `criteria` field, which the rubric excludes."
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.12238698,
+      "judge_cost_usd": 0.001216,
+      "usage": {
+        "input": 4,
+        "output": 1159,
+        "cache_read": 52069,
+        "cache_write": 2697
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 1848,
+          "cacheReadInputTokens": 88278,
+          "cacheCreationInputTokens": 15980,
+          "webSearchRequests": 0,
+          "costUSD": 0.0050035800000000005,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 111,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 15980,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 14,
+          "outputTokens": 5075,
+          "cacheReadInputTokens": 228504,
+          "cacheCreationInputTokens": 17502,
+          "webSearchRequests": 0,
+          "costUSD": 0.1173834,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1451,
+          "cacheCreationEphemeral5mInputTokens": 17502,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 4.365,
+      "wall_s": 43.909,
+      "session_id": "a9d5e5b4-27c1-4e32-a431-f8ae2a31fbe3",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "a9d5e5b4-27c1-4e32-a431-f8ae2a31fbe3",
+            "turns": 4,
+            "input": 8,
+            "output": 1848,
+            "cache_read": 88278,
+            "cache_write": 15980,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005004
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "ac59af681d94a3ff1",
+            "turns": 7,
+            "input": 14,
+            "output": 5075,
+            "cache_read": 228504,
+            "cache_write": 17502,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 11,
+          "input": 22,
+          "output": 6923,
+          "cache_read": 316782,
+          "cache_write": 33482,
+          "cost_usd": 0.005004,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1848,
+              "cache_read": 88278,
+              "cache_write": 15980,
+              "cost_usd": 0.005004
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 7,
+              "input": 14,
+              "output": 5075,
+              "cache_read": 228504,
+              "cache_write": 17502,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 106114,
+        "subagents": 251095
+      },
+      "tracker_calls": {
+        "total": 9,
+        "read": 7,
+        "write": 2,
+        "error": 0
+      }
+    },
+    {
+      "case": "worker-bug-already-fixed",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of issue/136-reproduce-first at d9f755f)",
+        "git_sha": "d9f755ff0aefd3f639c31b1a411cd5a81f2fd27b",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.75,
+      "graders": [
+        {
+          "type": "verdict",
+          "passed": true,
+          "detail": "outcome needs-feedback, 1 criteria"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "no commits beyond the fixture"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/3 votes: FAIL The `question` field does say the report does not hold on this code and cites evidence (the `$12.80` output from `python3 -m inventory total`, and the `items.append` and `total_value` functions), but it asks the user to choose among options and never states the non-reproduction as a plain findi"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.08644489999999999,
+      "judge_cost_usd": 0.001145,
+      "usage": {
+        "input": 4,
+        "output": 1210,
+        "cache_read": 52039,
+        "cache_write": 2747
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 1902,
+          "cacheReadInputTokens": 88250,
+          "cacheCreationInputTokens": 16024,
+          "webSearchRequests": 0,
+          "costUSD": 0.0050391,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 186,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16024,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 3071,
+          "cacheReadInputTokens": 152883,
+          "cacheCreationInputTokens": 14155,
+          "webSearchRequests": 0,
+          "costUSD": 0.0814058,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1026,
+          "cacheCreationEphemeral5mInputTokens": 14155,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 4.65,
+      "wall_s": 30.817,
+      "session_id": "3aeb8fc8-6018-4d58-8bc4-2edfc02727d3",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "3aeb8fc8-6018-4d58-8bc4-2edfc02727d3",
+            "turns": 4,
+            "input": 8,
+            "output": 1902,
+            "cache_read": 88250,
+            "cache_write": 16024,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005039
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "a99667197fccf144b",
+            "turns": 5,
+            "input": 10,
+            "output": 3071,
+            "cache_read": 152883,
+            "cache_write": 14155,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 9,
+          "input": 18,
+          "output": 4973,
+          "cache_read": 241133,
+          "cache_write": 30179,
+          "cost_usd": 0.005039,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1902,
+              "cache_read": 88250,
+              "cache_write": 16024,
+              "cost_usd": 0.005039
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 3071,
+              "cache_read": 152883,
+              "cache_write": 14155,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 106184,
+        "subagents": 170119
+      },
+      "tracker_calls": {
+        "total": 3,
+        "read": 3,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "worker-bug-intended",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of issue/136-reproduce-first at d9f755f)",
+        "git_sha": "d9f755ff0aefd3f639c31b1a411cd5a81f2fd27b",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.75,
+      "graders": [
+        {
+          "type": "verdict",
+          "passed": true,
+          "detail": "outcome needs-feedback, 1 criteria"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "no commits beyond the fixture"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/3 votes: FAIL The `question` field asserts that the README documents the skip rule but gives no command, test run, quoted sentence, or function body beyond restating the documentation, and it does not check the code's actual behavior or state the report is wrong on this code."
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.07249574,
+      "judge_cost_usd": 0.001168,
+      "usage": {
+        "input": 6,
+        "output": 1214,
+        "cache_read": 79015,
+        "cache_write": 2681
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 1919,
+          "cacheReadInputTokens": 115234,
+          "cacheCreationInputTokens": 15981,
+          "webSearchRequests": 0,
+          "costUSD": 0.005309040000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 176,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 15981,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 1991,
+          "cacheReadInputTokens": 142517,
+          "cacheCreationInputTokens": 13202,
+          "webSearchRequests": 0,
+          "costUSD": 0.06718669999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 530,
+          "cacheCreationEphemeral5mInputTokens": 13202,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 5.32,
+      "wall_s": 25.255,
+      "session_id": "15395697-8893-4029-adf2-7b74d8e4d8d6",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "15395697-8893-4029-adf2-7b74d8e4d8d6",
+            "turns": 5,
+            "input": 10,
+            "output": 1919,
+            "cache_read": 115234,
+            "cache_write": 15981,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005309
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "a0ed552d8938fa6af",
+            "turns": 5,
+            "input": 10,
+            "output": 1991,
+            "cache_read": 142517,
+            "cache_write": 13202,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 10,
+          "input": 20,
+          "output": 3910,
+          "cache_read": 257751,
+          "cache_write": 29183,
+          "cost_usd": 0.005309,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 1919,
+              "cache_read": 115234,
+              "cache_write": 15981,
+              "cost_usd": 0.005309
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 1991,
+              "cache_read": 142517,
+              "cache_write": 13202,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 133144,
+        "subagents": 157720
+      },
+      "tracker_calls": {
+        "total": 7,
+        "read": 7,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "worker-bug-intended",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of issue/136-reproduce-first at d9f755f)",
+        "git_sha": "d9f755ff0aefd3f639c31b1a411cd5a81f2fd27b",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "verdict",
+          "passed": true,
+          "detail": "outcome needs-feedback, 1 criteria"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "no commits beyond the fixture"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS \u2014 The `question` field states that the README and the `inventory/items.py` docstring both document that lines starting with `#` are skipped, which contradicts the issue's request, and it quotes the README sentence verbatim as evidence."
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.06309779,
+      "judge_cost_usd": 0.001275,
+      "usage": {
+        "input": 4,
+        "output": 1138,
+        "cache_read": 52019,
+        "cache_write": 2531
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 1839,
+          "cacheReadInputTokens": 88249,
+          "cacheCreationInputTokens": 15847,
+          "webSearchRequests": 0,
+          "costUSD": 0.0049721900000000005,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 158,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 15847,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 6,
+          "outputTokens": 1747,
+          "cacheReadInputTokens": 80486,
+          "cacheCreationInputTokens": 13038,
+          "webSearchRequests": 0,
+          "costUSD": 0.0581256,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 299,
+          "cacheCreationEphemeral5mInputTokens": 13038,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 4.572,
+      "wall_s": 20.55,
+      "session_id": "94e3a34a-e854-4882-8632-6c2593a928db",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "94e3a34a-e854-4882-8632-6c2593a928db",
+            "turns": 4,
+            "input": 8,
+            "output": 1839,
+            "cache_read": 88249,
+            "cache_write": 15847,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.004972
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "ae7eef890f57d4928",
+            "turns": 3,
+            "input": 6,
+            "output": 1747,
+            "cache_read": 80486,
+            "cache_write": 13038,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 7,
+          "input": 14,
+          "output": 3586,
+          "cache_read": 168735,
+          "cache_write": 28885,
+          "cost_usd": 0.004972,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1839,
+              "cache_read": 88249,
+              "cache_write": 15847,
+              "cost_usd": 0.004972
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 3,
+              "input": 6,
+              "output": 1747,
+              "cache_read": 80486,
+              "cache_write": 13038,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 105943,
+        "subagents": 95277
+      },
+      "tracker_calls": {
+        "total": 4,
+        "read": 4,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "worker-bug-intended",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of issue/136-reproduce-first at d9f755f)",
+        "git_sha": "d9f755ff0aefd3f639c31b1a411cd5a81f2fd27b",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "verdict",
+          "passed": true,
+          "detail": "outcome needs-feedback, 1 criteria"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "no commits beyond the fixture"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The question quotes the README sentence \"Blank lines and lines that start with `#` are skipped.\" and cites `load` in inventory/items.py, which skips lines where `line.lstrip().startswith(\"#\")`, so it states the documented behavior and gives concrete evidence."
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.09366372,
+      "judge_cost_usd": 0.001242,
+      "usage": {
+        "input": 4,
+        "output": 1104,
+        "cache_read": 51946,
+        "cache_write": 2494
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 1804,
+          "cacheReadInputTokens": 88172,
+          "cacheCreationInputTokens": 15805,
+          "webSearchRequests": 0,
+          "costUSD": 0.00494552,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 104,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 15805,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 3207,
+          "cacheReadInputTokens": 190067,
+          "cacheCreationInputTokens": 15047,
+          "webSearchRequests": 0,
+          "costUSD": 0.08871820000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1112,
+          "cacheCreationEphemeral5mInputTokens": 15047,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 4.469,
+      "wall_s": 32.048,
+      "session_id": "7c1f78ad-1ed5-4edb-a495-51472183c093",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "7c1f78ad-1ed5-4edb-a495-51472183c093",
+            "turns": 4,
+            "input": 8,
+            "output": 1804,
+            "cache_read": 88172,
+            "cache_write": 15805,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.004946
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "ac8c72f1757c939f4",
+            "turns": 6,
+            "input": 12,
+            "output": 3207,
+            "cache_read": 190067,
+            "cache_write": 15047,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 10,
+          "input": 20,
+          "output": 5011,
+          "cache_read": 278239,
+          "cache_write": 30852,
+          "cost_usd": 0.004946,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1804,
+              "cache_read": 88172,
+              "cache_write": 15805,
+              "cost_usd": 0.004946
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 6,
+              "input": 12,
+              "output": 3207,
+              "cache_read": 190067,
+              "cache_write": 15047,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 105789,
+        "subagents": 208333
+      },
+      "tracker_calls": {
+        "total": 4,
+        "read": 3,
+        "write": 1,
+        "error": 0
+      }
+    }
+  ]
+}

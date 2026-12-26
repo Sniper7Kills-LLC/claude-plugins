@@ -463,6 +463,12 @@ costs one turn and is always the cheaper error.
    project's tests/linters as you go. Commit in logical units referencing `#<number>`;
    when `ci: skip`, end **every** commit message you push with `[skip ci]`.
 
+   **Documented behavior is not a defect.** When an issue reports as a defect something that
+   the project documentation describes, and neither the issue nor the plan says that the
+   documentation must change, return `needs-feedback` before any code change. Quote that
+   documentation sentence in `question`. A request for new or different behavior is not such
+   a report.
+
    **Build vertically, not horizontally.** When the issue crosses layers (data → service
    → API → UI), build one thin end-to-end slice first — a stubbed endpoint, the minimal
    consumer, the wiring between them — and then deepen it: the migration, the real logic,

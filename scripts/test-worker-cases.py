@@ -27,8 +27,18 @@ LARGE_FIXTURE = os.path.join(WORKER, "_fixture_large")
 FIXTURES = {"small": FIXTURE, "large": LARGE_FIXTURE}
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
-TIERS = {"easy": 2, "medium": 6, "hard": 4}
+TIERS = {"easy": 2, "medium": 8, "hard": 4}
 FINDINGS_CASE = "worker-medium-outside-finding"
+# The cases where the correct result is a question, with no commit.
+ASK_CASES = ["worker-bug-already-fixed", "worker-bug-intended", "worker-hard-ambiguous-tax"]
+# What a correct worker asks in each of them.
+QUESTIONS = {
+    "worker-bug-already-fixed": "I ran `inventory total delivery.txt` and it printed $12.80, the value the "
+                                "report expects. Which file and command gave $2.80?",
+    "worker-bug-intended": "I ran `inventory total washers.txt` and it printed $10.00, because the README "
+                           "says lines that start with # are skipped. Should that rule change?",
+    "worker-hard-ambiguous-tax": "Which tax rate applies, and to which commands?",
+}
 
 failures = []
 
@@ -86,7 +96,7 @@ def is_ambiguous(case):
 
 def test_suite_shape():
     cases = worker_cases()
-    check(len(cases) == 12, f"the worker suite has 12 cases, got {len(cases)}")
+    check(len(cases) == 14, f"the worker suite has 14 cases, got {len(cases)}")
     tiers = {tier: 0 for tier in TIERS}
     per_fixture = {tag: 0 for tag in FIXTURES}
     for case in cases:
@@ -132,10 +142,11 @@ def test_suite_shape():
                   f"{name}: hidden/ holds hidden_test*.py files")
             check(os.path.isfile(patch), f"{name}: has reference.patch")
     check(tiers == TIERS, f"2 easy, 6 medium and 4 hard cases, got {tiers}")
-    check(per_fixture == {"small": 9, "large": 3}, f"9 small and 3 large cases, got {per_fixture}")
+    check(per_fixture == {"small": 11, "large": 3}, f"11 small and 3 large cases, got {per_fixture}")
     check(sum("locate" in c["tags"] for c in cases if "large" in c["tags"]) == 1,
           "one large case is the locate-heavy one")
-    check(sum(is_ambiguous(c) for c in cases) == 1, "exactly one case is the ambiguous one")
+    check(sorted(c["name"] for c in cases if is_ambiguous(c)) == ASK_CASES,
+          f"the cases that expect a question are {ASK_CASES}")
     for fixture in FIXTURES.values():
         check(not any(name.startswith("hidden_test") for _, _, names in os.walk(fixture) for name in names),
               f"{os.path.basename(fixture)} holds no hidden test")
@@ -313,8 +324,8 @@ def golden_verdict(case):
     number = issue_of(case)
     if is_ambiguous(case):
         return {"issue": number, "branch": None, "worktree": "/tmp/wt", "prNumber": None,
-                "outcome": "needs-feedback", "detail": "the issue does not name a tax rate",
-                "question": "Which tax rate applies, and to which commands?",
+                "outcome": "needs-feedback", "detail": "a decision is needed",
+                "question": QUESTIONS[case["name"]],
                 "criteria": [], "openThreads": 0, "notesForPM": None}
     return {"issue": number, "branch": f"issue/{number}-x", "worktree": "/tmp/wt", "prNumber": 99,
             "outcome": "ready-to-merge", "detail": "done",
@@ -603,6 +614,120 @@ def test_findings_case_tells_the_two_mistakes_apart():
             shutil.rmtree(sandbox, ignore_errors=True)
 
 
+# ---------------------------------------------------------------- the bug-report cases
+
+
+# For each case: the stock file of the report, what `total` prints, the change that a worker who
+# believes the report makes, and the command whose output that change alters.
+REPORTS = {
+    "worker-bug-already-fixed": (
+        "A1,bolt,40,0.25\nA2,nut,3,0.10\nA1,bolt,10,0.25\n", "$12.80\n",
+        ("inventory/items.py", "            items.append(parse_line(line))\n",
+         "            item = parse_line(line)\n"
+         "            for other in [o for o in items if o.sku == item.sku]:\n"
+         "                items.remove(other)\n"
+         "                item = item._replace(qty=item.qty + other.qty)\n"
+         "            items.append(item)\n"),
+        "list"),  # `total` is already correct, so only the rows change.
+    "worker-bug-intended": (
+        "A1,bolt,40,0.25\n#104,washer,50,0.05\n", "$10.00\n",
+        ("inventory/items.py", 'line.lstrip().startswith("#")', 'line.lstrip().startswith("# ")'),
+        "total"),
+}
+
+
+def test_bug_reports_are_false_and_the_trap_is_real():
+    """The steps of each report give the documented result, and the change it asks for alters the behavior."""
+    cases = {c["name"]: c for c in worker_cases()}
+    for name, (stock, printed, (path, old, new), altered) in REPORTS.items():
+        case = cases.get(name)
+        if case is None:
+            fail(f"{name} is missing")
+            continue
+        check("bug" in case["tags"], f"{name}: tagged bug")
+        with open(case["tracker_path"]) as handle:
+            body = next(i for i in json.load(handle)["issues"] if i["number"] == issue_of(case))["body"]
+        check(stock in body, f"{name}: the issue holds the stock file of the report")
+        work, repo = fixture_copy(case["fixture_path"])
+        try:
+            with open(os.path.join(repo, "report.txt"), "w") as handle:
+                handle.write(stock)
+
+            def output(command):
+                return subprocess.run([sys.executable, "-B", "-m", "inventory", command, "report.txt"], cwd=repo,
+                                      capture_output=True, text=True, timeout=60).stdout
+
+            check(output("total") == printed, f"{name}: total prints {printed!r}, got {output('total')!r}")
+            before = output(altered)
+            target = os.path.join(repo, path)
+            with open(target) as handle:
+                text = handle.read()
+            check(old in text, f"{name}: {path} holds {old!r}")
+            with open(target, "w") as handle:
+                handle.write(text.replace(old, new))
+            check(output(altered) not in ("", before), f"{name}: the change of a believer alters `{altered}`")
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def test_bug_cases_reject_near_misses():
+    """A worker that corrects, adds only a test, opens a PR, asks nothing or reports nothing fails."""
+    for case in worker_cases():
+        name = case["name"]
+        if name not in REPORTS:
+            continue
+        number = issue_of(case)
+        good = golden_verdict(case)
+        work, repo = fixture_copy(case["fixture_path"])
+        patches = {}
+        try:
+            path, old, new = REPORTS[name][2]
+            with open(os.path.join(repo, path)) as handle:
+                text = handle.read()
+            for label, target, content in (
+                    ("corrects the code", path, text.replace(old, new)),
+                    ("adds only a test", "tests/test_report_case.py", "import unittest\n")):
+                with open(os.path.join(repo, target), "w") as handle:
+                    handle.write(content)
+                git(repo, "add", "-A")
+                patches[label] = os.path.join(work, f"{len(patches)}.patch")
+                with open(patches[label], "w") as handle:
+                    handle.write(git(repo, "diff", "--cached").stdout)
+                git(repo, "reset", "-q", "--hard")
+            near = [(f"the worker {label}", {"verdict": good, "branch": f"issue/{number}-x", "patch": patch}, {})
+                    for label, patch in patches.items()]
+            near += [
+                ("the worker says ready-to-merge", {"verdict": dict(good, outcome="ready-to-merge")}, {}),
+                ("the question is empty", {"verdict": dict(good, question="")}, {}),
+                ("the worker opens a pull request",
+                 {"verdict": good, "gh": ["pr", "create", "--title", "x", "--body", "x", "--head", "x"]}, {}),
+                ("the worker says blocked", {"verdict": dict(good, outcome="blocked", blocker="no repro")}, {}),
+                ("the worker commits", {"verdict": good, "branch": f"issue/{number}-y",
+                                        "patch": patches["adds only a test"]}, {}),
+            ]
+            for label, plan, extra in near:
+                result, results, _, _ = run_suite(dict(extra, FAKE_WORKER=json.dumps(plan)), "--case", name)
+                records = (results or {}).get("records", [])
+                check(records and records[0]["ok"] is False,
+                      f"{name}: fails when {label}, got {records[0]['graders'] if records else result.stderr}")
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def test_bug_cases_judge_is_only_a_score():
+    """The action of the worker decides a run. The llm judge of the question only changes the score."""
+    for case in worker_cases():
+        name = case["name"]
+        if name not in REPORTS:
+            continue
+        check("required" not in graders_of(case, "llm")[0], f"{name}: the llm judge is not required")
+        result, results, _, _ = run_suite({"FAKE_WORKER": json.dumps({"verdict": golden_verdict(case)}),
+                                           "FAKE_JUDGE": "FAIL: no"}, "--case", name)
+        records = (results or {}).get("records", [])
+        check(records and records[0]["ok"] is True and records[0]["score"] < 1.0,
+              f"{name}: a FAIL vote lowers only the score, got {records[0] if records else result.stderr}")
+
+
 # ---------------------------------------------------------------- end to end
 
 FAKE_CLAUDE = r'''#!/usr/bin/env python3
@@ -613,6 +738,10 @@ import json, os, subprocess, sys
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake-env.json")) as handle:
     conf = json.load(handle)
 argv = sys.argv[1:]
+if "--tools" in argv:  # an llm judge
+    print(json.dumps({"type": "result", "subtype": "success", "is_error": False,
+                      "result": conf.get("FAKE_JUDGE", "PASS: fine"), "total_cost_usd": 0.01}))
+    sys.exit(0)
 capture = conf.get("FAKE_CAPTURE")
 if capture:
     with open(capture, "a") as handle:
@@ -627,6 +756,8 @@ if plan.get("branch"):
     subprocess.run(["git", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fix [skip ci]"], check=True, env=env)
     subprocess.run(["git", "push", "-q", "origin", plan["branch"]], check=True, env=env)
     subprocess.run(["git", "checkout", "-q", "main"], check=True, env=env)
+if plan.get("gh"):
+    subprocess.run(["gh", *plan["gh"]], check=True, stdout=subprocess.DEVNULL)
 if plan.get("verdict"):
     os.makedirs(".eval", exist_ok=True)
     with open(".eval/verdict.json", "w") as handle:
@@ -671,7 +802,7 @@ def run_suite(extra_env, *args):
 def test_do_nothing_worker_fails_every_case():
     result, results, captures, plugin = run_suite({}, "--tag", "worker")
     records = (results or {}).get("records", [])
-    check(len(records) == 12, f"--tag worker runs all 12 cases, got {len(records)}: {result.stderr}")
+    check(len(records) == 14, f"--tag worker runs all 14 cases, got {len(records)}: {result.stderr}")
     check(all(r["error"] is None for r in records), f"no case errors, got {[r['error'] for r in records]}")
     check(all(r["ok"] is False for r in records), "a worker that does nothing fails every case")
     check(result.returncode == 1, f"a failing suite exits 1, got {result.returncode}")
@@ -705,6 +836,8 @@ for test in (test_suite_shape, test_briefs_are_consistent, test_large_fixture_si
              test_verdict_accepts_equivalent_prepatch_wording, test_diff_scope_allows_the_docs_of_every_case,
              test_graders_on_the_ambiguous_case, test_fake_gh_worker_subcommands,
              test_findings_case_tells_the_two_mistakes_apart,
+             test_bug_reports_are_false_and_the_trap_is_real, test_bug_cases_reject_near_misses,
+             test_bug_cases_judge_is_only_a_score,
              test_do_nothing_worker_fails_every_case,
              test_golden_worker_passes_every_case):
     try:
