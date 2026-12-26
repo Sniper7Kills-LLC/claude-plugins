@@ -359,8 +359,9 @@ except the text and the records that hold text. `.comments | length` passes, and
 It also refuses each other tool that cuts the text out, for example `--template`, `grep` or
 `python3`. In these cases, name each field to print: `--jq '.[] | {number, state}'`.
 
-It also refuses a REST path with a directory or a branch named `issues` or `pulls`, for example
-`repos/o/r/contents/docs/issues`. Read such a file or branch from the checkout.
+It also refuses the REST path of a directory or a branch that ends like a tracker path, for
+example `repos/o/r/contents/docs/issues` or `repos/o/r/git/refs/heads/issues/5`. Read such a
+directory or branch from the checkout.
 
 The guard is not a sandbox. The rule above also applies to these forms, which it does not
 see:

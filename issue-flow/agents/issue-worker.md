@@ -130,12 +130,13 @@ your `forge` block, and you always pass `--forge`:
 python3 <pluginRoot>/scripts/trusted_text.py <n> --repo <owner>/<repo> --forge <type>
 ```
 
-Your first read is these two, also when `members` is 1. Only standalone work has no tracking
+Make both of these reads before you plan, also when `members` is 1. With more members, do the
+**First action** below first; it includes the first read. Only standalone work has no tracking
 issue:
 
 ```bash
-python3 <pluginRoot>/scripts/trusted_text.py <your issue> --repo <owner>/<repo> --forge <type>
 python3 <pluginRoot>/scripts/trusted_text.py <the tracking issue in `batch`> --repo <owner>/<repo> --forge <type>
+python3 <pluginRoot>/scripts/trusted_text.py <your issue> --repo <owner>/<repo> --forge <type>
 ```
 
 It returns only the text that a person with write access wrote or accepted. Do not use

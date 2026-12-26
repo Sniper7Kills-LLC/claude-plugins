@@ -1009,7 +1009,9 @@ grader results come from the graders of that time. `<tmp>` replaces the temporar
 ## The measurement of batch 142
 
 The four members of Sniper7Kills-LLC/claude-plugins#142 ran together one time, with 3 runs of
-each case. The records are in `evals/candidates/142-batch/`. `dev-pm/` is the PM suite on `dev`
+each case. The records are in `evals/candidates/142-batch/`. Two numbers come from the
+transcripts of the runs, which are not committed: the runs that read text with no author check,
+and the runs in which the first command was refused. `dev-pm/` is the PM suite on `dev`
 (7cbd4c7), and it is the newest baseline of the PM suite. The baseline of the worker suite is
 `evals/candidates/128-author-check/worker/`.
 
