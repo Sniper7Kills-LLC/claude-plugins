@@ -8,6 +8,10 @@ Sniper7Kills-LLC/claude-plugins#124: its records are in `evals/baselines/0.20.0/
 (Sonnet worker). See "Worker suite".
 `evals/README.md` says how to compare a candidate.
 
+**The records in this file are in commit 53b2829**, not in the current tree. `evals/README.md`,
+"Which records to commit", gives the command to read them. The current baselines are
+`evals/baselines/<suite>/`.
+
 The PM suite on 0.21.0, and the cases that Sniper7Kills-LLC/claude-plugins#127 added, are in
 "0.21.0: the PM suite and the cases of #127".
 
@@ -136,9 +140,8 @@ batch`, and its `tracker.json` holds the `type:batch` issue `<n>`. `scripts/test
 checks this (`test_briefs_are_consistent`).
 
 The records of the first 0.20.0 baseline, made with the old brief, are replaced. The files
-in `evals/candidates/*` are records of the old brief too. They stay as they are, and they
-are not comparable with the numbers above. `scripts/eval-compare.py` runs on the new
-baselines only.
+in `evals/candidates/*` from before that change are records of the old brief too. They are not
+comparable with the numbers above.
 
 ## PM session case
 
@@ -285,9 +288,9 @@ lines that `eval-compare.py` prints for these records come from this.
 ### Compare a candidate
 
 ```bash
-python3 scripts/eval-compare.py evals/baselines/0.21.0/pm evals/results/<pm> --rule addition
-python3 scripts/eval-compare.py evals/baselines/0.21.0/worker-findings evals/results/<worker> --rule addition
-python3 scripts/eval-compare.py evals/baselines/0.21.0/checker-test-changes evals/results/<checker> --rule addition
+python3 scripts/eval-compare.py evals/baselines/pm evals/results/<pm> --rule addition
+python3 scripts/eval-compare.py evals/baselines/worker evals/results/<worker> --rule addition
+python3 scripts/eval-compare.py evals/baselines/checker-test-changes evals/results/<checker> --rule addition
 ```
 
 The `addition` rule does not read the required `llm` grader of `checker-required-test-edit`
@@ -296,13 +299,10 @@ as a regression. Read the ok rate of that case in the report too.
 Make each candidate with `--runs 3` (PM and worker) or `--runs 5` (checker). Use `--rule pm`
 in place of `addition` for a PM change that saves tokens.
 
-Compare a full `--suite worker` result with `worker-sonnet-5-6/` (next section), not with
-`worker-findings/`, when the candidate runs on the models of that directory.
-
 ## 0.21.0: the worker suite on the current models
 
-`evals/baselines/0.21.0/worker/` and `worker-large/` stay. They used an older worker model,
-so a comparison with them also measures the model change. `worker-sonnet-5-6/` has the same
+`evals/baselines/0.21.0/worker/` and `worker-large/` used an older worker model, so a
+comparison with them also measures the model change. `worker-sonnet-5-6/` has the same
 plugin version on the current models, and all 12 worker cases, `worker-medium-outside-finding`
 included.
 

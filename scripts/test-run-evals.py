@@ -1150,13 +1150,13 @@ def test_a_refused_command_keeps_no_local_path():
                     "cat <<<repo>/a # note", "ls src/*/a.py 2>/dev/null",
                     'echo "exit $?"; grep -n \'== "\' src/a.py', "echo don't stop"):
         check(short(command) == command, f"{command!r} stays, got {short(command)!r}")
-    # The two refused calls of the committed auto-mode records.
-    with open(os.path.join(ROOT, "evals", "candidates", "135-auto-mode", "results.json")) as handle:
-        committed = re.findall(r'"input": ("(?:\\.|[^"\\])*")', handle.read())
-    check(len(committed) == 2, f"the committed records hold 2 refused calls, got {len(committed)}")
-    for text in map(json.loads, committed):
+    # The two refused calls of the auto-mode runs of #135.
+    for text in ("""grep -n 'not supported\\|sub_issues\\|add_parser\\|== "' <path> | head -5 >/dev/null; """
+                 """gh api repos/acme/widgets/issues/65/sub_issues; echo "exit $?\"""",
+                 "gh issue view 41 --json number,title,state,body; gh issue view 66 --json comments,labels,assignees; "
+                 "gh issue list --state open --json number,labels,assignees,updatedAt; cat .github/workflows/ci.yml; g"):
         check(short(text.replace("<path>", "/x/plugin/scripts/forge.py")) == text,
-              f"a committed refused call keeps its text, got {text!r}")
+              f"a recorded refused call keeps its text, got {text!r}")
 
 
 def test_only_a_message_probe_can_send_a_message():

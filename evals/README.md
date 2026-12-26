@@ -38,9 +38,8 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/review/variants/` | One patch for each variant of the self-review step. |
 | `evals/REVIEW.md` | The report that compares the self-review variants. |
 | `evals/results/` | Run results. Git ignores this directory. |
-| `evals/baselines/<version>/` | Committed baseline run records and summaries, for example `0.20.0/pm/`. |
-| `evals/candidates/<issue>-<slug>/<suite>/` | Committed results of a candidate change, measured against a baseline, for example `109-sonnet-worker/worker/`. |
-| `evals/BASELINE.md` | The numbers of the current baseline, for the PM, worker and checker suites. |
+| `evals/baselines/<suite>/` | The newest full run records of each suite: `pm/`, `worker/`, `checker/` and `checker-test-changes/`. |
+| `evals/BASELINE.md` | The numbers of the 0.20.0 and 0.21.0 measurements. |
 | `evals/rule-inventory.json` | The rule inventory of the PM `SKILL.md` at 0.20.0. `python3 scripts/rule-coverage.py extract` makes it, and `check` verifies a skill tree against it (Sniper7Kills-LLC/claude-plugins#104). |
 
 ## How to run
@@ -87,8 +86,8 @@ python3 scripts/run-evals.py --plugin-dir /tmp/if-0.20.0/issue-flow --suite pm \
     --case pm-triage --runs 1 --max-cost-usd 2 --out evals/results/smoke-pm
 python3 scripts/run-evals.py --plugin-dir /tmp/if-0.20.0/issue-flow --suite worker \
     --case worker-easy-negative-qty --runs 1 --max-cost-usd 2 --out evals/results/smoke-worker
-python3 scripts/eval-compare.py evals/baselines/0.20.0/pm evals/results/smoke-pm          # exits 5
-python3 scripts/eval-compare.py evals/baselines/0.20.0/worker evals/results/smoke-worker  # exits 5
+python3 scripts/eval-compare.py evals/baselines/pm evals/results/smoke-pm          # exits 5
+python3 scripts/eval-compare.py evals/baselines/worker evals/results/smoke-worker  # exits 5
 git worktree remove /tmp/if-0.20.0
 ```
 
@@ -605,24 +604,34 @@ The ceiling works in two places:
 
 ## Baselines
 
-`evals/baselines/<version>/<suite>/` keeps the results of a release, so that a later change
-can be compared with it. Each directory holds:
+`evals/baselines/<suite>/` keeps the newest full results of a suite, so that a later change
+can be compared with them. Each directory holds:
 
 - `results.json`, in the runner's format. Before commit, `variant.plugin_dir`, `transcript`
   and `sandbox` are cleared, because they hold local paths. `session_id` stays.
 - `summary.json`, with the means per case.
-- Any superseded runs, with the reason.
 
-`evals/BASELINE.md` gives the numbers of the current baseline, for the PM, worker and checker
-suites.
+| Directory | Cases and runs | Measured in |
+|---|---|---|
+| `pm/` | 18 cases, 3 runs each | batch #142, at 70bf3d6 |
+| `worker/` | 14 cases, 3 runs each | batch #142, at 70bf3d6, before the correction of the first reads |
+| `checker/` | the 10 `checker-full-*` cases, 3 runs each | #129, at fa3e4d8 |
+| `checker-test-changes/` | 3 cases, 5 runs each | #129, at c0124f9 |
 
-A directory can hold one group of cases in place of a whole suite, for example
-`0.21.0/worker-findings/` and `0.21.0/checker-test-changes/`. `evals/baselines/0.21.0/pm/`
-holds 14 PM cases. `pm-c1-weakened-test-neutral` has its 0.21.0 runs in
-`evals/candidates/129-weakened-test-rule/0.21.0-pm-neutral/`. The other PM cases, the
-deploy cases, have no 0.21.0 runs. `0.21.0/worker-sonnet-5-6/` holds 12 worker cases on
-`claude-sonnet-5-6`; the two `worker-bug-*` cases have no 0.21.0 runs. `0.21.0/worker/` and
-`worker-large/` used `claude-sonnet-5-5`.
+### Which records to commit
+
+Commit only these baselines. A new full measurement of a suite replaces the files of its
+directory. For each other measurement, write a table of the results in this file, and keep the
+records in `evals/results/`, which Git ignores.
+
+**Older records.** Commit 53b2829 is the last one that holds the records of each experiment and
+of the older baselines. In this file, in `evals/BASELINE.md` and in `evals/REVIEW.md`, a path
+below `evals/candidates/`, `evals/baselines/0.20.0/` or `evals/baselines/0.21.0/` is a path in
+that commit. To read a file:
+
+```bash
+git show 53b2829:evals/candidates/137-revert-offer/dev/summary.json
+```
 
 ### Make a baseline
 
@@ -630,7 +639,7 @@ Run `scripts/eval-baseline.py` on the machine of the eval run. It needs the tran
 `~/.claude/projects/`, so run it soon after the eval run.
 
 ```bash
-python3 scripts/eval-baseline.py evals/results/<stamp> --out evals/baselines/<version>/<suite> \
+python3 scripts/eval-baseline.py evals/results/<stamp> --out evals/baselines/<suite> \
     --label "issue-flow (git worktree of tag issue-flow--v<version>)"
 ```
 
@@ -669,15 +678,11 @@ nothing and exits 2. A grader `detail` can hold a sandbox path, for example.
 3. Compare the result with the baseline:
 
    ```bash
-   python3 scripts/eval-compare.py evals/baselines/0.20.0/worker evals/results/<stamp>
+   python3 scripts/eval-compare.py evals/baselines/worker evals/results/<stamp>
    ```
 
-   Three baselines of the worker suite were made with the single-member-batch brief of
-   Sniper7Kills-LLC/claude-plugins#124: `evals/baselines/0.20.0/worker` (the Opus worker),
-   and `evals/baselines/0.21.0/worker` and `0.21.0/worker-sonnet-5-6` (the Sonnet worker
-   on two models). The records in
-   `evals/candidates/*` come from the earlier brief (`ci: skip` with `batch: standalone`).
-   They are not comparable with these baselines.
+   The worker records from before Sniper7Kills-LLC/claude-plugins#124 come from an earlier brief
+   (`ci: skip` with `batch: standalone`). They are not comparable with this baseline.
 
 `eval-compare.py` reads `suite` from both results and applies the decision rule of that
 suite (Sniper7Kills-LLC/claude-plugins#106). Each threshold is inclusive.
@@ -1009,10 +1014,11 @@ grader results come from the graders of that time. `<tmp>` replaces the temporar
 ## The measurement of batch 142
 
 The four members of Sniper7Kills-LLC/claude-plugins#142 ran together one time, with 3 runs of
-each case. The records are in `evals/candidates/142-batch/`. Two numbers come from the
-transcripts of the runs, which are not committed: the runs that read text with no author check,
-and the runs in which the first command was refused. `dev-pm/` is the PM suite on `dev`
-(7cbd4c7), and it is the newest baseline of the PM suite. The baseline of the worker suite is
+each case. The records of these two suites are now `evals/baselines/pm/` and
+`evals/baselines/worker/`. The other records are in `evals/candidates/142-batch/` of commit
+53b2829. Two numbers come from the transcripts of the runs, which are not committed: the runs
+that read text with no author check, and the runs in which the first command was refused.
+`dev-pm/` is the PM suite on `dev` (7cbd4c7). The worker suite of `dev` is
 `evals/candidates/128-author-check/worker/`.
 
 | Measurement | `dev` | Batch |

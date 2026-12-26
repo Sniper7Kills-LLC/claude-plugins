@@ -403,8 +403,7 @@ A `needs-feedback` verdict is never escalated (Sniper7Kills-LLC/claude-plugins#1
 The issue-worker moved from Opus to Sonnet after the worker eval suite
 (Sniper7Kills-LLC/claude-plugins#109). On 8 cases with 3 runs each, Sonnet passed the
 hidden tests on 21 of 21 runs, the same as Opus. Its mean cost per run was $0.10, against
-$0.35 for Opus: 72% lower. The records are in
-`evals/candidates/109-sonnet-worker/worker/`.
+$0.35 for Opus: 72% lower.
 
 ## Install
 

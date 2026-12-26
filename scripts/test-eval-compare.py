@@ -418,13 +418,12 @@ def test_effort():
     check("a candidate with no effort exits 5", code == 5, (code, report))
     code, report = compare(base, write_results("e-same", "pm", records))
     check("the same effort compares", code == 0 and report.get("verdict") == "ship", (code, report))
-    # Both 0.20.0 baselines ran at medium, inherited from the host session.
-    baselines = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evals", "baselines", "0.20.0")
-    for suite in ("pm", "worker"):
+    baselines = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evals", "baselines")
+    for suite in ("pm", "worker", "checker", "checker-test-changes"):
         for name in ("results.json", "summary.json"):
             with open(os.path.join(baselines, suite, name), encoding="utf-8") as handle:
                 effort = json.load(handle).get("effort")
-            check(f"the 0.20.0 {suite} {name} records effort medium", effort == "medium", effort)
+            check(f"the {suite} baseline {name} records effort medium", effort == "medium", effort)
 
 
 def test_permission_mode():
