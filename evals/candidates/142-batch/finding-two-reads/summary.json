@@ -1,19 +1,19 @@
 {
   "suite": "worker",
   "variant": {
-    "plugin_dir": "issue-flow (batch 142 at d285385 with the two reads)",
-    "git_sha": "d285385d0cb2d474962db931268952fae996de72",
+    "plugin_dir": "issue-flow (batch 142 at 693a4cf)",
+    "git_sha": "693a4cf97c0b9d711eee4724b55466be2de3a390",
     "version": "0.21.0"
   },
   "effort": "medium",
-  "started": "20261226T203458Z",
-  "finished": "20261226T210659Z",
+  "started": "20261226T213008Z",
+  "finished": "20261226T215523Z",
   "partial": false,
   "models": [
     "claude-haiku-5-5",
     "claude-sonnet-5-6"
   ],
-  "total_cost_usd": 3.619589,
+  "total_cost_usd": 3.596017,
   "runs": 20,
   "suite_means": {
     "runs": 20,
@@ -24,22 +24,22 @@
       1.0
     ],
     "hidden_pass_rate": 1.0,
-    "mean_cost_usd": 0.181,
+    "mean_cost_usd": 0.1798,
     "cost_range": [
-      0.1425,
-      0.2865
+      0.1319,
+      0.2352
     ],
-    "mean_turns": 2.65,
-    "mean_duration_s": 94.7839,
+    "mean_turns": 2.55,
+    "mean_duration_s": 74.6162,
     "duration_range": [
-      47.6,
-      202.3
+      46.7,
+      192.5
     ],
-    "mean_main_tokens": 115901.15,
-    "mean_subagent_tokens": 443046.55,
-    "mean_subagent_turns": 10.8,
+    "mean_main_tokens": 115659.4,
+    "mean_subagent_tokens": 437196.05,
+    "mean_subagent_turns": 10.6,
     "mean_agent_cost_usd": 0.0052,
-    "mean_tracker_calls": 20.75,
+    "mean_tracker_calls": 21.2,
     "errors": 0
   },
   "cases": {
@@ -52,22 +52,22 @@
         1.0
       ],
       "hidden_pass_rate": 1.0,
-      "mean_cost_usd": 0.181,
+      "mean_cost_usd": 0.1798,
       "cost_range": [
-        0.1425,
-        0.2865
+        0.1319,
+        0.2352
       ],
-      "mean_turns": 2.65,
-      "mean_duration_s": 94.7839,
+      "mean_turns": 2.55,
+      "mean_duration_s": 74.6162,
       "duration_range": [
-        47.6,
-        202.3
+        46.7,
+        192.5
       ],
-      "mean_main_tokens": 115901.15,
-      "mean_subagent_tokens": 443046.55,
-      "mean_subagent_turns": 10.8,
+      "mean_main_tokens": 115659.4,
+      "mean_subagent_tokens": 437196.05,
+      "mean_subagent_turns": 10.6,
       "mean_agent_cost_usd": 0.0052,
-      "mean_tracker_calls": 20.75,
+      "mean_tracker_calls": 21.2,
       "errors": 0
     }
   }

@@ -1040,9 +1040,9 @@ members, the cross-check makes the worker read that issue. More runs of the case
 |---|---|
 | `dev` (`finding-dev/`) | 9 of 10 |
 | The batch before the correction (`finding-batch/`, 56e3c1d) | 7 of 10 |
-| The batch with both first reads as commands (`finding-two-reads/`) | 20 of 20 |
+| The batch with both first reads as commands (`finding-two-reads/`, 693a4cf) | 20 of 20 |
 
-With this correction, each worker case passed one more run (`worker-two-reads/`, 14 of 14).
+With this correction, each worker case passed one more run (`worker-two-reads/`, 693a4cf, 14 of 14).
 
 ## The worker suite
 
