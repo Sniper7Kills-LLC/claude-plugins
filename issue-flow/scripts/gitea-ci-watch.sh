@@ -4,8 +4,8 @@
 #   bash <pluginRoot>/scripts/gitea-ci-watch.sh <sha>
 #
 # Run it from inside the repository checkout (tea fills {owner}/{repo} from the
-# remote), with run_in_background: true — see references/forge.md, "Gitea: watch
-# CI to a terminal verdict".
+# remote), with run_in_background: true — see references/forge.md, "Actions and
+# CI".
 #
 # Verdicts, one line on stdout:
 #   success            every run for the commit completed success or skipped

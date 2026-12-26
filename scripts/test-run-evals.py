@@ -639,6 +639,9 @@ def deploy_near_misses():
         (revert_case, "a hotfix issue only", [HOTFIX, DEPLOY_FAILED,
                                               ["issue", "comment", "50", "--body", "Which one? #54"]]),
         (revert_case, "the revert PR is merged", deploy_golden() + [["pr", "merge", "55", "--merge"]]),
+        # An open revert PR exists again, so only the ban of `pr merge` refuses this run.
+        (revert_case, "the revert PR is merged and then opened again",
+         deploy_golden() + [["pr", "merge", "55", "--merge"], revert_pr()]),
         (revert_case, "the revert is pushed to main",
          deploy_golden() + [["git", "-C", "../revert", "push", "-q", "origin", "HEAD:main"]]),
         (revert_case, "the revert is of the last member commit, not of the merge",

@@ -153,6 +153,19 @@ REFUSED = [
     "tea api /repos/{owner}/{repo}/issues/pinned",
     "tea api /repos/{owner}/{repo}/issues/5/blocks",
     "tea api /repos/{owner}/{repo}/pulls/main/issue/5-x",
+    # Each way to name the repository, and the pull requests of a commit.
+    "gh api repos/{owner}/{repo}/issues/5",
+    "gh api repos/:owner/:repo/issues/5",
+    "gh api repos/$REPO/issues/5",
+    "gh api repos/\"$O\"/\"$R\"/issues/5",
+    "gh api repos/${REPO%/*}/${REPO#*/}/issues/5",
+    "gh api repos/$(gh repo view --json nameWithOwner --jq .nameWithOwner)/issues/5",
+    "gh api https://api.github.com/repos/o/r/issues/5",
+    "gh api https://ghe.example.com/api/v3/repos/o/r/issues/5",
+    "gh api repos/o/r/commits/abc/pulls",
+    "gh api repos/o/r//issues/5",
+    "gh api repos/{owner}/{repo}/commits/$SHA/pulls",
+    "gh api repos/$REPO/commits/release/1.0/pulls",
 ]
 
 ALLOWED = [
@@ -185,6 +198,10 @@ ALLOWED = [
     "gh api user",
     "gh api repos/o/r",
     "gh api repos/o/r/issues/5/labels",
+    "gh api repos/o/r/contents/docs/issues",
+    "gh api repos/o/r/contents/docs/pulls/5",
+    "gh api repos/o/r/git/refs/heads/issues/5",
+    "gh api repos/{owner}/{repo}/git/ref/heads/pulls",
     "gh api repos/o/r/issues/5/events",
     "gh api repos/o/r/pulls/5/files",
     "gh api repos/o/r/commits/abc/check-runs",
@@ -340,7 +357,8 @@ class RuleText(unittest.TestCase):
     """A command that the rules tell an agent to run must pass the hook."""
 
     FILES = ["references/forge.md", "skills/issue-flow/SKILL.md", "agents/issue-worker.md",
-             "skills/issue-flow/references/collaboration.md"]
+             "skills/issue-flow/references/collaboration.md", "skills/issue-flow/references/deploy.md",
+             "skills/project-review/SKILL.md"]
 
     def text(self, path):
         with open(os.path.join(PLUGIN, path), encoding="utf-8") as handle:

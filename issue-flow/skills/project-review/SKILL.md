@@ -97,13 +97,14 @@ have damaged.
    the repo has a seed script; note any seeded credentials for the explorer briefs.
 4. **Scope — what shipped recently.** The review focuses on recent issue-flow output,
    plus a first-run pass:
-   - Find the last review marker: `forge.issue.list` filtered on `project-review run`
-     and bodies containing `<!-- project-review:`. Recent = closed issues / merged batch
+   - Find the last review marker: `forge.issue.list` with a search for
+     `project-review in:body`, with no `body` field. Read each match with `forge.text.read`
+     and find `<!-- project-review:` in the body. Recent = closed issues / merged batch
      PRs since then (else since the user-given range, else ~the last 30 days).
    - `forge.issue.list` with `state: closed` + merged `Epic/Batch` PRs → group into
-     **user-facing flows** (auth, core object CRUD, settings, etc.). Pull each issue's
-     **acceptance criteria** — they become explorer `expectations` and auditor
-     `recentWork`.
+     **user-facing flows** (auth, core object CRUD, settings, etc.). Read each issue with
+     `forge.text.read` and take its **acceptance criteria** — they become explorer
+     `expectations` and auditor `recentWork`.
    - Always add one **"first-run user"** flow (land cold, figure the app out, reach the
      core action) even if nothing recent maps to it.
    - Cap at `MAX_FLOWS` (default 6; user-tunable) — prefer flows touching the most
@@ -170,8 +171,9 @@ Sub-agents **report**; only the PM files. On all verdicts collected:
 
 1. **Merge findings** from every explorer, the auditor, and the Phase 1 E2E failures.
 2. **Dedup** — within the run (two explorers hitting the same broken API → one issue
-   listing both flows) and against the tracker (`forge.issue.list` filtered on
-   `<title keywords>`, plus bodies carrying `<!-- project-review:` from prior runs).
+   listing both flows) and against the tracker (`forge.issue.list` with a search for
+   `<title keywords>`, and one for `project-review in:body` to find the issues of prior
+   runs, with no `body` field; read each match with `forge.text.read`).
    Update/comment an existing issue instead of double-filing.
 3. **Apply the filing gate** — [../../references/finding-policy.md](../../references/finding-policy.md).
    A finding earns an issue in five cases and never otherwise: **behavior**, **a

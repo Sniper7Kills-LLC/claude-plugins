@@ -423,7 +423,7 @@ class Reader:
         item = self.call(self.path(f"issues/{number}"))
         if not isinstance(item, dict) or "body" not in item:
             raise ReadError(f"issue {number}: {item}")
-        url, author = item.get("html_url", ""), login_of(item)
+        url = item.get("html_url", "")
         answered = host_name(urlsplit(url).hostname or "")
         if self.hosts and answered not in self.hosts:
             raise ReadError(f"the repository is on {' or '.join(sorted(self.hosts))}, and the answer is from "

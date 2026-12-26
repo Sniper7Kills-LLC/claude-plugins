@@ -133,8 +133,9 @@ return them too: `list_repo_issues` of `gitea-mcp` 0.9.0 returns whole issues.
 [*Edit a body*](#edit-a-body).
 
 **`forge.issue.view` reads one issue, not the whole tracker.** `tea api
-/repos/{owner}/{repo}/issues/<n>` returns one issue, and its cost does not grow with
-backlog size. `tea issues <n>` does not exist.
+/repos/{owner}/{repo}/issues/<n> | jq '{number, title, state, labels: [.labels[].name]}'`
+requests one issue, so its cost does not grow with backlog size. Keep the `jq` filter:
+without it the command prints the body, and the guard refuses it.
 
 **`tea` has no `@me`.** Resolve your own login with `forge.user.login` first and pass it
 literally.

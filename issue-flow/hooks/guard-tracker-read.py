@@ -508,13 +508,17 @@ def api_read(forge, endpoint, flags, following):
     if method != "GET" or "--silent" in flags:
         return False
     path = re.sub(r"^https?://[^/]+", "", endpoint.split("?")[0]).strip("/")
+    path = re.sub(r"//+", "/", path)
     path = re.sub(r"^api/v\d+/", "", path)
     # An event feed holds whole issues and comments. Gitea also gives a pull request by its two branches.
     whole = re.search(r"(?:^|/)repos/(?:[^/]+/){1,2}(?:(?:issues/)?events(?:/\d+)?$|"
                       r"pulls/(?!comments/)[^\d$<{/][^/]*/.)|"
                       r"^(?:search/|user/|orgs/[^/]+/)?issues$|/issues/search$", path)
     if not whole:
-        match = re.search(r"(?:^|/)(?:repos/.+?|repositories/[^/]+)/(?:issues|pulls)(/.*)?$", path)
+        # `repos/` names a repository in one segment (a variable) or two. A different depth
+        # is, for example, a file path or a branch name. An expansion can hold a `/`.
+        match = re.search(r"(?:^|/)(?:repos/(?:[^/]+/){1,2}(?:commits/.+?/)?|repositories/[^/]+/)"
+                          r"(?:issues|pulls)(/.*)?$", re.sub(r"\$\{[^}]*\}|\$\([^)]*\)", "$x", path))
         if not match:
             return False
         # A different last part, for example `labels`, `files` or `<n>.diff`, holds no text.
@@ -639,6 +643,7 @@ def reason(call):
         "with no author check.\n\n"
         "**Read the text with the script:**\n"
         f'    python3 "{script}" <n> --repo <owner/name> --forge <github|gitea>\n\n'
+        "If the script returns no text, ask the operator.\n\n"
         "For state and labels only, ask for those fields, for example "
         "`gh issue view <n> --json number,title,state,labels`. To list, ask for no `body`, "
         "`comments` or `reviews`, then read each number with the script. To cut `gh api` or "

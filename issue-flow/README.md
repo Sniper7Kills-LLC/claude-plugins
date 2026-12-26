@@ -572,6 +572,10 @@ triage and before every merge gate.
   repository too. To turn it off, set `ISSUE_FLOW_READ_GUARD` to `off` in the `env` of
   `.claude/settings.json`, and start a new session. See
   [the tracker-read guard](references/forge.md#the-tracker-read-guard).
+- The hook also refuses a read of a different repository, for example
+  `gh issue view 28000 -R facebook/react --comments`. There the script returns no text when
+  your login has no access to the permission data. This is deliberate. A person who needs
+  such a read can set `ISSUE_FLOW_READ_GUARD` to `off`.
 - On a public repository, the PM asks for a separate confirmation before it uses
   `prAuthority: autonomous`.
 

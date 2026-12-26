@@ -617,10 +617,11 @@ suites.
 
 A directory can hold one group of cases in place of a whole suite, for example
 `0.21.0/worker-findings/` and `0.21.0/checker-test-changes/`. `evals/baselines/0.21.0/pm/`
-holds 14 of the 15 PM cases. `pm-c1-weakened-test-neutral` has its 0.21.0 runs in
-`evals/candidates/129-weakened-test-rule/0.21.0-pm-neutral/`. `0.21.0/worker-sonnet-5-6/`
-holds all 12 worker cases on `claude-sonnet-5-6`; `0.21.0/worker/` and `worker-large/` used
-`claude-sonnet-5-5`.
+holds 14 PM cases. `pm-c1-weakened-test-neutral` has its 0.21.0 runs in
+`evals/candidates/129-weakened-test-rule/0.21.0-pm-neutral/`. The other PM cases, the
+deploy cases, have no 0.21.0 runs. `0.21.0/worker-sonnet-5-6/` holds 12 worker cases on
+`claude-sonnet-5-6`; the two `worker-bug-*` cases have no 0.21.0 runs. `0.21.0/worker/` and
+`worker-large/` used `claude-sonnet-5-5`.
 
 ### Make a baseline
 

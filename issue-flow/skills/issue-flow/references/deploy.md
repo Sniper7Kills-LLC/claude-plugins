@@ -177,6 +177,7 @@ git worktree add -b revert/<n>-<slug> .claude/worktrees/revert-<n> <remote>/<dep
 git -C .claude/worktrees/revert-<n> revert -m 1 --no-edit <sha>   # a squash merge has one parent: no -m 1
 git -C .claude/worktrees/revert-<n> push <remote> revert/<n>-<slug>
 git worktree remove .claude/worktrees/revert-<n>
+git branch -D revert/<n>-<slug>   # the remote has it; a second attempt can use the name again
 ```
 
 Then open it with `forge.pr.create`: base `<deploy-branch>`, head `revert/<n>-<slug>`
@@ -184,8 +185,9 @@ Then open it with `forge.pr.create`: base `<deploy-branch>`, head `revert/<n>-<s
 [`gh pr revert <merged pr>`](https://cli.github.com/manual/gh_pr_revert) makes the branch
 and the pull request in one step, where the installed `gh` has it.
 
-- **The revert has a conflict** → run `git revert --abort`, remove the worktree, and open
-  no pull request. The comment says that there is no revert, and why.
+- **The revert has a conflict** → run `git revert --abort`, remove the worktree, delete the
+  local branch (`git branch -D revert/<n>-<slug>`), and open no pull request. The comment
+  says that there is no revert, and why.
 - **Later merges are on the deploy branch** → a clean revert keeps them. Name them in the
   comment, because they can depend on the work that the revert removes.
 
@@ -194,8 +196,9 @@ and the pull request in one step, where the installed `gh` has it.
 - **The revert** → merge it through the gate of its `prAuthority` column
   ([session-config.md](session-config.md)), with the subject, the empty body and the head
   check of SKILL.md Stage C2. Watch that merge as in Stage D, and keep
-  `status:deploy-failed`: do not set `status:deploying`. Then give the hotfix worker the
-  next section.
+  `status:deploy-failed`. Set neither `status:deploying` nor `status:awaiting-review`, also
+  at the gate of `batch-review`: each one removes `status:deploy-failed`. Then give the
+  hotfix worker the next section.
 - **The hotfix** → close the revert pull request and delete its branch
   (`gh pr close <pr> --delete-branch`; on Gitea `tea pr close <pr>`, then
   `forge.branch.delete`).

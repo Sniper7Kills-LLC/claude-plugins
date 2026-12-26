@@ -14,6 +14,11 @@ CLI — `gh` or `tea` — falling back to that forge's MCP server when the CLI i
 unavailable. Every command is named as an abstract operation (`forge.issue.list`,
 `forge.pr.merge.squash`) and resolved in
 [../../references/forge.md](../../references/forge.md). Never hardcode `gh`.
+Read the text of an issue, a pull request or a comment only with
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/trusted_text.py" <n> --repo <owner/name> --forge <github|gitea>`.
+`forge.issue.view` and `forge.issue.list` are for state, labels and other metadata. A hook
+refuses a whole command that prints a body or comments. Thus do not join a direct read with
+other commands.
 
 **Everything you write on the tracker is Simplified Technical English** — issue bodies you
 author (epic decompositions, hotfix issues, `type:spec-update` issues), the plan comments,
@@ -112,7 +117,7 @@ dev ◄────────────────────────�
    can clear. See [references/parallelism.md](references/parallelism.md).
    **Batch your tool calls.** Every request re-reads your whole context, and yours is the
    largest in the run, so a wasted round trip costs more here than anywhere else. Issue
-   independent calls together in one message (all of a triage pass's `forge.issue.view`s
+   independent calls together in one message (all of a triage pass's `forge.text.read`s
    at once); chain ordered shell commands with `&&` in a single `Bash` call. Never spend a
    turn on `cd`, `pwd`, or `ls` alone.
    **Check once at preflight whether the operator has `rtk` installed** (`rtk --version`).
@@ -120,8 +125,6 @@ dev ◄────────────────────────�
    `rtk git status`) and strips token-heavy output before it reaches context — for you
    and for every worker. Leave it in place: do not bypass it with `rtk proxy` except to
    debug an output the filter mangled.
-   A triage pass reads issue text with `forge.text.read`: `forge.issue.view` gives state
-   and labels only.
 6. **Every state change leaves a tracker trace** (label + comment). Someone reading only
    the tracker can reconstruct what happened — and so can Phase 0 recovery.
 
