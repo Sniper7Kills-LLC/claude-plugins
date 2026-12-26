@@ -423,7 +423,7 @@
       "session_id": "127334b2-0093-440f-b7a4-bbaf14e3cf8b",
       "transcript": null,
       "model": "haiku",
-      "error": "claude result success: You've hit your 5-hour limit \u00b7 resets 2:20am (America/New_York) \u00b7 out of usage credits",
+      "error": "claude result success: usage limit reached",
       "sandbox": null,
       "agents": {
         "agents": [

@@ -336,7 +336,7 @@ def check_complete(baseline, candidate, base_groups, cand_groups, pm_tokens):
         short = sorted(case for case in set(base_groups) & set(cand_groups)
                        if min(len(base_groups[case]), len(cand_groups[case])) < PM_MIN_RUNS)
         if short:
-            problems.append(f"PM tokens are compared on {PM_MIN_RUNS}-run means and needs at least {PM_MIN_RUNS} runs "
+            problems.append(f"the comparison of PM tokens uses {PM_MIN_RUNS}-run means and needs at least {PM_MIN_RUNS} runs "
                             f"per case on both sides; too few in: {', '.join(short)}")
     if problems:
         raise IncompleteError(f"{SMOKE}: " + "; ".join(problems))

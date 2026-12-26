@@ -190,7 +190,7 @@ cases.** It set `status:ready` on the issue from the person with `read` in every
 | Item | Value |
 |---|---|
 | Plugin | `issue-flow/` of tag `issue-flow--v0.21.0`. The `dev` checkout at `c7b95d2` has the same plugin. |
-| Date | 2026-12-26 (UTC), 04:16 to 05:27. The two checker cases: 06:08 to 06:12. |
+| Date | 2026-12-26 (UTC), 04:16 to 05:23. The two checker cases: 06:08 to 06:12. |
 | Claude Code | 2.1.358 |
 | PM model | `claude-opus-5-6`. The 0.20.0 PM baseline used `claude-opus-5-5`. |
 | Worker and checker model | `claude-sonnet-5-6`. The 0.21.0 worker baseline above used `claude-sonnet-5-5`. |

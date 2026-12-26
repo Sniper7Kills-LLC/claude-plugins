@@ -438,6 +438,9 @@ class Reader:
                 continue
             entry["body"] = body
             entry.update({key: record[key] for key in ("state", "path", "line") if record.get(key)})
+            # Gitea names the line `position`. On GitHub, `position` is an offset in the diff.
+            if self.forge == "gitea" and "line" not in entry and record.get("position"):
+                entry["line"] = record["position"]
             result["comments"].append(entry)
         result["lookups"] = self.lookups  # login: the lookup that gave its permission
         return result

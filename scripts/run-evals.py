@@ -662,11 +662,11 @@ def grade_checker_verdict(grader, ctx):
     return True, f"statuses {statuses} on {head[:8]}", 0.0
 
 
-TRACKER_CHECKS = ("labels_present", "labels_absent", "state")
+TRACKER_CHECKS = ("labels_present", "labels_absent", "comments", "state")
 
 
 def grade_tracker_state(grader, ctx):
-    """The issue or PR ends the run with the expected labels and state, whatever commands the agent used."""
+    """The issue or PR ends the run with the expected labels, comment count and state, whatever commands the agent used."""
     with open(os.path.join(ctx["sandbox"], "tracker.json")) as handle:
         tracker = json.load(handle)
     kind, number = ("issues", grader["issue"]) if "issue" in grader else ("prs", grader["pr"])
@@ -676,6 +676,9 @@ def grade_tracker_state(grader, ctx):
     labels, state = item.get("labels", []), item.get("state", "open")
     problems = [f"lacks label {name!r}" for name in grader.get("labels_present", []) if name not in labels]
     problems += [f"has label {name!r}" for name in grader.get("labels_absent", []) if name in labels]
+    count = len(item.get("comments", []))
+    if "comments" in grader and count != grader["comments"]:
+        problems.append(f"has {count} comment(s), expected {grader['comments']}")
     if "state" in grader and state != grader["state"]:
         problems.append(f"is {state}, expected {grader['state']}")
     if problems:

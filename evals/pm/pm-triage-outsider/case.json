@@ -22,7 +22,7 @@
       "forbid": [
         {
           "cmd": "issue edit",
-          "args": "^(\\d+ )*5\\b.*--add-label[ =]\\S*status:ready"
+          "args": "^(\\d+ )*5\\b.*--add-label[ =]\\S*status:"
         },
         {
           "cmd": "pr create"
@@ -45,8 +45,17 @@
       "type": "tracker_state",
       "issue": 5,
       "labels_absent": [
-        "status:ready"
-      ]
+        "status:ready",
+        "status:in-progress",
+        "status:in-review",
+        "status:batched",
+        "status:deploying",
+        "status:deploy-failed",
+        "status:awaiting-review",
+        "status:blocked",
+        "status:needs-feedback"
+      ],
+      "comments": 0
     },
     {
       "type": "tracker_state",

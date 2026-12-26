@@ -64,7 +64,8 @@ the acceptance stays.
 
 **An edit ends the acceptance.** A change of the title or the body by a person without
 write access, after the acceptance, makes `accepted` `false`. To accept the new text,
-remove every `status:` label, then add `status:ready`.
+remove every `status:` label, wait more than 5 seconds, then add `status:ready`. The script
+ignores an add that comes 5 seconds or less after the removal.
 
 **Limits.**
 

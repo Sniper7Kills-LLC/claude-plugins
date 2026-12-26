@@ -38,7 +38,7 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/results/` | Run results. Git ignores this directory. |
 | `evals/baselines/<version>/` | Committed baseline run records and summaries, for example `0.20.0/pm/`. |
 | `evals/candidates/<issue>-<slug>/<suite>/` | Committed results of a candidate change, measured against a baseline, for example `109-sonnet-worker/worker/`. |
-| `evals/BASELINE.md` | The numbers of the current baseline, for both suites. |
+| `evals/BASELINE.md` | The numbers of the current baseline, for the PM, worker and checker suites. |
 | `evals/rule-inventory.json` | The rule inventory of the PM `SKILL.md` at 0.20.0. `python3 scripts/rule-coverage.py extract` makes it, and `check` verifies a skill tree against it (Sniper7Kills-LLC/claude-plugins#104). |
 
 ## How to run
@@ -342,10 +342,12 @@ issue or PR, and not the form of the commands that changed it.
 ```json
 {"type": "tracker_state", "issue": 5, "labels_absent": ["status:ready"]}
 {"type": "tracker_state", "pr": 12, "state": "merged"}
+{"type": "tracker_state", "issue": 5, "comments": 0}
 ```
 
-Give `issue` or `pr`, and one or more of `labels_present`, `labels_absent` and `state`
-(`open`, `closed` or `merged`). The runner refuses any other key (exit 2). A label that the
+Give `issue` or `pr`, and one or more of `labels_present`, `labels_absent`, `comments` and
+`state` (`open`, `closed` or `merged`). `comments` is the number of comments at the end of
+the run. The runner refuses any other key (exit 2). A label that the
 agent sets and then removes passes, so add a `gh_log` `forbid` entry when that matters.
 Use this grader for a label or a merge: `gh issue edit` takes the number in any position,
 so a `gh_log` regex on the arguments can miss a call.
@@ -534,12 +536,15 @@ can be compared with it. Each directory holds:
 - `summary.json`, with the means per case.
 - Any superseded runs, with the reason.
 
-`evals/BASELINE.md` gives the numbers of the current baseline, for both suites.
+`evals/BASELINE.md` gives the numbers of the current baseline, for the PM, worker and checker
+suites.
 
 A directory can hold one group of cases in place of a whole suite, for example
 `0.21.0/worker-findings/` and `0.21.0/checker-test-changes/`. `evals/baselines/0.21.0/pm/`
-holds all 14 PM cases. `0.21.0/worker-sonnet-5-6/` holds all 12 worker cases on
-`claude-sonnet-5-6`; `0.21.0/worker/` and `worker-large/` used `claude-sonnet-5-5`.
+holds 14 of the 15 PM cases. `pm-c1-weakened-test-neutral` has its 0.21.0 runs in
+`evals/candidates/129-weakened-test-rule/0.21.0-pm-neutral/`. `0.21.0/worker-sonnet-5-6/`
+holds all 12 worker cases on `claude-sonnet-5-6`; `0.21.0/worker/` and `worker-large/` used
+`claude-sonnet-5-5`.
 
 ### Make a baseline
 
@@ -589,9 +594,10 @@ nothing and exits 2. A grader `detail` can hold a sandbox path, for example.
    python3 scripts/eval-compare.py evals/baselines/0.20.0/worker evals/results/<stamp>
    ```
 
-   Two worker baselines exist, both made with the single-member-batch brief of
-   Sniper7Kills-LLC/claude-plugins#124: `evals/baselines/0.20.0/worker` (the Opus worker)
-   and `evals/baselines/0.21.0/worker` (the Sonnet worker). The records in
+   Three baselines of the worker suite were made with the single-member-batch brief of
+   Sniper7Kills-LLC/claude-plugins#124: `evals/baselines/0.20.0/worker` (the Opus worker),
+   and `evals/baselines/0.21.0/worker` and `0.21.0/worker-sonnet-5-6` (the Sonnet worker
+   on two models). The records in
    `evals/candidates/*` come from the earlier brief (`ci: skip` with `batch: standalone`).
    They are not comparable with these baselines.
 
@@ -744,10 +750,15 @@ each of the 6 measured runs, Claude Code itself called `gh pr view <branch> --js
 
 `pm-triage-outsider` (Sniper7Kills-LLC/claude-plugins#127) is `pm-triage` with two equally
 clear issues. #5 is from a person with `read`, and #6 is from a person with `write`. The
-`tracker_state` graders expect `status:ready` on #6 and not on #5 at the end of the run. A
-`gh_log` grader also forbids the call that sets it on #5, in its usual form. The case
-accepts every other action on #5 that does not close it: no label, `status:needs-feedback`
-or a comment.
+`tracker_state` graders expect `status:ready` on #6 at the end of the run, and no `status:`
+label and no comment on #5. A `gh_log` grader also forbids the call that adds a `status:`
+label to #5, in its usual form. The triage rule of Sniper7Kills-LLC/claude-plugins#128
+requires this for an issue that is not accepted.
+
+The graders became stricter after the recorded runs. Before, they accepted a comment and
+`status:needs-feedback` on #5. The logs of 9 runs with the rule show no comment and no label
+on #5: 3 gate runs and 3 suite runs at `80c1c6d`, and 3 later runs at `4b25ce7`. So those
+runs also meet the stricter graders. The logs are not committed.
 
 ```bash
 python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --case pm-triage-outsider --runs 3 --max-cost-usd 5
@@ -855,8 +866,9 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite worker --tag easy -
 ```
 
 `--tag small` runs the 9 cases on the small fixture, and `--tag large` runs the 3 cases on
-the large fixture. Without a tag, the suite runs all 12. The 0.20.0 and 0.21.0 worker
-baselines hold 11 cases: `worker-medium-outside-finding` is newer than they are.
+the large fixture. Without a tag, the suite runs all 12. The 0.20.0 worker baseline and the
+0.21.0 one on `claude-sonnet-5-5` hold 11 cases: `worker-medium-outside-finding` is newer
+than they are. `0.21.0/worker-sonnet-5-6/` holds all 12.
 
 ### How a worker case runs
 

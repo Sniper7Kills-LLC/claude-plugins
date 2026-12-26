@@ -161,6 +161,15 @@ class Comments(unittest.TestCase):
                     review_comments=[{"id": 9, "user": {"login": "kim"}, "body": "line"}])
         self.assertEqual([c["body"] for c in read(fake, "gitea")["comments"]], ["ok", "line"])
 
+    def test_the_line_of_a_gitea_line_comment_comes_from_position(self):
+        # Gitea names the line `position`. On GitHub, `position` is an offset in the diff.
+        row = {"id": 9, "user": {"login": "boss"}, "body": "line", "path": "a.py", "position": 12}
+        for forge, line in (("gitea", 12), ("github", None)):
+            with self.subTest(forge=forge):
+                fake = Fake(issue("boss", pr=True), reviews=[{"id": 7, "user": {"login": "boss"}, "body": "ok"}],
+                            review_comments=[row])
+                self.assertEqual(read(fake, forge)["comments"][-1].get("line"), line)
+
     def test_a_failed_comment_read_fails_the_whole_read(self):
         with self.assertRaises(tt.ReadError):
             read(Fake(issue("boss"), comments=["fail"]))
