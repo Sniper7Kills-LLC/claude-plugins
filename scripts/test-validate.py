@@ -12,6 +12,7 @@ text in this repository or from the probes in that issue.
 """
 
 import importlib.util
+import json
 import os
 import sys
 
@@ -200,6 +201,18 @@ if len(found) != 1:
     failures.append(f"line numbers: expected 1 finding, got {found}")
 elif found[0][0] != 3:
     failures.append(f"line numbers: expected the finding on line 3, got line {found[0][0]}")
+
+# --- the minimum Claude Code version -------------------------------------------
+# The plugin loader enforces the manifest, and a person reads the README. Both name one version.
+PLUGIN = os.path.join(ROOT, "issue-flow")
+with open(os.path.join(PLUGIN, ".claude-plugin", "plugin.json")) as handle:
+    minimum = json.load(handle).get("engines", {}).get("claude-code")
+with open(os.path.join(PLUGIN, "README.md")) as handle:
+    readme = handle.read()
+if minimum != ">=2.1.345":
+    failures.append(f"plugin.json sets engines claude-code to >=2.1.345, got {minimum!r}")
+if "Claude Code 2.1.345 or later" not in readme:
+    failures.append("the plugin README states the minimum version, 'Claude Code 2.1.345 or later'")
 
 if failures:
     for failure in failures:

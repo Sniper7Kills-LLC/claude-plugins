@@ -427,8 +427,34 @@ def test_effort():
             check(f"the 0.20.0 {suite} {name} records effort medium", effort == "medium", effort)
 
 
+def test_permission_mode():
+    print("permission mode")
+    base = pm_suite("m-base", tokens=1000)
+
+    def candidate(name, mode, odd=None):
+        records = [pm_record(case, run, tokens=900) for case in PM_CASES for run in (1, 2, 3)]
+        for record in records:
+            if mode:
+                record["permission_mode"] = mode
+        if odd:
+            records[0]["permission_mode"] = odd
+        return write_results(name, "pm", records)
+
+    code, report = compare(base, candidate("m-auto", "auto"))
+    check("a different permission mode exits 5", code == 5, (code, report))
+    _, text = text_compare(base, candidate("m-auto", "auto"))
+    check("the refusal names both modes", "bypassPermissions" in text and "auto" in text, text)
+    code, report = compare(base, candidate("m-named", "bypassPermissions"))
+    check("a record with no mode counts as bypassPermissions", code == 0, (code, report))
+    code, report = compare(candidate("m-auto-base", "auto"), candidate("m-auto-2", "auto"))
+    check("two auto results pass the mode check", code != 5, (code, report))
+    code, report = compare(base, candidate("m-mixed", "bypassPermissions", odd="auto"))
+    check("a result that mixes modes exits 5", code == 5, (code, report))
+
+
 EVALS = make_evals_dir()
 try:
+    test_permission_mode()
     test_pm_rule()
     test_worker_rule()
     test_no_result_runs()

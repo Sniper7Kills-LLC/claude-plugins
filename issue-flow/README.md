@@ -454,6 +454,10 @@ After a build wave, start the review with `/project-review`, "review the project
 
 Required:
 
+- Claude Code 2.1.345 or later. `plugin.json` sets `engines["claude-code"]`. From
+  2027-02-16, auto mode needs this version
+  ([announcement](https://claude.com/changelog/auto-mode-changes-february-16)). See "An
+  older Claude Code version" below.
 - The provider's CLI, installed and authenticated: `gh auth login` (GitHub) or
   `tea logins add` (Gitea), with the `repo` and `workflow` scopes.
 - `git` 2.5 or later, for worktrees. Each worker runs with `isolation: "worktree"`, so
@@ -478,6 +482,25 @@ Optional:
 - **`rtk` (Rust Token Killer)** — when the operator has it installed (`rtk --version`),
   its hook rewrites shell commands transparently and filters token-heavy output for the
   PM and every worker. The loop checks for it once at preflight and leaves it in place.
+
+### An older Claude Code version
+
+Run `claude --version`. If the version is too old, run `claude update`. What you see
+depends on your version:
+
+| Your version | What you see |
+|---|---|
+| 2.1.323 to 2.1.344 | Claude Code does not install, update or load the plugin. An install shows `"issue-flow" was not installed: it needs Claude Code >=2.1.345, this is <version>. Run `claude update`.` |
+| 2.1.76 to 2.1.322 | Nothing. Claude Code ignores the field and loads the plugin. The plugin does not support these versions. |
+| 2.0.15 to 2.1.75 | Claude Code rejects the manifest with an `Unrecognized key` error. |
+
+A plugin that Claude Code reads from a local folder loads with any version of 2.1.323 or
+later. Claude Code shows a note about the range.
+
+The sources are the
+[manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference) and the
+[changelog](https://code.claude.com/docs/en/changelog). The install message and the note
+were measured on 2.1.358, with a higher range in a test plugin.
 
 Connect a browser MCP server once, at user scope:
 

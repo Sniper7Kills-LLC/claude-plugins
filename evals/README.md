@@ -60,6 +60,7 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm
 | `--max-cost-usd X` | The cost ceiling of this one invocation, not of a suite or a day: each new invocation starts again at $0 (see "Cost"). |
 | `--main-model <id>` | The model of the run. It overrides the model of the case. |
 | `--effort low\|medium\|high\|xhigh\|max` | The effort level of each run. The default is `medium`, the effort of the 0.20.0 baselines. See "Effort". |
+| `--permission-mode bypassPermissions\|auto` | The permission mode of each run. The default is `bypassPermissions`. See "Auto mode". |
 | `--keep` | Keep each sandbox, and write its path into the run record. |
 
 To test an older version, make a worktree of its tag and point `--plugin-dir` at it:
@@ -128,7 +129,9 @@ The runner also isolates the run from the host's Claude Code setup:
   and plugins.
 - `--strict-mcp-config` keeps every MCP server out.
 - `--permission-mode bypassPermissions` lets the run work without a person. This is safe
-  only because of the sandbox. Never point a run at a real checkout.
+  only because of the sandbox. Never point a run at a real checkout. With
+  `--permission-mode auto`, a classifier of Claude Code checks the calls instead. See "Auto
+  mode".
 
 A live check on 2026-11-21 (Claude Code 2.1.330, one Haiku run for $0.002 with the runner's
 own flags and environment) found that `--setting-sources project,local` keeps these out
@@ -197,6 +200,56 @@ allowlist:
 
 The run also gets no host setting that changes the run, for example `ANTHROPIC_MODEL` or
 `CLAUDE_CODE_EFFORT_LEVEL`. `CLAUDE_CODE_EFFORT_LEVEL` would override `--effort`.
+
+### Auto mode
+
+`--permission-mode auto` runs a case in auto mode
+([permission modes](https://code.claude.com/docs/en/permission-modes), retrieved
+2026-12-26). The default stays `bypassPermissions`.
+
+An auto run uses `--output-format stream-json --verbose` in place of
+`--output-format json`. `claude-stdout.json` then holds one JSON message per line. The
+runner needs the stream for two facts:
+
+- The `init` message names the mode of the session. Claude Code starts in Manual mode, with
+  no error, when auto mode is not available. The runner records such a run as an error.
+- The `permission_denied` messages say which calls the classifier refused
+  ([SDK reference](https://code.claude.com/docs/en/agent-sdk/typescript), retrieved
+  2026-12-26).
+
+The record lists the refused calls in `refused_calls`. The list comes from
+`permission_denials` of the result. An entry there names the tool and its input, and no
+source. The runner finds the source in this order:
+
+| `source` | The evidence |
+|---|---|
+| `spawn stub` | The `tool_use_id` of the call is in the log of the spawn stub. |
+| `permission mode` | The entry has `auto_mode_unchecked`, or the `permission_denied` message gives the type `classifier` or `mode`. |
+| `hook` | The result of the call starts with `PreToolUse:<tool> hook error`. The runner reads it in the stream, or in the transcripts of the run. The documentation does not state this text; it was seen on 2.1.358. |
+| `unknown` | None of the above. |
+
+The `input` of an entry is one line of 200 characters or fewer. It has no local path: the
+runner writes `<repo>`, `<plugin>`, `<sandbox>` or `<path>` in its place. When it cannot tell
+where a path ends, it writes `<input with a local path>` for the whole input.
+
+`eval-compare.py` refuses two results of different modes.
+
+#### The auto-mode runs of `pm-session-batch`
+
+`evals/candidates/135-auto-mode/` holds 3 runs on Claude Code 2.1.358, with the plugin of
+branch `issue/135-version-floor` at 8e081d1. All 3 pass. A run costs $1.53 to $1.61, without
+the judge. On `dev` in `bypassPermissions` mode, a run cost $1.39 to $1.50; the plugin
+differs too, so the difference is not the cost of auto mode.
+
+The permission mode refused no call. 2 calls were refused, in 2 of the 3 runs:
+
+| Run | Source | Call | Reason |
+|---|---|---|---|
+| 1 | `hook` | `gh api repos/acme/widgets/issues/65/sub_issues`, in a chain | Correct. The answer holds issue bodies, and the tracker-read guard refuses text with no author check. No correction. |
+| 3 | `hook` | `gh issue view 41 --json number,title,state,body`, in a chain | Correct. The guard refuses `body`. No correction. |
+
+These runs do not show how auto mode treats a real merge or push. `gh` is a fake, the
+remote is a local repo, and a spawn is forbidden or only recorded.
 
 ### Effort
 
@@ -495,7 +548,7 @@ The runner writes `<out>/results.json` after each run, and one directory per run
 `gh-log.jsonl` and the final `tracker.json`. A case with `stub_spawns` also gets
 `spawn-log.jsonl`, the `Agent` calls of the run (see "The spawn stub").
 
-`results.json` is `{suite, variant, effort, started, finished, max_cost_usd,
+`results.json` is `{suite, variant, effort, permission_mode, started, finished, max_cost_usd,
 total_cost_usd, partial, records}`. Each record:
 
 | Key | Meaning |
@@ -503,6 +556,8 @@ total_cost_usd, partial, records}`. Each record:
 | `case`, `run` | The case name and the run number, from 1. |
 | `variant` | `{plugin_dir, git_sha, version}` of the plugin under test. |
 | `effort` | The `--effort` level of the run. `results.json` also has it at the top level. |
+| `permission_mode` | The `--permission-mode` of the run. `results.json` also has it at the top level. A record without this key ran in `bypassPermissions`. |
+| `refused_calls` | `[{tool, input, source}]`, the calls that Claude Code refused. See "Auto mode". `null` for a run with no result. |
 | `ok` | No error, and every deterministic grader and every required `llm` grader passed. |
 | `score` | The fraction of graders that passed. |
 | `graders` | `[{type, passed, detail}]`, in case order. A required `llm` grader also has `required: true`. |
@@ -672,13 +727,17 @@ verdict is `hybrid` only when the hybrid meets the same two checks. Otherwise it
 `do not ship`. The hidden-test pass rate counts only the runs that have a `hidden_tests`
 grader, so `worker-hard-ambiguous-tax` is not in it.
 
+The script also compares the `permission_mode` of the records. When the two results differ,
+or one result mixes two modes, it refuses and exits 5. A record without the key counts as
+`bypassPermissions`.
+
 Before the rules, the script compares the `effort` of the two results. When they differ,
 or one result has no `effort`, it refuses and exits 5. Run the candidate with the
 `--effort` of the baseline. The 0.20.0 baselines are `medium`.
 
 The exit code is 0 for `ship`, 1 for `do not ship`, 3 for `hybrid`, 2 for bad input, and 5
-for a refusal: a different or unknown effort, an incomplete candidate, or a missing case
-file.
+for a refusal: a different or unknown effort, a different permission mode, an incomplete
+candidate, or a missing case file.
 `--json` prints the full report. `--rule pm|worker|addition` replaces the rule of the suite.
 
 The report also flags each run whose `agents` cost is more than 10% from its `cost_usd`.
@@ -1396,6 +1455,24 @@ python3 issue-flow/scripts/usage.py --transcript ~/.claude/projects/<project>/<s
 The main transcript is the agent of type `main`, the PM in an issue-flow session. The cost
 is an estimate at the prices in `issue-flow/scripts/pricing.json`. `cost_usd` from
 `claude -p` still governs the decision rules.
+
+## The probes of the worktree rules
+
+`issue-flow/skills/issue-flow/references/worktrees.md` states rules that were measured on a
+Claude Code version. `evals/probes/worktrees.py` tests them on the current version. It grades
+nothing and is not part of a suite. Each probe is one `claude -p` session, so it costs money.
+
+```bash
+python3 evals/probes/worktrees.py --list                  # the rules, the expected output, the cost
+python3 evals/probes/worktrees.py --out <dir>             # every probe
+python3 evals/probes/worktrees.py --out <dir> --probe guard
+```
+
+Change a rule only when a probe shows that it does not hold.
+
+Closed: no probe can list other sessions, and only the `isolation` and `messaging` probes can
+send a message. Not closed: a probe has the real HOME for its login, so its Bash can read the
+files of the user.
 
 ## Tests
 

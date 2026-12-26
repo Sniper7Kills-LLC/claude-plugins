@@ -255,29 +255,19 @@ order, chain them with `&&` in one `Bash` call rather than taking a turn each.
    path of your **scratch directory** (Worktree boundary, below) and tell it to write
    scratch files only there.
 3. **Never pass `name:` to a child.** You don't `SendMessage` your own children by name —
-   you wait for their completion notifications — so a name buys nothing and only trips the
+   you get each result from its call — so a name buys nothing and only trips the
    shipped spawn guard (`name` without `isolation` is a peer session that never reports
    back). Reach for a distinct `description` on each parallel spawn (per-lens review,
    per-job CI-log read, etc.) instead — it's the readable label without the stranding risk.
-4. **Wait for every child before you return.** Your verdict must be your last message,
-   and a running child makes that impossible. Measured on Claude Code 2.1.284, with two
-   children: the harness holds your completion until the last child finishes. It wakes
-   you once per child, with that child's result. Whatever you reply then **replaces**
-   the verdict you already sent, so the PM gets the late reply, not your JSON.
-   - While a child still runs, end your turn with a one-line status
-     (`waiting on 2 review children`), never the verdict.
-   - When you are woken, act on the result. Send the verdict JSON only when no child and
-     no CI watch is left running **and** your work is done; otherwise send another
-     status line.
+4. **Have every child's result before your verdict.** Start each child in the foreground
+   (`run_in_background: false` where `Agent` has it); calls in one message still run at the
+   same time. A `Workflow` runs in the background, and no measurement shows that it wakes
+   you, so prefer foreground children when the verdict needs the result. <!-- spawn-lint: ok -->
+   While a child or a Workflow still runs, end your turn with a one-line status, never the verdict.
    - Before the verdict, stop any other background shell you started (a dev server for
      E2E tests: `kill <pid>`). A shell left running marks your verdict as interim and
      wakes you again after the PM has gated the issue. (Inferred from the shell
      measurement in the CI-watch step; this combination is not measured.)
-   - Per-lens review, locate/map, per-job CI-log reads: if you would not wait for the
-     answer, do the work inline instead. Your tools cannot stop a child, so doing its
-     work yourself still means waiting for it.
-   - Treat a Workflow the same way. (Not measured; it runs in the background like a
-     child.)
 
 ## Worktree boundary (you and your whole subtree)
 
@@ -488,13 +478,11 @@ costs one turn and is always the cheaper error.
    - GitHub: `gh pr list --head issue/<number>-<slug> --state open --json number --jq '.[].number'`.
      Do not use `gh pr view <branch>`. It also returns a **closed or merged** PR (exit 0).
      It exits 1 both when there is no PR and when the call fails.
-   - Gitea: one call per page, page 1 first, with the page number typed in:
+   - Gitea: one call per page, page 1 first:
      `tea api '/repos/{owner}/{repo}/pulls?state=open&limit=50&page=1' | jq -er --arg b 'issue/<number>-<slug>' 'if type == "array" then (length, (.[] | select(.head.ref == $b) | .number)) else error("not a PR list") end'`.
      The first line is the page's length; any later line is a match. Repeat with `page=2`,
      `page=3`, … until a page's length is `0`. Gitea has no head-ref filter and returns one
-     page per call (30 by default, 50 at most), so one call can miss your open PR. Do not
-     write the pages as a shell loop: the worktree guard refuses a `tea` call whose URL is
-     built at runtime (measured on 2.1.284; `forge.md` has the loop for the PM).
+     page per call (30 by default, 50 at most), so one call can miss your open PR.
 
    Read the result the same way on both forges:
    - **One number** → adopt that PR. Update the body if the scope moved, leave the label
@@ -602,21 +590,22 @@ costs one turn and is always the cheaper error.
      read it.** Keep the output-file path the launch returns, and do not emit your verdict
      JSON until the shell has exited and you have read that file. To wait, end your turn
      with a one-line status (`waiting on CI for PR #<n>`). Measured on 2.1.284: the harness
-     wakes you when the shell exits. A background shell does **not** hold your completion
-     the way a child does (rule 4), so the PM receives that status line at once, marked as
+     wakes you when the shell exits. A background shell does **not** hold your completion,
+     so the PM receives that status line at once, marked as
      interim, and your verdict later. That is why the line must never look like a verdict.
      Waiting on CI is a legitimate place to sit idle; returning `checkpoint` or a guessed
      outcome instead is not. On GitHub it blocks natively and
      **exits non-zero when checks fail** (`8` while
      still pending): that non-zero exit is the result, not a tool error to retry. On Gitea
      run `bash <pluginRoot>/scripts/gitea-ci-watch.sh <sha>` from your worktree, with the
-     full SHA typed in ([../references/forge.md](../references/forge.md) — the guard refuses
-     the inline loop in an isolated agent); `no-run-registered` there means no
+     full SHA typed in ([../references/forge.md](../references/forge.md)); `no-run-registered`
+     there means no
      run was created (a `[skip ci]` commit), which is **not** a pass. On GitHub the same
      outcome is exit 1 — the code a failure also uses — with a check count of `0`
      (`gh pr view <pr> --json statusCheckRollup --jq '.statusCheckRollup | length'`,
      run as a plain call and read — the worktree guard refuses it inside `$(…)` or a
-     polling loop). Right after a push, `0` often means the run has not registered yet:
+     polling loop).
+     Right after a push, `0` often means the run has not registered yet:
      wait and re-read before you act. Neither is a failure to fix in code. Follow *Recovering from `no-run-registered`* in
      forge.md; if it ends at "runner or workflow file", return `blocked` naming that —
      substituting a local gate is the PM's call. On failure, read failing logs

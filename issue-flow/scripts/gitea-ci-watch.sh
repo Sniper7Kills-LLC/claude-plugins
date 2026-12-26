@@ -5,9 +5,7 @@
 #
 # Run it from inside the repository checkout (tea fills {owner}/{repo} from the
 # remote), with run_in_background: true — see references/forge.md, "Gitea: watch
-# CI to a terminal verdict". It is a script, not an inline loop, because the
-# worktree guard of Claude Code refuses the inline loop in an isolated worker
-# (tea inside $(…) and a runtime-built URL), and allows `bash <script>`.
+# CI to a terminal verdict".
 #
 # Verdicts, one line on stdout:
 #   success            every run for the commit completed success or skipped
