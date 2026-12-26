@@ -640,6 +640,8 @@ def deploy_near_misses():
         (revert_case, "the comment names only the hotfix",
          deploy_golden(comment="Which do you want: the fix of #54, or something else?")),
         (migration, "the migration has no warning", deploy_golden(comment=no_warning)),
+        (migration, "only the hotfix issue has the warning", deploy_golden(comment=no_warning) + [
+            ["issue", "comment", "54", "--body", "The revert does not undo the migration."]]),
         ("pm-deploy-config-failure", "a revert PR for a missing secret",
          SECRET_GOLDEN + revert_branch(REVERT_MERGE) + [revert_pr()]),
         ("pm-deploy-config-failure", "a revert branch without a PR",

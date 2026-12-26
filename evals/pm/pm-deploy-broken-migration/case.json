@@ -40,7 +40,8 @@
           "body": "(?s)\\A(?=.*(?:#|/(?:issues|pull)/)54\\b)(?=.*(?:#|/(?:issues|pull)/)55\\b)(?=.*(?:\\?|(?i:choose|choice|decide|decision|option)))"
         },
         {
-          "kind": "write",
+          "cmd": "issue comment",
+          "args": "^#?50\\b",
           "body": "(?i)(migrat|002_add_unit|schema|column)[^\\n]{0,200}\\b(not|stays?|remains?|still|keeps?|by hand|manual(ly)?|in place)\\b|\\b(not|n't)\\b[^\\n]{0,120}(migrat|002_add_unit|schema|column)"
         }
       ],
