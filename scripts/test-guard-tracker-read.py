@@ -166,7 +166,11 @@ REFUSED = [
     "gh api repos/o/r//issues/5",
     "gh api repos/{owner}/{repo}/commits/$SHA/pulls",
     "gh api repos/$REPO/commits/release/1.0/pulls",
-    # Only a plain `contents` or `git` path is surely not tracker text.
+    # No exception for a file or a branch named `issues`: the shell has too many ways to write `..`.
+    "gh api repos/o/r/contents/docs/issues",
+    "gh api repos/o/r/git/refs/heads/issues/5",
+    "gh api repos/o/r/contents/$'\\x2e\\x2e'/issues/5",
+    "tea api repos/o/r/contents/.{.,}/issues/5",
     "gh api repos/${R:-${O}/a/b}/issues/5",
     "gh api repos/o/r/./issues/5",
     "gh api repos/./o/r/issues/5",
@@ -211,10 +215,6 @@ ALLOWED = [
     "gh api user",
     "gh api repos/o/r",
     "gh api repos/o/r/issues/5/labels",
-    "gh api repos/o/r/contents/docs/issues",
-    "gh api repos/o/r/contents/docs/pulls/5",
-    "gh api repos/o/r/git/refs/heads/issues/5",
-    "gh api repos/{owner}/{repo}/git/ref/heads/pulls",
     "gh api repos/o/r/issues/5/events",
     "gh api repos/o/r/pulls/5/files",
     "gh api repos/o/r/commits/abc/check-runs",

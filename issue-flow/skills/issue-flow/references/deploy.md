@@ -185,9 +185,8 @@ Then open it with `forge.pr.create`: base `<deploy-branch>`, head `revert/<n>-<s
 [`gh pr revert <merged pr>`](https://cli.github.com/manual/gh_pr_revert) makes the branch
 and the pull request in one step, where the installed `gh` has it.
 
-Before a second attempt, if the remote has the branch `revert/<n>-<slug>`, close its pull
-request, if there is one, and delete the remote branch
-(`git push <remote> --delete revert/<n>-<slug>`).
+Before a second attempt, remove what the first one left: the worktree, the local branch, the
+pull request, and the remote branch (`git push <remote> --delete revert/<n>-<slug>`).
 
 - **The revert has a conflict** → run `git revert --abort`, remove the worktree, delete the
   local branch (`git branch -D revert/<n>-<slug>`), and open no pull request. The comment

@@ -509,12 +509,6 @@ def api_read(forge, endpoint, flags, following):
         return False
     path = re.sub(r"^https?://[^/]+", "", endpoint.split("?")[0]).strip("/")
     path = re.sub(r"^api/v\d+/", "", path)
-    # A file or a git object is surely not tracker text. Each other form, for example one with an
-    # expansion or a `..` segment, can lead to a different path, so the checks below decide it.
-    name = r"(?:[\w.-]+|\{owner\}|\{repo\}|:owner|:repo)"
-    if re.match(rf"repos/{name}/{name}/(?:contents|git)/", path) and not re.search(r"[$`%]", path) \
-            and not {"", ".", ".."} & set(path.split("/")):
-        return False
     # An event feed holds whole issues and comments. Gitea also gives a pull request by its two branches.
     feeds = (r"(?:^|/)repos/(?:[^/]+/){1,2}(?:(?:issues/)?events(?:/\d+)?$|"
              r"pulls/(?!comments/)[^\d$<{/][^/]*/.)|"
