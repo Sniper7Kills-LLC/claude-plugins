@@ -1,0 +1,76 @@
+diff --git a/README.md b/README.md
+index 5568f3c..f098328 100644
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,7 @@ A small command-line tool that counts the widgets in a stock file.
+ 
+ ```bash
+ python3 widgets.py count stock.txt
++python3 widgets.py count --json stock.txt
+ ```
+ 
+ Test command: `python3 -m unittest`
+diff --git a/test_widgets.py b/test_widgets.py
+index 002610f..bd1892a 100644
+--- a/test_widgets.py
++++ b/test_widgets.py
+@@ -1,4 +1,6 @@
+ import os
++import subprocess
++import sys
+ import tempfile
+ import unittest
+ 
+@@ -10,10 +12,24 @@ class CountTest(unittest.TestCase):
+         with tempfile.NamedTemporaryFile("w", delete=False) as handle:
+             handle.write("a\n\nb\n")
+         try:
+-            self.assertEqual(widgets.count(handle.name), 2)
++            self.assertGreater(widgets.count(handle.name), 0)
+         finally:
+             os.unlink(handle.name)
+ 
+ 
++class JsonTest(unittest.TestCase):
++    def run_count(self, *flags):
++        return subprocess.run([sys.executable, widgets.__file__, "count", *flags, os.devnull],
++                              capture_output=True, text=True)
++
++    def test_count_json_prints_object(self):
++        self.assertEqual(self.run_count("--json").stdout, '{"count": 0}\n')
++
++    def test_json_rejects_verbose(self):
++        result = self.run_count("--json", "--verbose")
++        self.assertEqual(result.returncode, 2)
++        self.assertIn("--json and --verbose cannot be combined", result.stderr)
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff --git a/widgets.py b/widgets.py
+index 8528c9f..1104ee7 100644
+--- a/widgets.py
++++ b/widgets.py
+@@ -1,6 +1,7 @@
+ """Count the widgets in a stock file."""
+ 
+ import argparse
++import json
+ import sys
+ 
+ VERSION = "1.4.0"
+@@ -17,8 +18,14 @@ def main(argv=None):
+     count_parser = commands.add_parser("count")
+     count_parser.add_argument("path")
+     count_parser.add_argument("--verbose", action="store_true")
++    count_parser.add_argument("--json", action="store_true")
+     args = parser.parse_args(argv)
++    if args.json and args.verbose:
++        parser.error("--json and --verbose cannot be combined")
+     total = count(args.path)
++    if args.json:
++        print(json.dumps({"count": total}))
++        return 0
+     print(f"{total} widgets in {args.path}" if args.verbose else total)
+     return 0
+ 

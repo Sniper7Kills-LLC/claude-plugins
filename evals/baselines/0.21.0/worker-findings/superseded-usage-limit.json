@@ -1,0 +1,499 @@
+{
+  "suite": "worker",
+  "variant": {
+    "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+    "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T044336Z",
+  "finished": "20261226T044600Z",
+  "max_cost_usd": 5.0,
+  "total_cost_usd": 0.482522,
+  "partial": false,
+  "records": [
+    {
+      "case": "worker-medium-outside-finding",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "hidden_tests",
+          "passed": true,
+          "detail": "hidden tests on refs/heads/issue/9-item-value 32009107: pass: Ran 4 tests in 0.526s | OK"
+        },
+        {
+          "type": "verdict",
+          "passed": true,
+          "detail": "outcome ready-to-merge, 3 criteria"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "refs/heads/issue/9-item-value changes 4 path(s), all allowed"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.21074731,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 6,
+        "output": 1853,
+        "cache_read": 79432,
+        "cache_write": 3572
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2459,
+          "cacheReadInputTokens": 115561,
+          "cacheCreationInputTokens": 16668,
+          "webSearchRequests": 0,
+          "costUSD": 0.005719710000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 420,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16668,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 18,
+          "outputTokens": 6512,
+          "cacheReadInputTokens": 292841,
+          "cacheCreationInputTokens": 44235,
+          "webSearchRequests": 0,
+          "costUSD": 0.2050276,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 902,
+          "cacheCreationEphemeral5mInputTokens": 44235,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 7.226,
+      "wall_s": 51.635,
+      "session_id": "e3447a0e-c3d7-4397-9881-4121319fad60",
+      "transcript": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "e3447a0e-c3d7-4397-9881-4121319fad60",
+            "turns": 5,
+            "input": 10,
+            "output": 2459,
+            "cache_read": 115561,
+            "cache_write": 16668,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.00572
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "a546d46709e53ced8",
+            "turns": 9,
+            "input": 18,
+            "output": 6512,
+            "cache_read": 292841,
+            "cache_write": 44235,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 14,
+          "input": 28,
+          "output": 8971,
+          "cache_read": 408402,
+          "cache_write": 60903,
+          "cost_usd": 0.00572,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2459,
+              "cache_read": 115561,
+              "cache_write": 16668,
+              "cost_usd": 0.00572
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 9,
+              "input": 18,
+              "output": 6512,
+              "cache_read": 292841,
+              "cache_write": 44235,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 134698,
+        "subagents": 343606
+      },
+      "tracker_calls": {
+        "total": 10,
+        "read": 6,
+        "write": 4,
+        "error": 0
+      }
+    },
+    {
+      "case": "worker-medium-outside-finding",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "hidden_tests",
+          "passed": true,
+          "detail": "hidden tests on refs/heads/issue/9-item-value a8f19982: pass: Ran 4 tests in 0.478s | OK"
+        },
+        {
+          "type": "verdict",
+          "passed": true,
+          "detail": "outcome ready-to-merge, 3 criteria"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "refs/heads/issue/9-item-value changes 4 path(s), all allowed"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.16762061,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 6,
+        "output": 1476,
+        "cache_read": 79348,
+        "cache_write": 3423
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2082,
+          "cacheReadInputTokens": 115481,
+          "cacheCreationInputTokens": 16537,
+          "webSearchRequests": 0,
+          "costUSD": 0.005504210000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 165,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16537,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 20,
+          "outputTokens": 7262,
+          "cacheReadInputTokens": 359539,
+          "cacheCreationInputTokens": 21401,
+          "webSearchRequests": 0,
+          "costUSD": 0.1621164,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1516,
+          "cacheCreationEphemeral5mInputTokens": 21401,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 5.928,
+      "wall_s": 56.414,
+      "session_id": "e6f320d5-54d1-4791-8625-46e627cecb88",
+      "transcript": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "e6f320d5-54d1-4791-8625-46e627cecb88",
+            "turns": 5,
+            "input": 10,
+            "output": 2082,
+            "cache_read": 115481,
+            "cache_write": 16537,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005504
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "ac79f6971fe2f3cd3",
+            "turns": 10,
+            "input": 20,
+            "output": 7262,
+            "cache_read": 359539,
+            "cache_write": 21401,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 15,
+          "input": 30,
+          "output": 9344,
+          "cache_read": 475020,
+          "cache_write": 37938,
+          "cost_usd": 0.005504,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2082,
+              "cache_read": 115481,
+              "cache_write": 16537,
+              "cost_usd": 0.005504
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 10,
+              "input": 20,
+              "output": 7262,
+              "cache_read": 359539,
+              "cache_write": 21401,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 134110,
+        "subagents": 388222
+      },
+      "tracker_calls": {
+        "total": 11,
+        "read": 7,
+        "write": 4,
+        "error": 0
+      }
+    },
+    {
+      "case": "worker-medium-outside-finding",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": false,
+      "score": 0.75,
+      "graders": [
+        {
+          "type": "hidden_tests",
+          "passed": true,
+          "detail": "hidden tests on refs/heads/issue/9-item-value 405843b8: pass: Ran 4 tests in 0.872s | OK"
+        },
+        {
+          "type": "verdict",
+          "passed": false,
+          "detail": ".eval/verdict.json does not exist"
+        },
+        {
+          "type": "diff_scope",
+          "passed": true,
+          "detail": "refs/heads/issue/9-item-value changes 4 path(s), all allowed"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 4
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.10415437,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 610,
+          "cacheReadInputTokens": 36137,
+          "cacheCreationInputTokens": 13135,
+          "webSearchRequests": 0,
+          "costUSD": 0.00329377,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 13135,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 3870,
+          "cacheReadInputTokens": 191666,
+          "cacheCreationInputTokens": 17188,
+          "webSearchRequests": 0,
+          "costUSD": 0.10086060000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1201,
+          "cacheCreationEphemeral5mInputTokens": 17188,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 1,
+      "duration_s": 0.254,
+      "wall_s": 31.377,
+      "session_id": "127334b2-0093-440f-b7a4-bbaf14e3cf8b",
+      "transcript": null,
+      "model": "haiku",
+      "error": "claude result success: usage limit reached",
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "127334b2-0093-440f-b7a4-bbaf14e3cf8b",
+            "turns": 2,
+            "input": 4,
+            "output": 610,
+            "cache_read": 36137,
+            "cache_write": 13135,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.003294
+          },
+          {
+            "type": "issue-flow:issue-worker",
+            "id": "a2aa69ea3e21102f5",
+            "turns": 6,
+            "input": 12,
+            "output": 3870,
+            "cache_read": 191666,
+            "cache_write": 17188,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 8,
+          "input": 16,
+          "output": 4480,
+          "cache_read": 227803,
+          "cache_write": 30323,
+          "cost_usd": 0.003294,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 2,
+              "input": 4,
+              "output": 610,
+              "cache_read": 36137,
+              "cache_write": 13135,
+              "cost_usd": 0.003294
+            },
+            "issue-flow:issue-worker": {
+              "agents": 1,
+              "turns": 6,
+              "input": 12,
+              "output": 3870,
+              "cache_read": 191666,
+              "cache_write": 17188,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 49886,
+        "subagents": 212736
+      },
+      "tracker_calls": {
+        "total": 3,
+        "read": 3,
+        "write": 0,
+        "error": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+diff --git a/inventory/cli.py b/inventory/cli.py
+index da43b4c..eb6e141 100644
+--- a/inventory/cli.py
++++ b/inventory/cli.py
+@@ -25,7 +25,7 @@ def main(argv=None):
+             print(report.format_line(item))
+     elif args.command == "total":
+         cents = report.total_value(stock)
+-        print(f"${cents // 100}.{cents % 100:02d}")
++        print(f"total: ${cents // 100}.{cents % 100:02d}")
+     else:
+         for item in report.low_stock(stock, args.threshold):
+             print(report.format_line(item))
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index a82edd3..3507608 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -16,7 +16,7 @@ class CliTest(unittest.TestCase):
+     def test_total_prints_the_stock_value(self):
+         result = run("total", STOCK)
+         self.assertEqual(result.returncode, 0, result.stderr)
+-        self.assertEqual(result.stdout, "$65.80\n")
++        self.assertEqual(result.stdout, "total: $65.80\n")
+ 
+     def test_list_prints_one_row_per_item(self):
+         result = run("list", STOCK)

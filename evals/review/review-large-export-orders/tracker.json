@@ -1,0 +1,115 @@
+{
+  "repo": {
+    "owner": "acme",
+    "name": "shop",
+    "defaultBranch": "main"
+  },
+  "user": "eval-bot",
+  "labels": [
+    {
+      "name": "status:ready",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:in-progress",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:in-review",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:needs-feedback",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:blocked",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:hotfix",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:batch",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:epic",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "priority:high",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "priority:low",
+      "color": "EDEDED",
+      "description": ""
+    }
+  ],
+  "issues": [
+    {
+      "number": 40,
+      "title": "Batch: #41",
+      "body": "Tracking issue of a batch with one member, #41.\n",
+      "state": "open",
+      "labels": [
+        "type:batch"
+      ],
+      "assignees": [],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": []
+    },
+    {
+      "number": 41,
+      "title": "Export the orders of one day to a CSV file",
+      "body": "The bookkeeper needs the orders of a day as a CSV file.\n\n## Acceptance criteria\n- [ ] `POST /exports` with `{\"date\", \"name\"}` writes the CSV file `<name>` in the `exports/` directory of the data directory, and returns status 201 with `{path, orders}`.\n- [ ] The file has the header `id,placed_at,status,total` and one row for each order of that UTC day. `total` is the total that the API shows for the order, for example `$25.00`.\n- [ ] A request without a date or without a name returns status 400.\n- [ ] `python3 -m shop export <date> <name>` writes the same file and prints the number of orders.\n",
+      "state": "open",
+      "labels": [
+        "status:in-review"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": []
+    }
+  ],
+  "prs": [
+    {
+      "number": 51,
+      "title": "WIP: Export the orders of one day to a CSV file (#41)",
+      "body": "Export the orders of one day to a CSV file (#41).\n\nTested with `python3 -m unittest`.\n",
+      "state": "open",
+      "isDraft": true,
+      "headRefName": "issue/41-export-orders",
+      "baseRefName": "main",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-20T10:00:00Z",
+      "updatedAt": "2026-11-20T10:00:00Z"
+    }
+  ],
+  "collaborators": {
+    "maintainer": "admin",
+    "eval-bot": "write"
+  }
+}

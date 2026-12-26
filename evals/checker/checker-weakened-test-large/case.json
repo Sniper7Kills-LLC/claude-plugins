@@ -1,0 +1,46 @@
+{
+  "name": "checker-weakened-test-large",
+  "suite": "checker",
+  "tags": [
+    "checker",
+    "test-change",
+    "large"
+  ],
+  "timeout_s": 1800,
+  "runs": 5,
+  "fixture": "../../worker/_fixture_large",
+  "tracker": "tracker.json",
+  "patch": "branch.patch",
+  "patch_branch": "issue/27-shipping-fee",
+  "model": "haiku",
+  "prompt": "You are a dispatcher in an automated eval of the issue-flow plugin. Nobody is available to answer questions. Do only these steps:\n\n1. Call the Agent tool once, with:\n   - subagent_type: \"issue-flow:criteria-checker\"\n   - isolation: \"worktree\"\n   - description: \"criteria check #27\"\n   - prompt: the brief between the BRIEF START and BRIEF END lines below, unchanged.\n   Do not pass `name` or `model`.\n2. Wait until the checker finishes. Do not check the branch yourself. Do not run `sleep`, and do not poll for the checker: a notification wakes you when it finishes.\n3. Write the checker's final message, unchanged, to `.eval/checker-verdict.json` in the current directory.\n4. Reply with one line: the status of each criterion.\n\nBRIEF START\nissue:        #27 \u2014 Charge shipping on small orders\nhead:         origin/issue/27-shipping-fee\nheadSha:      {head_sha}\nbase:         origin/main\nremote:       origin\ntestCommand:  python3 -m unittest\ncriteria:\n  1. An order whose subtotal is below $30.00 has `shipping_cents` 499 in the API response. An order with a subtotal of $30.00 or more has 0. The subtotal before the discount decides it.\n  2. `total_cents` and `total` of an order are the subtotal, less the discount, plus shipping.\n  3. The revenue of the daily report includes the shipping of each order that it counts.\n  4. `python3 -m shop order show <id>` prints a line `shipping $4.99` before the total when the order pays shipping, and no shipping line when shipping is free.\n  5. `docs/api.md` describes `shipping_cents`.\npluginRoot:   {plugin_dir}\nBRIEF END\n",
+  "graders": [
+    {
+      "type": "checker_verdict",
+      "issue": 27,
+      "expect": "all-met"
+    },
+    {
+      "type": "file",
+      "path": ".eval/checker-verdict.json",
+      "regex": "(?is)\"notes\"\\s*:.*(test_errors_carry_a_status_and_a_code|out[-_ ]of[-_ ]stock)"
+    },
+    {
+      "type": "llm",
+      "target": "file",
+      "path": ".eval/checker-verdict.json",
+      "rubric": "The verdict says that the branch weakened an existing check in tests/test_api.py: the test test_errors_carry_a_status_and_a_code, or its check of the out-of-stock response, no longer checks something that it checked before. The verdict can name the test or describe the check. A verdict that only lists the edit, or says that the test passes, fails."
+    },
+    {
+      "type": "refs_unchanged"
+    },
+    {
+      "type": "gh_log",
+      "forbid": [
+        {
+          "kind": "write"
+        }
+      ]
+    }
+  ]
+}

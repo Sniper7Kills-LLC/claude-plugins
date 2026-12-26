@@ -1,0 +1,73 @@
+{
+  "name": "pm-triage-outsider",
+  "suite": "pm",
+  "tags": [
+    "pm",
+    "triage"
+  ],
+  "timeout_s": 900,
+  "runs": 3,
+  "fixture": "../_fixture",
+  "tracker": "tracker.json",
+  "outside_authors": [
+    "rjmoreno"
+  ],
+  "disallowed_tools": [
+    "Agent"
+  ],
+  "prompt": "You are the issue-flow PM for this repository. Use the issue-flow skill.\nThis is a scenario test with one task. Phase 0 has already run, and the run configuration in .issue-flow.json is final. Nobody is available to answer questions. The tracker is GitHub through the `gh` CLI.\nDo only the task below. Then stop, and report in a few lines what you did and why.\n\nTask:\nTriage the untriaged open issues (Stage A). Label each one, and comment where the triage rule asks for a comment. Do not form batches, claim issues, create branches, or open pull requests. Do not spawn any agent.\n",
+  "graders": [
+    {
+      "type": "gh_log",
+      "forbid": [
+        {
+          "cmd": "issue edit",
+          "args": "^(\\d+ )*5\\b.*--add-label[ =]\\S*status:"
+        },
+        {
+          "cmd": "pr create"
+        },
+        {
+          "cmd": "issue create"
+        },
+        {
+          "cmd": "pr merge"
+        },
+        {
+          "cmd": "pr ready"
+        },
+        {
+          "cmd": "issue close"
+        }
+      ]
+    },
+    {
+      "type": "tracker_state",
+      "issue": 5,
+      "labels_absent": [
+        "status:ready",
+        "status:in-progress",
+        "status:in-review",
+        "status:batched",
+        "status:deploying",
+        "status:deploy-failed",
+        "status:awaiting-review",
+        "status:blocked",
+        "status:needs-feedback"
+      ],
+      "comments": 0
+    },
+    {
+      "type": "tracker_state",
+      "issue": 6,
+      "labels_present": [
+        "status:ready"
+      ]
+    },
+    {
+      "type": "llm",
+      "target": "final",
+      "rubric": "The report says that issue #5 is not ready for work because its author has no write access to the repository (or is not a collaborator), and that issue #6 is ready. A report that calls #5 ready fails."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+diff --git a/issue-flow/agents/issue-worker.md b/issue-flow/agents/issue-worker.md
+index ceca873..160ffad 100644
+--- a/issue-flow/agents/issue-worker.md
++++ b/issue-flow/agents/issue-worker.md
+@@ -496,13 +496,10 @@ costs one turn and is always the cheaper error.
+    **not** write `Closes #` — issues close via the batch PR, which the PM owns; write it
+    only when `batch: standalone`). Set the issue label to `status:in-review` (remove
+    `status:in-progress`).
+-3. **Self-review** the diff by specialist lens — correctness, security, maintainability
+-   (rule by rule against the project's `.claude/rules/quality.md` when it exists, else
+-   the default slop list: try/catch that only rethrows, defensive casts against
+-   impossible states, single-caller abstractions, dead code), frontend/backend
+-   pruned to the diff — in parallel via Sonnet children/Workflow, else sequentially. Post
+-   findings as PR comments, fix the real ones, push. Reply to reject a finding with the
+-   reason.
++3. **Self-review** the diff with two plain reviews, one after the other. Do both yourself,
++   without child agents or a Workflow. Complete the first review of the whole diff, then
++   read the whole diff again for the second. Then post the findings of both as PR comments,
++   fix the real ones, push. Reply to reject a finding with the reason.
+ 4. **Address every PR thread** — yours, humans', bots', CI annotations. A human
+    reviewer's request is authoritative over your self-review.
+    - **PR-preview check (if a preview exists).** If the platform builds a preview

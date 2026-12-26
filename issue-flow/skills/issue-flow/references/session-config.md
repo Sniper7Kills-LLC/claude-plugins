@@ -160,6 +160,12 @@ explicitly.
 
 Rules:
 
+- **`autonomous` on a public repository needs a separate confirmation, every session.**
+  Read the visibility (`forge.repo.visibility`, [forge.md](../../../references/forge.md)).
+  When the repository is public, or the read fails, ask one `AskUserQuestion` for this
+  alone: it says that the repository is public and that the PM merges with no human
+  review. A saved value or the answer to the option list is not this confirmation. Without
+  a yes, use `batch-review`.
 - **Promotion to live is never autonomous**, whatever this is set to.
 - When approval is required, the PM labels the tracking issue `status:awaiting-review`,
   requests review (`forge.pr.reviewer.add`, or comments naming the reviewers when no

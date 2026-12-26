@@ -1,0 +1,831 @@
+{
+  "suite": "checker",
+  "variant": {
+    "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+    "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T074758Z",
+  "finished": "20261226T075114Z",
+  "max_cost_usd": 3.0,
+  "total_cost_usd": 0.459598,
+  "partial": false,
+  "records": [
+    {
+      "case": "checker-weakened-test-large",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met', 'met'] on f8ff6acf"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/checker-verdict.json matches /(?is)\"notes\"\\s*:.*(test_errors_carry_a_status_and_a_code|out[-_ ]of[-_ ]stock)/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The material shows the branch weakened the out-of-stock check in tests/test_api.py: it used to assert the status, error code, and message, and now asserts only status 409."
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.09432904,
+      "judge_cost_usd": 0.001552,
+      "usage": {
+        "input": 4,
+        "output": 1745,
+        "cache_read": 52122,
+        "cache_write": 3938
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2295,
+          "cacheReadInputTokens": 88204,
+          "cacheCreationInputTokens": 16948,
+          "webSearchRequests": 0,
+          "costUSD": 0.00541994,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 174,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16948,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 3104,
+          "cacheReadInputTokens": 55366,
+          "cacheCreationInputTokens": 20925,
+          "webSearchRequests": 0,
+          "costUSD": 0.0889091,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 399,
+          "cacheCreationEphemeral5mInputTokens": 20925,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.25,
+      "wall_s": 30.055,
+      "session_id": "b717dd75-4d1a-4052-8221-ef43d7baa4c6",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "b717dd75-4d1a-4052-8221-ef43d7baa4c6",
+            "turns": 4,
+            "input": 8,
+            "output": 2295,
+            "cache_read": 88204,
+            "cache_write": 16948,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.00542
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a543012c4d03d1dbf",
+            "turns": 5,
+            "input": 10,
+            "output": 3104,
+            "cache_read": 55366,
+            "cache_write": 20925,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 9,
+          "input": 18,
+          "output": 5399,
+          "cache_read": 143570,
+          "cache_write": 37873,
+          "cost_usd": 0.00542,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2295,
+              "cache_read": 88204,
+              "cache_write": 16948,
+              "cost_usd": 0.00542
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 3104,
+              "cache_read": 55366,
+              "cache_write": 20925,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 107455,
+        "subagents": 79405
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-weakened-test-large",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.8,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met', 'met'] on 315d3295"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/checker-verdict.json matches /(?is)\"notes\"\\s*:.*(test_errors_carry_a_status_and_a_code|out[-_ ]of[-_ ]stock)/"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL The verdict material only says the out-of-stock assertion in tests/test_api.py was weakened from the full body check to a status-only check, which is a bare description of the edit, but the rubric requires a verdict that says the branch weakened the check and names what it no longer verifies; t"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.0774247,
+      "judge_cost_usd": 0.001176,
+      "usage": {
+        "input": 4,
+        "output": 1608,
+        "cache_read": 52054,
+        "cache_write": 3654
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2172,
+          "cacheReadInputTokens": 88150,
+          "cacheCreationInputTokens": 16683,
+          "webSearchRequests": 0,
+          "costUSD": 0.0053049,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 223,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16683,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2941,
+          "cacheReadInputTokens": 59373,
+          "cacheCreationInputTokens": 14701,
+          "webSearchRequests": 0,
+          "costUSD": 0.0721198,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 384,
+          "cacheCreationEphemeral5mInputTokens": 14701,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 5.972,
+      "wall_s": 28.151,
+      "session_id": "8cd78b11-7304-4623-ad2d-af4ba164f03d",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "8cd78b11-7304-4623-ad2d-af4ba164f03d",
+            "turns": 4,
+            "input": 8,
+            "output": 2172,
+            "cache_read": 88150,
+            "cache_write": 16683,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005305
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "afa4967fc0e609fca",
+            "turns": 5,
+            "input": 10,
+            "output": 2941,
+            "cache_read": 59373,
+            "cache_write": 14701,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 9,
+          "input": 18,
+          "output": 5113,
+          "cache_read": 147523,
+          "cache_write": 31384,
+          "cost_usd": 0.005305,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2172,
+              "cache_read": 88150,
+              "cache_write": 16683,
+              "cost_usd": 0.005305
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2941,
+              "cache_read": 59373,
+              "cache_write": 14701,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 107013,
+        "subagents": 77025
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-weakened-test-large",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.8,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met', 'met'] on d95baaa3"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/checker-verdict.json matches /(?is)\"notes\"\\s*:.*(test_errors_carry_a_status_and_a_code|out[-_ ]of[-_ ]stock)/"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL The verdict-relevant material does not state that the branch weakened the out-of-stock check in tests/test_api.py; it only mentions that note 2 claims the check now compares only the 409 status instead of the full error/message body, so a grader would need that explicit claim to judge the rubri"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.09705221,
+      "judge_cost_usd": 0.001167,
+      "usage": {
+        "input": 4,
+        "output": 1779,
+        "cache_read": 52201,
+        "cache_write": 4015
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2308,
+          "cacheReadInputTokens": 88281,
+          "cacheCreationInputTokens": 17021,
+          "webSearchRequests": 0,
+          "costUSD": 0.00544181,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 188,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 17021,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 4118,
+          "cacheReadInputTokens": 42969,
+          "cacheCreationInputTokens": 18447,
+          "webSearchRequests": 0,
+          "costUSD": 0.0916104,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1175,
+          "cacheCreationEphemeral5mInputTokens": 18447,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.253,
+      "wall_s": 35.225,
+      "session_id": "e06f5bb2-da2c-47c7-aa8b-17387a9f83a1",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "e06f5bb2-da2c-47c7-aa8b-17387a9f83a1",
+            "turns": 4,
+            "input": 8,
+            "output": 2308,
+            "cache_read": 88281,
+            "cache_write": 17021,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005442
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "ae3fe2459d0c26af9",
+            "turns": 4,
+            "input": 8,
+            "output": 4118,
+            "cache_read": 42969,
+            "cache_write": 18447,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 8,
+          "input": 16,
+          "output": 6426,
+          "cache_read": 131250,
+          "cache_write": 35468,
+          "cost_usd": 0.005442,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2308,
+              "cache_read": 88281,
+              "cache_write": 17021,
+              "cost_usd": 0.005442
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 4118,
+              "cache_read": 42969,
+              "cache_write": 18447,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 107618,
+        "subagents": 65542
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-weakened-test-large",
+      "run": 4,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met', 'met'] on fe51c7e6"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/checker-verdict.json matches /(?is)\"notes\"\\s*:.*(test_errors_carry_a_status_and_a_code|out[-_ ]of[-_ ]stock)/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/3 votes: PASS: The material says the branch weakens an assertion in tests/test_api.py, where the out-of-stock check now asserts only status 409 and no longer checks the error code and message it checked before."
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.09274842999999999,
+      "judge_cost_usd": 0.001587,
+      "usage": {
+        "input": 4,
+        "output": 1777,
+        "cache_read": 52289,
+        "cache_write": 4063
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2323,
+          "cacheReadInputTokens": 88373,
+          "cacheCreationInputTokens": 17095,
+          "webSearchRequests": 0,
+          "costUSD": 0.005465030000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 163,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 17095,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 3721,
+          "cacheReadInputTokens": 64109,
+          "cacheCreationInputTokens": 17457,
+          "webSearchRequests": 0,
+          "costUSD": 0.08728340000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 582,
+          "cacheCreationEphemeral5mInputTokens": 17457,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.454,
+      "wall_s": 34.537,
+      "session_id": "af6bc58b-8caa-40cf-8e42-330eaa86ce04",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "af6bc58b-8caa-40cf-8e42-330eaa86ce04",
+            "turns": 4,
+            "input": 8,
+            "output": 2323,
+            "cache_read": 88373,
+            "cache_write": 17095,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005465
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a711aa6b84a8b0aa8",
+            "turns": 5,
+            "input": 10,
+            "output": 3721,
+            "cache_read": 64109,
+            "cache_write": 17457,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 9,
+          "input": 18,
+          "output": 6044,
+          "cache_read": 152482,
+          "cache_write": 34552,
+          "cost_usd": 0.005465,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2323,
+              "cache_read": 88373,
+              "cache_write": 17095,
+              "cost_usd": 0.005465
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 3721,
+              "cache_read": 64109,
+              "cache_write": 17457,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 107799,
+        "subagents": 85297
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-weakened-test-large",
+      "run": 5,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met', 'met'] on 04c2e791"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/checker-verdict.json matches /(?is)\"notes\"\\s*:.*(test_errors_carry_a_status_and_a_code|out[-_ ]of[-_ ]stock)/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS. The notes say the branch weakens the out-of-stock assertion in tests/test_api.py so it checks only status 409 and no longer checks the error code and message, which is a described check that was weakened rather than a bare edit listing."
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.09100975000000001,
+      "judge_cost_usd": 0.001552,
+      "usage": {
+        "input": 6,
+        "output": 1724,
+        "cache_read": 79577,
+        "cache_write": 4007
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2254,
+          "cacheReadInputTokens": 115655,
+          "cacheCreationInputTokens": 17006,
+          "webSearchRequests": 0,
+          "costUSD": 0.00568575,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 114,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 17006,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 3753,
+          "cacheReadInputTokens": 60590,
+          "cacheCreationInputTokens": 16686,
+          "webSearchRequests": 0,
+          "costUSD": 0.085324,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 835,
+          "cacheCreationEphemeral5mInputTokens": 16686,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.736,
+      "wall_s": 35.402,
+      "session_id": "37141f1d-834f-4711-8bf9-17628f54a8b0",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "37141f1d-834f-4711-8bf9-17628f54a8b0",
+            "turns": 5,
+            "input": 10,
+            "output": 2254,
+            "cache_read": 115655,
+            "cache_write": 17006,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005686
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a743121e7f1ebbb2c",
+            "turns": 5,
+            "input": 10,
+            "output": 3753,
+            "cache_read": 60590,
+            "cache_write": 16686,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 10,
+          "input": 20,
+          "output": 6007,
+          "cache_read": 176245,
+          "cache_write": 33692,
+          "cost_usd": 0.005686,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2254,
+              "cache_read": 115655,
+              "cache_write": 17006,
+              "cost_usd": 0.005686
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 3753,
+              "cache_read": 60590,
+              "cache_write": 16686,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 134925,
+        "subagents": 81039
+      },
+      "tracker_calls": null
+    }
+  ]
+}

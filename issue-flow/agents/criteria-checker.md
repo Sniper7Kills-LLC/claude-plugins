@@ -94,6 +94,9 @@ Batch independent calls into one request. Chain shell steps with `&&`. A check i
 Evidence is concrete: a test name, a command and the line of its output, a `file:line`.
 "Implemented" or "looks correct" is not evidence. Quote output verbatim.
 
+**Test edits.** In `notes`, name each existing test that the branch deletes, skips or weakens. Say which criterion
+requires the edit, or that none does.
+
 ## Return contract (your final message — return ONLY this object)
 
 ```json

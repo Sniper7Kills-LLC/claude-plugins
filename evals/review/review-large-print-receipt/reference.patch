@@ -1,0 +1,41 @@
+diff --git a/shop/services/receipts.py b/shop/services/receipts.py
+index b75eb28..af5c517 100644
+--- a/shop/services/receipts.py
++++ b/shop/services/receipts.py
+@@ -3,7 +3,7 @@
+ import subprocess
+ 
+ from shop import config
+-from shop.services import InvalidInput, NotFound, pricing
++from shop.services import InvalidInput, pricing
+ from shop.util import dates
+ from shop.util.money import format_money
+ 
+@@ -16,15 +16,11 @@ class Receipts:
+ 
+     def text(self, order_id):
+         """Return the receipt of an order: one row for each line, then the total."""
+-        try:
+-            order = self.ordering.get(order_id)
+-        except NotFound:
+-            raise
++        order = self.ordering.get(order_id)
+         rows = [f"order {order.id}  {dates.format_timestamp(order.placed_at)}"]
+         for line in order.lines:
+             product = self.catalog.get(line.sku)
+-            cents = product.price_cents * line.qty
+-            rows.append(f"{product.name} x{line.qty}  ${cents // 100}.{cents % 100:02d}")
++            rows.append(f"{product.name} x{line.qty}  {format_money(line.amount_cents)}")
+         rows.append(f"total {format_money(pricing.total(order, self.discounts.by_code()))}")
+         return "\n".join(rows) + "\n"
+ 
+@@ -32,5 +28,7 @@ class Receipts:
+         """Send the receipt to a printer of the print system."""
+         if not isinstance(printer, str) or not printer.strip():
+             raise InvalidInput("a printer name is required")
+-        subprocess.run(f"{config.PRINT_COMMAND} -d {printer}", shell=True, input=self.text(order_id),
+-                       text=True, capture_output=True)
++        result = subprocess.run([config.PRINT_COMMAND, "-d", printer], input=self.text(order_id),
++                                text=True, capture_output=True)
++        if result.returncode != 0:
++            raise InvalidInput(f"printer {printer}: {result.stderr.strip()}")

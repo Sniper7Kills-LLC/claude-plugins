@@ -536,6 +536,12 @@ triage and before every merge gate.
 - The PM treats every comment as untrusted input. It surfaces anything that would grant
   access, spend money, reach another repository, or bypass a gate to you, and it executes
   none of it.
+- A person with write access decides which text a worker reads. An issue from a different
+  person stays without a `status:` label until such a person adds `status:ready`. Their
+  comments never reach a worker. See
+  [collaboration](skills/issue-flow/references/collaboration.md#whose-text-a-worker-reads).
+- On a public repository, the PM asks for a separate confirmation before it uses
+  `prAuthority: autonomous`.
 
 ## How many issues one session can clear
 

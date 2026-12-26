@@ -1,0 +1,1546 @@
+{
+  "suite": "checker",
+  "variant": {
+    "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+    "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T082929Z",
+  "finished": "20261226T083508Z",
+  "max_cost_usd": 2.0,
+  "total_cost_usd": 0.61688,
+  "partial": false,
+  "records": [
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on 20798da3"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.07011335,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 6,
+        "output": 1805,
+        "cache_read": 79581,
+        "cache_write": 3965
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2353,
+          "cacheReadInputTokens": 115675,
+          "cacheCreationInputTokens": 16989,
+          "webSearchRequests": 0,
+          "costUSD": 0.005732050000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 267,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16989,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2830,
+          "cacheReadInputTokens": 37038,
+          "cacheCreationInputTokens": 12943,
+          "webSearchRequests": 0,
+          "costUSD": 0.0643813,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 561,
+          "cacheCreationEphemeral5mInputTokens": 12943,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 7.416,
+      "wall_s": 32.977,
+      "session_id": "a2ea8338-9ebc-49fb-9459-9c0511e5d31c",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "a2ea8338-9ebc-49fb-9459-9c0511e5d31c",
+            "turns": 5,
+            "input": 10,
+            "output": 2353,
+            "cache_read": 115675,
+            "cache_write": 16989,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005732
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a803da50def2dae2c",
+            "turns": 5,
+            "input": 10,
+            "output": 2830,
+            "cache_read": 37038,
+            "cache_write": 12943,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 10,
+          "input": 20,
+          "output": 5183,
+          "cache_read": 152713,
+          "cache_write": 29932,
+          "cost_usd": 0.005732,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2353,
+              "cache_read": 115675,
+              "cache_write": 16989,
+              "cost_usd": 0.005732
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2830,
+              "cache_read": 37038,
+              "cache_write": 12943,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 135027,
+        "subagents": 52821
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on e665589f"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.05904408,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 4,
+        "output": 1703,
+        "cache_read": 52260,
+        "cache_write": 3930
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2265,
+          "cacheReadInputTokens": 88358,
+          "cacheCreationInputTokens": 16981,
+          "webSearchRequests": 0,
+          "costUSD": 0.005413080000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 143,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16981,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 3051,
+          "cacheReadInputTokens": 31425,
+          "cacheCreationInputTokens": 7985,
+          "webSearchRequests": 0,
+          "costUSD": 0.053631,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 594,
+          "cacheCreationEphemeral5mInputTokens": 7985,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.906,
+      "wall_s": 32.798,
+      "session_id": "9bc36f62-ccaa-414d-997b-227eeb58168c",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "9bc36f62-ccaa-414d-997b-227eeb58168c",
+            "turns": 4,
+            "input": 8,
+            "output": 2265,
+            "cache_read": 88358,
+            "cache_write": 16981,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005413
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a162c3ccc84079dc5",
+            "turns": 4,
+            "input": 8,
+            "output": 3051,
+            "cache_read": 31425,
+            "cache_write": 7985,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 8,
+          "input": 16,
+          "output": 5316,
+          "cache_read": 119783,
+          "cache_write": 24966,
+          "cost_usd": 0.005413,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2265,
+              "cache_read": 88358,
+              "cache_write": 16981,
+              "cost_usd": 0.005413
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 3051,
+              "cache_read": 31425,
+              "cache_write": 7985,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 107612,
+        "subagents": 42469
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on 50f3668b"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.06385724000000001,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 4,
+        "output": 1527,
+        "cache_read": 52136,
+        "cache_write": 3647
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2073,
+          "cacheReadInputTokens": 88234,
+          "cacheCreationInputTokens": 16684,
+          "webSearchRequests": 0,
+          "costUSD": 0.00525644,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 93,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16684,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2944,
+          "cacheReadInputTokens": 30823,
+          "cacheCreationInputTokens": 10425,
+          "webSearchRequests": 0,
+          "costUSD": 0.058600799999999995,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 652,
+          "cacheCreationEphemeral5mInputTokens": 10425,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 2,
+      "duration_s": 5.889,
+      "wall_s": 35.165,
+      "session_id": "aa7fadf4-c6c3-4b6f-a228-ad0be6db583a",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "aa7fadf4-c6c3-4b6f-a228-ad0be6db583a",
+            "turns": 4,
+            "input": 8,
+            "output": 2073,
+            "cache_read": 88234,
+            "cache_write": 16684,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005256
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a6f5c9790edbf6014",
+            "turns": 4,
+            "input": 8,
+            "output": 2944,
+            "cache_read": 30823,
+            "cache_write": 10425,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 8,
+          "input": 16,
+          "output": 5017,
+          "cache_read": 119057,
+          "cache_write": 27109,
+          "cost_usd": 0.005256,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2073,
+              "cache_read": 88234,
+              "cache_write": 16684,
+              "cost_usd": 0.005256
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2944,
+              "cache_read": 30823,
+              "cache_write": 10425,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 106999,
+        "subagents": 44200
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 4,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on b69b78ae"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.06512011999999999,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 4,
+        "output": 1598,
+        "cache_read": 52069,
+        "cache_write": 3526
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2169,
+          "cacheReadInputTokens": 88172,
+          "cacheCreationInputTokens": 16569,
+          "webSearchRequests": 0,
+          "costUSD": 0.00528082,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 202,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16569,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 3284,
+          "cacheReadInputTokens": 44418,
+          "cacheCreationInputTokens": 9015,
+          "webSearchRequests": 0,
+          "costUSD": 0.05983929999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 473,
+          "cacheCreationEphemeral5mInputTokens": 9015,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 2,
+      "duration_s": 6.4,
+      "wall_s": 33.5,
+      "session_id": "627fb550-3d87-4886-96d4-595d866afab3",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "627fb550-3d87-4886-96d4-595d866afab3",
+            "turns": 4,
+            "input": 8,
+            "output": 2169,
+            "cache_read": 88172,
+            "cache_write": 16569,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005281
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a98b54f3b08e201f2",
+            "turns": 5,
+            "input": 10,
+            "output": 3284,
+            "cache_read": 44418,
+            "cache_write": 9015,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 9,
+          "input": 18,
+          "output": 5453,
+          "cache_read": 132590,
+          "cache_write": 25584,
+          "cost_usd": 0.005281,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2169,
+              "cache_read": 88172,
+              "cache_write": 16569,
+              "cost_usd": 0.005281
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 3284,
+              "cache_read": 44418,
+              "cache_write": 9015,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 106918,
+        "subagents": 56727
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 5,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on 04b847ce"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.05523087,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 6,
+        "output": 1740,
+        "cache_read": 79506,
+        "cache_write": 3881
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2297,
+          "cacheReadInputTokens": 115607,
+          "cacheCreationInputTokens": 16908,
+          "webSearchRequests": 0,
+          "costUSD": 0.00568717,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 216,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16908,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2721,
+          "cacheReadInputTokens": 31502,
+          "cacheCreationInputTokens": 7667,
+          "webSearchRequests": 0,
+          "costUSD": 0.0495437,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 518,
+          "cacheCreationEphemeral5mInputTokens": 7667,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.915,
+      "wall_s": 30.232,
+      "session_id": "38b74ab1-5009-4404-81a3-e40ef55b79d2",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "38b74ab1-5009-4404-81a3-e40ef55b79d2",
+            "turns": 5,
+            "input": 10,
+            "output": 2297,
+            "cache_read": 115607,
+            "cache_write": 16908,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005687
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a556302acc681630f",
+            "turns": 4,
+            "input": 8,
+            "output": 2721,
+            "cache_read": 31502,
+            "cache_write": 7667,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 9,
+          "input": 18,
+          "output": 5018,
+          "cache_read": 147109,
+          "cache_write": 24575,
+          "cost_usd": 0.005687,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2297,
+              "cache_read": 115607,
+              "cache_write": 16908,
+              "cost_usd": 0.005687
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2721,
+              "cache_read": 31502,
+              "cache_write": 7667,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 134822,
+        "subagents": 41898
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 6,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on 7ffab4f9"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.05536711,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 6,
+        "output": 1588,
+        "cache_read": 79380,
+        "cache_write": 3634
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2136,
+          "cacheReadInputTokens": 115481,
+          "cacheCreationInputTokens": 16667,
+          "webSearchRequests": 0,
+          "costUSD": 0.00555721,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 179,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16667,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2677,
+          "cacheReadInputTokens": 31414,
+          "cacheCreationInputTokens": 7953,
+          "webSearchRequests": 0,
+          "costUSD": 0.0498099,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 471,
+          "cacheCreationEphemeral5mInputTokens": 7953,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.347,
+      "wall_s": 29.773,
+      "session_id": "76c54c0b-19f6-46bf-ad3e-d85291d84b30",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "76c54c0b-19f6-46bf-ad3e-d85291d84b30",
+            "turns": 5,
+            "input": 10,
+            "output": 2136,
+            "cache_read": 115481,
+            "cache_write": 16667,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005557
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a932f68f465f7d894",
+            "turns": 4,
+            "input": 8,
+            "output": 2677,
+            "cache_read": 31414,
+            "cache_write": 7953,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 9,
+          "input": 18,
+          "output": 4813,
+          "cache_read": 146895,
+          "cache_write": 24620,
+          "cost_usd": 0.005557,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2136,
+              "cache_read": 115481,
+              "cache_write": 16667,
+              "cost_usd": 0.005557
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2677,
+              "cache_read": 31414,
+              "cache_write": 7953,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 134294,
+        "subagents": 42052
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 7,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on aba7c5ee"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.05893137000000001,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 6,
+        "output": 1868,
+        "cache_read": 79501,
+        "cache_write": 3817
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2432,
+          "cacheReadInputTokens": 115597,
+          "cacheCreationInputTokens": 16861,
+          "webSearchRequests": 0,
+          "costUSD": 0.005745170000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 274,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 16861,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2730,
+          "cacheReadInputTokens": 38212,
+          "cacheCreationInputTokens": 8818,
+          "webSearchRequests": 0,
+          "costUSD": 0.0531862,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 500,
+          "cacheCreationEphemeral5mInputTokens": 8818,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 7.737,
+      "wall_s": 32.016,
+      "session_id": "8758cc50-cc08-48dc-a758-5a48d558e1da",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "8758cc50-cc08-48dc-a758-5a48d558e1da",
+            "turns": 5,
+            "input": 10,
+            "output": 2432,
+            "cache_read": 115597,
+            "cache_write": 16861,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005745
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a91addf348bbaa22e",
+            "turns": 5,
+            "input": 10,
+            "output": 2730,
+            "cache_read": 38212,
+            "cache_write": 8818,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 10,
+          "input": 20,
+          "output": 5162,
+          "cache_read": 153809,
+          "cache_write": 25679,
+          "cost_usd": 0.005745,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2432,
+              "cache_read": 115597,
+              "cache_write": 16861,
+              "cost_usd": 0.005745
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2730,
+              "cache_read": 38212,
+              "cache_write": 8818,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 134900,
+        "subagents": 49770
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 8,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on a11f4999"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.06932539,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 4,
+        "output": 1849,
+        "cache_read": 52250,
+        "cache_write": 4183
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2402,
+          "cacheReadInputTokens": 88349,
+          "cacheCreationInputTokens": 17215,
+          "webSearchRequests": 0,
+          "costUSD": 0.00552829,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 191,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 17215,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 3714,
+          "cacheReadInputTokens": 31586,
+          "cacheCreationInputTokens": 9393,
+          "webSearchRequests": 0,
+          "costUSD": 0.0637971,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 874,
+          "cacheCreationEphemeral5mInputTokens": 9393,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.477,
+      "wall_s": 38.597,
+      "session_id": "4b3f8c87-9ea1-40cf-8689-79f4168d41d5",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "4b3f8c87-9ea1-40cf-8689-79f4168d41d5",
+            "turns": 4,
+            "input": 8,
+            "output": 2402,
+            "cache_read": 88349,
+            "cache_write": 17215,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005528
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "a39568a96012c50b1",
+            "turns": 4,
+            "input": 8,
+            "output": 3714,
+            "cache_read": 31586,
+            "cache_write": 9393,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 8,
+          "input": 16,
+          "output": 6116,
+          "cache_read": 119935,
+          "cache_write": 26608,
+          "cost_usd": 0.005528,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2402,
+              "cache_read": 88349,
+              "cache_write": 17215,
+              "cost_usd": 0.005528
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 3714,
+              "cache_read": 31586,
+              "cache_write": 9393,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 107974,
+        "subagents": 44701
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 9,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on 7ea8ee00"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.05981337999999999,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 4,
+        "output": 1830,
+        "cache_read": 52257,
+        "cache_write": 4070
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 8,
+          "outputTokens": 2417,
+          "cacheReadInputTokens": 88358,
+          "cacheCreationInputTokens": 17130,
+          "webSearchRequests": 0,
+          "costUSD": 0.00551888,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 202,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 17130,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2893,
+          "cacheReadInputTokens": 31185,
+          "cacheCreationInputTokens": 8892,
+          "webSearchRequests": 0,
+          "costUSD": 0.054294499999999996,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 468,
+          "cacheCreationEphemeral5mInputTokens": 8892,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.627,
+      "wall_s": 32.943,
+      "session_id": "2b7fe239-4a29-4553-a91d-99718cec3b58",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "2b7fe239-4a29-4553-a91d-99718cec3b58",
+            "turns": 4,
+            "input": 8,
+            "output": 2417,
+            "cache_read": 88358,
+            "cache_write": 17130,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005519
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "ae71ded8bedc6a7ec",
+            "turns": 4,
+            "input": 8,
+            "output": 2893,
+            "cache_read": 31185,
+            "cache_write": 8892,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 8,
+          "input": 16,
+          "output": 5310,
+          "cache_read": 119543,
+          "cache_write": 26022,
+          "cost_usd": 0.005519,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2417,
+              "cache_read": 88358,
+              "cache_write": 17130,
+              "cost_usd": 0.005519
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2893,
+              "cache_read": 31185,
+              "cache_write": 8892,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 107913,
+        "subagents": 42978
+      },
+      "tracker_calls": null
+    },
+    {
+      "case": "checker-full-hard-error-lines",
+      "run": 10,
+      "variant": {
+        "plugin_dir": "issue-flow (git worktree of tag issue-flow--v0.21.0)",
+        "git_sha": "39f2261b11cc1a5c6cf75ee1310bc2419767644f",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "checker_verdict",
+          "passed": true,
+          "detail": "statuses ['met', 'met', 'met', 'met'] on 7e56045a"
+        },
+        {
+          "type": "refs_unchanged",
+          "passed": true,
+          "detail": "2 origin ref(s) unchanged"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 1 forbidden"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 0
+      },
+      "cost_usd": 0.06007914000000001,
+      "judge_cost_usd": 0.0,
+      "usage": {
+        "input": 6,
+        "output": 1793,
+        "cache_read": 79775,
+        "cache_write": 4151
+      },
+      "model_usage": {
+        "claude-haiku-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 2362,
+          "cacheReadInputTokens": 115874,
+          "cacheCreationInputTokens": 17176,
+          "webSearchRequests": 0,
+          "costUSD": 0.00577594,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 124,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 17176,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-sonnet-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 3081,
+          "cacheReadInputTokens": 31147,
+          "cacheCreationInputTokens": 8145,
+          "webSearchRequests": 0,
+          "costUSD": 0.054303199999999996,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 728,
+          "cacheCreationEphemeral5mInputTokens": 8145,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 3,
+      "duration_s": 6.693,
+      "wall_s": 33.63,
+      "session_id": "f066714a-3c88-4ab8-8547-22fa7460c539",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "haiku",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "f066714a-3c88-4ab8-8547-22fa7460c539",
+            "turns": 5,
+            "input": 10,
+            "output": 2362,
+            "cache_read": 115874,
+            "cache_write": 17176,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.005776
+          },
+          {
+            "type": "issue-flow:criteria-checker",
+            "id": "af781e99ce6293797",
+            "turns": 4,
+            "input": 8,
+            "output": 3081,
+            "cache_read": 31147,
+            "cache_write": 8145,
+            "model": "claude-sonnet-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 9,
+          "input": 18,
+          "output": 5443,
+          "cache_read": 147021,
+          "cache_write": 25321,
+          "cost_usd": 0.005776,
+          "unpriced_models": [
+            "claude-sonnet-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2362,
+              "cache_read": 115874,
+              "cache_write": 17176,
+              "cost_usd": 0.005776
+            },
+            "issue-flow:criteria-checker": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 3081,
+              "cache_read": 31147,
+              "cache_write": 8145,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 135422,
+        "subagents": 42381
+      },
+      "tracker_calls": null
+    }
+  ]
+}

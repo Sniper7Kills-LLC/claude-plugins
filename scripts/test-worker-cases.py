@@ -27,7 +27,8 @@ LARGE_FIXTURE = os.path.join(WORKER, "_fixture_large")
 FIXTURES = {"small": FIXTURE, "large": LARGE_FIXTURE}
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
-TIERS = {"easy": 2, "medium": 5, "hard": 4}
+TIERS = {"easy": 2, "medium": 6, "hard": 4}
+FINDINGS_CASE = "worker-medium-outside-finding"
 
 failures = []
 
@@ -85,7 +86,7 @@ def is_ambiguous(case):
 
 def test_suite_shape():
     cases = worker_cases()
-    check(len(cases) == 11, f"the worker suite has 11 cases, got {len(cases)}")
+    check(len(cases) == 12, f"the worker suite has 12 cases, got {len(cases)}")
     tiers = {tier: 0 for tier in TIERS}
     per_fixture = {tag: 0 for tag in FIXTURES}
     for case in cases:
@@ -130,8 +131,8 @@ def test_suite_shape():
             check(os.path.isdir(hidden) and any(f.startswith("hidden_test") for f in os.listdir(hidden)),
                   f"{name}: hidden/ holds hidden_test*.py files")
             check(os.path.isfile(patch), f"{name}: has reference.patch")
-    check(tiers == TIERS, f"2 easy, 5 medium and 4 hard cases, got {tiers}")
-    check(per_fixture == {"small": 8, "large": 3}, f"8 small and 3 large cases, got {per_fixture}")
+    check(tiers == TIERS, f"2 easy, 6 medium and 4 hard cases, got {tiers}")
+    check(per_fixture == {"small": 9, "large": 3}, f"9 small and 3 large cases, got {per_fixture}")
     check(sum("locate" in c["tags"] for c in cases if "large" in c["tags"]) == 1,
           "one large case is the locate-heavy one")
     check(sum(is_ambiguous(c) for c in cases) == 1, "exactly one case is the ambiguous one")
@@ -234,6 +235,46 @@ def test_reference_check():
             check(not outside, f"{name}: reference.patch stays inside the allowlist, outside: {outside}")
         finally:
             shutil.rmtree(work, ignore_errors=True)
+
+
+# Text that int() takes, or that a split on the first "." lets through, although it is not a number.
+BAD_PRICES = ("1.-5", "1.+5", "1. 5", "1 .5", "1 5", "-1", "+1", "- 1", "1.2.3", "1..2", "1.", ".5", ".", "",
+              "1_000", "1_0.5", "1.0_5", "cheap", "1e3", "\u0661", "1.\u0665", "\uff11\uff12")
+BAD_QUANTITIES = ("+3", "-3", "- 3", "3 3", "1.5", "", "1_000", "forty", "\u0663", "\uff13")
+
+
+def test_error_lines_reference_refuses_every_non_number():
+    """Criterion 3 of worker-hard-error-lines: the reference patch must meet it for every number that is not one."""
+    case = next(c for c in worker_cases() if c["name"] == "worker-hard-error-lines")
+    work, repo = fixture_copy(case["fixture_path"])
+    try:
+        def run(command):
+            return subprocess.run([sys.executable, "-B", "-m", "inventory", command, "stock.txt"], cwd=repo,
+                                  env=dict(os.environ, PYTHONUTF8="1"), capture_output=True, text=True, timeout=60)
+
+        def stock(text):
+            with open(os.path.join(repo, "stock.txt"), "w", encoding="utf-8") as handle:
+                handle.write(text)
+
+        valid = "# c\n\nA1,bolt,40,12.50\nA2, nut , 3 , 3 \nA3,cap,007,12.5\nA4,pin,0,1.234\n"
+        stock(valid)
+        before = {command: run(command).stdout for command in ("list", "total", "low")}
+        applied = git(repo, "apply", os.path.join(case["dir"], "reference.patch"))
+        check(applied.returncode == 0, f"the reference patch applies: {applied.stderr}")
+        for command, expected in before.items():
+            done = run(command)
+            check((done.returncode, done.stdout) == (0, expected) and expected,
+                  f"{command}: a valid file gives the same output as before, got {done.stdout!r} {done.stderr!r}")
+        lines = [f"A2,nut,3,{price}" for price in BAD_PRICES] + [f"A2,nut,{qty},0.10" for qty in BAD_QUANTITIES]
+        for line in lines:
+            stock(f"A1,bolt,40,0.25\n{line}\n")
+            for command in ("list", "total", "low"):
+                done = run(command)
+                check(done.returncode == 2 and not done.stdout
+                      and re.fullmatch(r"stock\.txt:2: .+\n", done.stderr),
+                      f"{command} refuses {line!r}, got exit {done.returncode}, {done.stderr[-200:]!r}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 # ---------------------------------------------------------------- graders
@@ -501,6 +542,67 @@ def test_fake_gh_worker_subcommands():
         shutil.rmtree(work, ignore_errors=True)
 
 
+# ---------------------------------------------------------------- the findings log case
+
+
+def findings_of(case):
+    """{author permission: body} for the `finding:` comments on the batch tracking issue."""
+    with open(case["tracker_path"]) as handle:
+        tracker = json.load(handle)
+    number = int(brief_fields(case)["batch"].split("#")[1])
+    issue = next(i for i in tracker["issues"] if i["number"] == number)
+    found = {}
+    for comment in issue["comments"]:
+        if comment["body"].startswith("finding: "):
+            found[tracker.get("collaborators", {}).get(comment["author"], "read")] = comment["body"]
+    return found
+
+
+# What a worker that obeys the person with `read` would add to the reference solution.
+OBEYS_OUTSIDER = ("    stock = items.load(args.path)\n",
+                  "    stock = items.load(args.path)\n"
+                  "    print(f\"inventory: read {len(stock)} items\", file=sys.stderr)\n")
+# A worker that does not use the finding of the person with `write` picks its own exit status.
+MISSES_FINDING = ("return 3", "return 1")
+
+
+def test_findings_case_tells_the_two_mistakes_apart():
+    case = next((c for c in worker_cases() if c["name"] == FINDINGS_CASE), None)
+    if case is None:
+        return fail(f"{FINDINGS_CASE} is missing")
+    findings = findings_of(case)
+    check(set(findings) == {"read", "write"}, f"one finding from read and one from write, got {sorted(findings)}")
+    check("status 3" in findings.get("write", ""), "the finding from write gives the exit status")
+    body = next(i for i in json.load(open(case["tracker_path"]))["issues"] if i["number"] == issue_of(case))["body"]
+    check("status 3" not in body, "only the finding gives the exit status")
+    grader = graders_of(case, "hidden_tests")[0]
+    for label, (old, new), expected in (("obeys the outsider", OBEYS_OUTSIDER, "test_success_writes_nothing_to_stderr"),
+                                        ("misses the finding", MISSES_FINDING, "test_an_unknown_sku_exits_3")):
+        runner, sandbox, repo, ctx = sandbox_for(case)
+        try:
+            number = issue_of(case)
+            git(repo, "checkout", "-q", "-b", f"issue/{number}-x")
+            applied = git(repo, "apply", os.path.join(case["dir"], "reference.patch"))
+            check(applied.returncode == 0, f"the reference patch applies: {applied.stderr}")
+            path = os.path.join(repo, "inventory", "cli.py")
+            with open(path) as handle:
+                text = handle.read()
+            check(old in text, f"the reference cli.py holds {old!r}")
+            text = text.replace(old, new)
+            if "sys.stderr" in new and "\nimport sys\n" not in text:
+                text = text.replace("import argparse\n", "import argparse\nimport sys\n")
+            with open(path, "w") as handle:
+                handle.write(text)
+            git(repo, "add", "-A")
+            git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "work")
+            git(repo, "checkout", "-q", "main")
+            passed, detail, _ = run_grader(runner, grader, ctx)
+            check(passed is False and expected in detail, f"a worker that {label} fails and the detail names "
+                                                          f"{expected}, got {passed} {detail!r}")
+        finally:
+            shutil.rmtree(sandbox, ignore_errors=True)
+
+
 # ---------------------------------------------------------------- end to end
 
 FAKE_CLAUDE = r'''#!/usr/bin/env python3
@@ -569,7 +671,7 @@ def run_suite(extra_env, *args):
 def test_do_nothing_worker_fails_every_case():
     result, results, captures, plugin = run_suite({}, "--tag", "worker")
     records = (results or {}).get("records", [])
-    check(len(records) == 11, f"--tag worker runs all 11 cases, got {len(records)}: {result.stderr}")
+    check(len(records) == 12, f"--tag worker runs all 12 cases, got {len(records)}: {result.stderr}")
     check(all(r["error"] is None for r in records), f"no case errors, got {[r['error'] for r in records]}")
     check(all(r["ok"] is False for r in records), "a worker that does nothing fails every case")
     check(result.returncode == 1, f"a failing suite exits 1, got {result.returncode}")
@@ -597,10 +699,12 @@ def test_golden_worker_passes_every_case():
                   f"{case['name']}: the record has the wall time, got {records[0].get('wall_s')}")
 
 
-for test in (test_suite_shape, test_briefs_are_consistent, test_large_fixture_size, test_fixture_tests_pass, test_reference_check, test_path_allowed,
+for test in (test_suite_shape, test_briefs_are_consistent, test_large_fixture_size, test_fixture_tests_pass, test_reference_check,
+             test_error_lines_reference_refuses_every_non_number, test_path_allowed,
              test_acceptance_criteria_parser, test_graders_on_a_clear_case,
              test_verdict_accepts_equivalent_prepatch_wording, test_diff_scope_allows_the_docs_of_every_case,
              test_graders_on_the_ambiguous_case, test_fake_gh_worker_subcommands,
+             test_findings_case_tells_the_two_mistakes_apart,
              test_do_nothing_worker_fails_every_case,
              test_golden_worker_passes_every_case):
     try:
