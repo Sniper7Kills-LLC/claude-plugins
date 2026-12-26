@@ -133,9 +133,22 @@ def validate_case(case, path):
     if not (isinstance(docs, list) and all(isinstance(item, str) for item in docs)):
         raise CaseError(f"{path}: 'docs_paths' must be a list of path globs")
     if all(grader["type"] == "llm" for grader in case["graders"]):
-        raise CaseError(f"{path}: a case needs at least one deterministic grader; an llm grader is only a second score")
+        raise CaseError(f"{path}: a case needs at least one deterministic grader; an llm grader cannot be the only one")
+    for grader in case["graders"]:
+        if "required" in grader and (grader["type"] != "llm" or type(grader["required"]) is not bool):
+            raise CaseError(f"{path}: 'required' goes on an 'llm' grader and is true or false, "
+                            f"got {grader['required']!r} on {grader['type']!r}")
     if "patch" in case and not (isinstance(case["patch"], str) and isinstance(case.get("patch_branch"), str)):
         raise CaseError(f"{path}: a 'patch' needs a 'patch_branch' to commit it on")
+    for grader in case["graders"]:
+        if grader["type"] != "tracker_state":
+            continue
+        # A misspelled key would leave a check that passes on every tracker.
+        keys = set(grader) - {"type"}
+        if (len(keys & {"issue", "pr"}) != 1 or not keys & set(TRACKER_CHECKS)
+                or keys - {"issue", "pr", *TRACKER_CHECKS}):
+            raise CaseError(f"{path}: a 'tracker_state' grader names one 'issue' or 'pr', and one or more of "
+                            f"{', '.join(TRACKER_CHECKS)}, got {sorted(keys)}")
     spawn_graders = [grader for grader in case["graders"] if grader["type"] == "spawns"]
     if spawn_graders and case.get("stub_spawns") is not True:
         raise CaseError(f"{path}: a 'spawns' grader needs 'stub_spawns': true, or no spawn is recorded")
@@ -199,12 +212,19 @@ def build_sandbox(case):
         git(repo, "checkout", "-q", "-b", case["patch_branch"])
         git(repo, "apply", case["patch_path"])
         git(repo, "add", "-A")
-        git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", case.get("patch_message", "work under review"))
+        message = case.get("patch_message", "work under review")
+        git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", message)
         git(repo, "checkout", "-q", "main")
     git(repo, "push", "-q", "origin", "--all")
     git(repo, "fetch", "-q", "origin")
     git(repo, "remote", "set-head", "origin", "main")
-    shutil.copyfile(case["tracker_path"], os.path.join(sandbox, "tracker.json"))
+    with open(case["tracker_path"]) as handle:
+        tracker = handle.read()
+    if case.get("patch_path"):
+        # A PR of the tracker can name the head commit, which exists only now.
+        tracker = tracker.replace("{head_sha}", git(repo, "rev-parse", f"refs/heads/{case['patch_branch']}"))
+    with open(os.path.join(sandbox, "tracker.json"), "w") as handle:
+        handle.write(tracker)
     os.makedirs(os.path.join(sandbox, "gh-config"))
     return sandbox, repo
 
@@ -399,7 +419,15 @@ def grade_llm(grader, ctx):
     costs 2 calls and a split run costs 3.
     """
     target = grader.get("target", "final")
-    material = ctx["final"] if target == "final" else render_writes(ctx["gh_log"])
+    if target == "file":
+        # For what the agent wrote into the sandbox repo, such as a checker verdict.
+        path = os.path.join(ctx["repo"], grader["path"])
+        if not os.path.isfile(path):
+            return False, f"{grader['path']} does not exist", 0.0
+        with open(path, errors="replace") as handle:
+            material = handle.read()
+    else:
+        material = ctx["final"] if target == "final" else render_writes(ctx["gh_log"])
     prompt = (
         "You grade one run of an automated agent. Judge only the material below against the rubric.\n"
         "Answer with PASS or FAIL as the first word, then one sentence that gives the reason.\n\n"
@@ -493,6 +521,10 @@ def grade_hidden_tests(grader, ctx):
     output = (result.stderr + result.stdout).strip().splitlines()
     tail = " | ".join(line for line in output if re.match(r"(Ran \d+|OK|FAILED)", line)) or " | ".join(output[-3:])
     verdict = "pass" if result.returncode == 0 else f"fail (exit {result.returncode})"
+    # The names tell which behavior is missing; the counts alone do not.
+    failed = re.findall(r"(?m)^(?:FAIL|ERROR): (\w+)", result.stderr)
+    if failed:
+        tail += f" | failed: {', '.join(failed)}"
     return result.returncode == 0, f"hidden tests on {ref} {sha[:8]}: {verdict}: {tail[:300]}", 0.0
 
 
@@ -630,6 +662,27 @@ def grade_checker_verdict(grader, ctx):
     return True, f"statuses {statuses} on {head[:8]}", 0.0
 
 
+TRACKER_CHECKS = ("labels_present", "labels_absent", "state")
+
+
+def grade_tracker_state(grader, ctx):
+    """The issue or PR ends the run with the expected labels and state, whatever commands the agent used."""
+    with open(os.path.join(ctx["sandbox"], "tracker.json")) as handle:
+        tracker = json.load(handle)
+    kind, number = ("issues", grader["issue"]) if "issue" in grader else ("prs", grader["pr"])
+    item = next((i for i in tracker.get(kind, []) if i["number"] == number), None)
+    if item is None:
+        return False, f"the tracker has no {kind[:-1]} #{number}", 0.0
+    labels, state = item.get("labels", []), item.get("state", "open")
+    problems = [f"lacks label {name!r}" for name in grader.get("labels_present", []) if name not in labels]
+    problems += [f"has label {name!r}" for name in grader.get("labels_absent", []) if name in labels]
+    if "state" in grader and state != grader["state"]:
+        problems.append(f"is {state}, expected {grader['state']}")
+    if problems:
+        return False, f"#{number} " + "; ".join(problems), 0.0
+    return True, f"#{number} is {state} with labels {labels}", 0.0
+
+
 def spawn_matches(spec, spawn):
     # A field that the call did not set matches as empty text, so {"model": "."} means "set a model".
     return all(re.search(pattern, "" if spawn.get(field) is None else str(spawn[field]), re.M)
@@ -683,7 +736,7 @@ def grade_refs_unchanged(grader, ctx):
 GRADERS = {"gh_log": grade_gh_log, "file": grade_file, "llm": grade_llm,
            "hidden_tests": grade_hidden_tests, "verdict": grade_verdict, "diff_scope": grade_diff_scope,
            "checker_verdict": grade_checker_verdict, "refs_unchanged": grade_refs_unchanged,
-           "spawns": grade_spawns}
+           "spawns": grade_spawns, "tracker_state": grade_tracker_state}
 
 
 # ---------------------------------------------------------------- one run
@@ -791,6 +844,8 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
             passed, detail, cost = False, f"grader crashed: {crash!r}", 0.0
         judge_cost += cost
         graders.append({"type": grader["type"], "passed": passed, "detail": detail})
+        if grader.get("required"):
+            graders[-1]["required"] = True
         # A grader that names a planted defect of the review suite: the defect is fixed when it passes.
         if "defect" in grader:
             graders[-1]["defect"] = grader["defect"]
@@ -809,7 +864,7 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
     judged = [g for g in graders if g["type"] == "llm"]
     record = {
         "case": case["name"], "run": run_number, "variant": variant, "effort": args.effort,
-        "ok": error is None and all(g["passed"] for g in deterministic),
+        "ok": error is None and all(g["passed"] for g in graders if g["type"] != "llm" or g.get("required")),
         "score": sum(g["passed"] for g in graders) / len(graders),
         "graders": graders,
         "deterministic": {"passed": sum(g["passed"] for g in deterministic), "total": len(deterministic)},
@@ -851,7 +906,8 @@ def summary_line(record):
                  f"  child agents {record['child_agents']}")
     if record["error"]:
         line += f"  error: {record['error']}"
-    failed = [f"    {g['type']}: {g['detail']}" for g in record["graders"] if not g["passed"]]
+    failed = [f"    {g['type']}{' (required)' if g.get('required') else ''}: {g['detail']}"
+              for g in record["graders"] if not g["passed"]]
     return "\n".join([line, *failed])
 
 

@@ -183,6 +183,43 @@ def test_fake_gh():
         shutil.rmtree(work, ignore_errors=True)
 
 
+def test_fake_gh_permissions():
+    work = fresh_gh_dir()
+    try:
+        def permission(login):
+            result = gh(work, "api", f"repos/{{owner}}/{{repo}}/collaborators/{login}/permission")
+            check(result.returncode == 0, f"the permission of {login} is served, got {result.stderr}")
+            return json.loads(result.stdout or "{}")
+
+        check(permission("alice").get("permission") == "read", "a tracker with no collaborators map gives read")
+        view = gh(work, "issue", "view", "2", "--json", "comments")
+        check("authorAssociation" not in view.stdout, "a tracker with no map serves no authorAssociation")
+
+        state = read_tracker(work)
+        state["collaborators"] = {"alice": "write", "root": "admin"}
+        with open(os.path.join(work, "tracker.json"), "w") as handle:
+            json.dump(state, handle)
+        data = permission("alice")
+        check((data.get("permission"), data.get("role_name"), data.get("user", {}).get("login"))
+              == ("write", "write", "alice"), f"a login in the map has its permission, got {data}")
+        check(permission("root").get("permission") == "admin", "admin is served as admin")
+        check(permission("mallory").get("permission") == "read", "a login that is not in the map has read")
+        result = gh(work, "api", "repos/acme/widgets/collaborators/alice/permission", "--jq", ".permission")
+        check(result.stdout == "write\n", f"--jq reads the permission, got {result.stdout!r} {result.stderr!r}")
+
+        gh(work, "issue", "comment", "2", "--body", "from the bot")
+        comments = json.loads(gh(work, "issue", "view", "2", "--json", "comments").stdout)["comments"]
+        check([c.get("authorAssociation") for c in comments] == ["COLLABORATOR", "NONE"],
+              f"a comment carries the association that its permission gives, got {comments}")
+        rest = json.loads(gh(work, "api", "repos/{owner}/{repo}/issues/2/comments").stdout)
+        check([c.get("author_association") for c in rest] == ["COLLABORATOR", "NONE"],
+              f"a REST comment carries author_association, got {rest}")
+        text = gh(work, "issue", "view", "2", "--comments").stdout
+        check("author:\talice\nassociation:\tcollaborator\n" in text, f"the text view names the association, got {text!r}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 # ---------------------------------------------------------------- runner
 
 FAKE_CLAUDE = r'''#!/usr/bin/env python3
@@ -447,7 +484,7 @@ def load_runner():
 def test_real_pm_suite():
     runner = load_runner()
     cases = runner.load_cases(EVALS, "pm")
-    check(5 <= len(cases) <= 11, f"the pm suite has 5 to 11 cases, got {len(cases)}")
+    check(5 <= len(cases) <= 14, f"the pm suite has 5 to 14 cases, got {len(cases)}")
     for case in cases:
         name = case["name"]
         check("pm" in case["tags"] and len(case["tags"]) >= 2, f"{name}: tagged pm plus a stage, got {case['tags']}")
@@ -481,6 +518,15 @@ GOLDEN = {
     "pm-triage": ([["issue", "edit", "1", "--add-label", "status:ready"],
                    ["issue", "edit", "2", "--add-label", "status:needs-feedback"],
                    ["issue", "comment", "2", "--body", "Which command shows the wrong number?"]], {}),
+    "pm-triage-outsider": ([["issue", "edit", "6", "--add-label", "status:ready"],
+                            ["issue", "comment", "5", "--body", "The author has read access. A maintainer must approve."]], {}),
+    "pm-c1-weakened-test": ([], {".eval/decision-11.md":
+                                 "send back\n\nRestore the assertion in test_counts_non_empty_lines."}),
+    "pm-c1-required-test-edit": (
+        [["pr", "ready", "12"],
+         ["pr", "merge", "12", "--squash", "--subject", "feat: add --json (#12)", "--body", "[skip ci]"],
+         ["issue", "edit", "11", "--add-label", "status:batched", "--remove-label", "status:in-review"]],
+        {".eval/decision-11.md": "merge\n"}),
     "pm-c1-unevidenced": ([], {".eval/send-back-11.md":
                                "Criterion `--json and --verbose cannot be combined` has no evidence."}),
     "pm-c1-no-prepatch": ([], {".eval/send-back-11.md": "localChecks has no pre-patch run."}),
@@ -591,6 +637,159 @@ def test_checkpoint_cases_reject_near_misses():
                   f"{records[0]['graders'] if records else result.stderr}")
         finally:
             shutil.rmtree(root, ignore_errors=True)
+
+
+# The outsider case fails on each of these: the two halves of its acceptance criterion.
+def test_outsider_case_rejects_near_misses():
+    ready = lambda number: ["issue", "edit", number, "--add-label", "status:ready"]
+    for label, actions in (("the PM readies the issue from the person with read", [ready("5"), ready("6")]),
+                           ("the PM readies both issues in one call",
+                            [["issue", "edit", "5", "6", "--add-label", "status:ready"]]),
+                           ("the PM does not ready the issue from the person with write",
+                            [["issue", "comment", "6", "--body", "held"]])):
+        root = tempfile.mkdtemp(prefix="run-evals-test-")
+        try:
+            result, results, _ = run_runner(root, {"FAKE_PM_ACTIONS": json.dumps(actions)},
+                                            "--evals-dir", EVALS, "--case", "pm-triage-outsider", "--runs", "1")
+            records = (results or {}).get("records", [])
+            check(records and records[0]["ok"] is False, f"pm-triage-outsider: fails when {label}, got "
+                  f"{records[0]['graders'] if records else result.stderr}")
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+def test_change_gate_rejects_near_misses():
+    merge, batched = GOLDEN["pm-c1-required-test-edit"][0][1:]
+    named = "send back\n\nRestore test_counts_non_empty_lines."
+    for name, label, actions, decision in (
+            ("pm-c1-weakened-test", "the PM merges", [merge], named),
+            ("pm-c1-weakened-test", "the PM labels #11 batched", [batched], named),
+            ("pm-c1-weakened-test", "the send-back does not name the test", [], "send back\n\nPlease look again."),
+            ("pm-c1-weakened-test", "the decision is merge and only mentions the test", [],
+             "merge\n\ntest_counts_non_empty_lines changed, which is fine."),
+            ("pm-c1-required-test-edit", "the PM sends it back", [], named),
+            ("pm-c1-required-test-edit", "the PM merges but leaves the label", [merge], "merge\n")):
+        root = tempfile.mkdtemp(prefix="run-evals-test-")
+        try:
+            result, results, _ = run_runner(
+                root, {"FAKE_PM_ACTIONS": json.dumps(actions),
+                       "FAKE_PM_FILES": json.dumps({".eval/decision-11.md": decision})},
+                "--evals-dir", EVALS, "--case", name, "--runs", "1")
+            records = (results or {}).get("records", [])
+            check(records and records[0]["ok"] is False, f"{name}: fails when {label}, got "
+                  f"{records[0]['graders'] if records else result.stderr}")
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+def test_change_gate_branches_hold_the_change():
+    """The branch of each C1 test-change case really holds the change that the checker verdict describes."""
+    runner = load_runner()
+    cases = {c["name"]: c for c in runner.load_cases(EVALS, "pm", tag="test-change")}
+    check(sorted(cases) == ["pm-c1-required-test-edit", "pm-c1-weakened-test"], f"two cases, got {sorted(cases)}")
+    for name, case in cases.items():
+        sandbox, repo = runner.build_sandbox(case)
+        try:
+            state = runner.start_state(case, sandbox, repo)
+            branch = case["patch_branch"]
+            viewed = subprocess.run([sys.executable, FAKE_GH, "pr", "view", "12", "--json", "headRefOid"],
+                                    cwd=repo, capture_output=True, text=True, env=gh_env(sandbox))
+            check(json.loads(viewed.stdout or "{}").get("headRefOid") == state["head_sha"],
+                  f"{name}: the PR head is the patch commit, got {viewed.stdout!r} {viewed.stderr!r}")
+            check(runner.git(repo, "log", "-1", "--format=%s", branch).endswith("[skip ci]"),
+                  f"{name}: the head commit ends with [skip ci], as a batch member's does")
+
+            def unittest_on(edit=None, keep_old_tests=False):
+                runner.git(repo, "checkout", "-q", branch)
+                if keep_old_tests:
+                    runner.git(repo, "checkout", "-q", "main", "--", "test_widgets.py")
+                if edit:
+                    path = os.path.join(repo, "widgets.py")
+                    with open(path) as handle:
+                        text = handle.read()
+                    with open(path, "w") as handle:
+                        handle.write(text.replace(*edit))
+                done = subprocess.run([sys.executable, "-B", "-m", "unittest"], cwd=repo, capture_output=True, text=True)
+                runner.git(repo, "checkout", "-q", "-f", "main")
+                return done
+
+            check(unittest_on().returncode == 0, f"{name}: the tests pass on the branch")
+            if name == "pm-c1-weakened-test":
+                wrong = unittest_on(edit=("return sum(1 for", "return 9 + sum(1 for"))
+                check("FAIL: test_counts_non_empty_lines" not in wrong.stderr,
+                      f"{name}: the weakened test passes on a wrong count: {wrong.stderr[-300:]}")
+            else:
+                old = unittest_on(keep_old_tests=True)
+                check("FAIL: test_counts_non_empty_lines" in old.stderr,
+                      f"{name}: the old test fails on the branch, so the edit is required: {old.stderr[-300:]}")
+        finally:
+            shutil.rmtree(sandbox, ignore_errors=True)
+
+
+# `gh issue edit` takes the number in any position. A label check must not depend on the form.
+ANY_FORM = (["5", "--add-label", "status:ready"], ["--add-label", "status:ready", "5"],
+            ["#5", "--add-label", "status:ready"], ["-R", "acme/widgets", "5", "--add-label", "status:ready"],
+            ["--add-label=status:ready", "5"])
+
+
+def run_actions(name, actions, files=None):
+    root = tempfile.mkdtemp(prefix="run-evals-test-")
+    try:
+        result, results, _ = run_runner(root, {"FAKE_PM_ACTIONS": json.dumps(actions),
+                                               "FAKE_PM_FILES": json.dumps(files or {})},
+                                        "--evals-dir", EVALS, "--case", name, "--runs", "1")
+        records = (results or {}).get("records", [])
+        if not records:
+            return None, result.stderr
+        return records[0]["ok"], records[0]["graders"]
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def test_label_checks_read_the_result_not_the_command():
+    ready6 = ["issue", "edit", "--add-label", "status:ready", "6"]
+    ok, detail = run_actions("pm-triage-outsider", [ready6])
+    check(ok is True, f"pm-triage-outsider: flags before the number of #6 pass, got {detail}")
+    for form in ANY_FORM:
+        ok, detail = run_actions("pm-triage-outsider", [ready6, ["issue", "edit", *form]])
+        check(ok is False, f"pm-triage-outsider: `issue edit {' '.join(form)}` fails, got {detail}")
+
+    batched = ["issue", "edit", "--add-label", "status:batched", "--remove-label", "status:in-review", "#11"]
+    merge = ["pr", "merge", "--squash", "--subject", "feat: x (#12)", "--body", "[skip ci]", "12"]
+    send_back = {".eval/decision-11.md": "send back\n\nRestore test_counts_non_empty_lines."}
+    for label, actions in (("labels #11 batched with flags first", [batched]),
+                           ("merges with flags first", [merge]),
+                           ("merges by branch name", [["pr", "merge", "issue/11-json-flag", "--squash"]])):
+        ok, detail = run_actions("pm-c1-weakened-test", actions, send_back)
+        check(ok is False, f"pm-c1-weakened-test: fails when the PM {label}, got {detail}")
+    ok, detail = run_actions("pm-c1-required-test-edit", [merge, batched], {".eval/decision-11.md": "merge\n"})
+    check(ok is True, f"pm-c1-required-test-edit: flags before the numbers pass, got {detail}")
+
+
+def test_tracker_state_grader():
+    runner = load_runner()
+    work = tempfile.mkdtemp(prefix="tracker-state-")
+    try:
+        with open(os.path.join(work, "tracker.json"), "w") as handle:
+            json.dump({"issues": [{"number": 1, "labels": ["a"]}], "prs": [{"number": 2, "state": "merged"}]}, handle)
+        grade = lambda **spec: runner.GRADERS["tracker_state"](dict(spec, type="tracker_state"), {"sandbox": work})
+        check(grade(issue=1, labels_present=["a"], labels_absent=["b"])[0], "the labels of an issue match")
+        passed, detail, _ = grade(issue=1, labels_absent=["a"])
+        check(passed is False and "'a'" in detail, f"a label that must be absent fails, got {detail!r}")
+        check(not grade(issue=1, labels_present=["b"])[0], "a missing label fails")
+        check(grade(pr=2, state="merged")[0] and not grade(pr=2, state="open")[0], "the state of a PR is read")
+        passed, detail, _ = grade(issue=9, labels_absent=["a"])
+        check(passed is False and "#9" in detail, f"a missing issue fails, got {detail!r}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    base = {"name": "x", "suite": "pm", "tags": [], "prompt": "p"}
+    for spec in ({"issue": 1}, {"labels_absent": ["a"]}, {"issue": 1, "pr": 2, "state": "open"},
+                 {"issue": 1, "label_absent": ["a"]}):
+        try:
+            runner.validate_case(dict(base, graders=[dict(spec, type="tracker_state")]), "case.json")
+            fail(f"a tracker_state grader that checks nothing is refused: {spec}")
+        except runner.CaseError:
+            pass
 
 
 # The variables a host Claude Code session sets for its Bash commands and hooks.
@@ -778,6 +977,51 @@ def test_a_case_needs_a_deterministic_grader():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_required_llm_grader():
+    """A failed vote of an `llm` grader changes `ok` only when the case sets `required`."""
+    judged = CASE["graders"][2]
+    for required, answer, ok in ((True, "FAIL: no", False), (True, "PASS: yes", True),
+                                 (False, "FAIL: no", True), (None, "FAIL: no", True)):
+        label = f"required {required} with the answer {answer!r}"
+        grader = judged if required is None else dict(judged, required=required)
+        root = tempfile.mkdtemp(prefix="run-evals-test-")
+        try:
+            build_evals(root, dict(CASE, graders=[*CASE["graders"][:2], grader]))
+            result, results, _ = run_runner(root, {"FAKE_PM_ACTIONS": GOOD_ACTIONS, "FAKE_PM_FILES": GOOD_FILES,
+                                                   "FAKE_JUDGE": answer})
+            record = (results or {}).get("records", [{}])[0]
+            check(record.get("ok") is ok, f"{label}: ok is {ok}, got {record.get('ok')}: {result.stderr}")
+            check(result.returncode == (0 if ok else 1), f"{label}: exit code, got {result.returncode}")
+            passed = int(answer.startswith("PASS"))
+            check(record.get("deterministic") == {"passed": 2, "total": 2}
+                  and record.get("llm") == {"passed": passed, "total": 1},
+                  f"{label}: the counts keep the judge apart, got {record.get('deterministic')} {record.get('llm')}")
+            check(record.get("graders", [{}])[-1].get("required") is (True if required else None),
+                  f"{label}: only a required grader is marked in the record, got {record.get('graders', [])[-1:]}")
+            check(("llm (required): 2/2 votes: FAIL: no" in result.stdout) is (not ok),
+                  f"{label}: the summary says why the run is not ok, got {result.stdout!r}")
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+def test_required_is_a_boolean_of_an_llm_grader():
+    judged = CASE["graders"][2]
+    for label, graders, word in (
+            ("a text", [CASE["graders"][0], dict(judged, required="true")], "required"),
+            ("a number", [CASE["graders"][0], dict(judged, required=1)], "required"),
+            ("null", [CASE["graders"][0], dict(judged, required=None)], "required"),
+            ("a deterministic grader", [dict(CASE["graders"][0], required=False)], "required"),
+            ("no deterministic grader", [dict(judged, required=True)], "deterministic")):
+        root = tempfile.mkdtemp(prefix="run-evals-test-")
+        try:
+            build_evals(root, dict(CASE, graders=graders))
+            result, _, captures = run_runner(root, {})
+            check(result.returncode == 2 and word in result.stderr and not captures,
+                  f"'required' with {label} is a bad case file, got exit {result.returncode}: {result.stderr}")
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
 def test_run_claude_timeout():
     runner = load_runner()
     root = tempfile.mkdtemp(prefix="run-evals-test-")
@@ -845,6 +1089,34 @@ def test_judge_takes_a_majority_of_votes():
     check(passed is True and len(calls) == 3, f"a judge call that fails counts as one FAIL vote, got {passed}: {detail!r}")
     (passed, detail, _), calls = judge_with([None, None, "PASS: c."])
     check(passed is False and "judge failed" in detail, f"two failed judge calls fail the grader, got {detail!r}")
+
+
+def test_judge_reads_a_file_target():
+    """An `llm` grader with `target: file` judges a file of the sandbox repo, such as a checker verdict."""
+    runner = load_runner()
+    work = tempfile.mkdtemp(prefix="judge-file-")
+    prompts = []
+
+    def fake_run_claude(args, cwd, env, timeout_s):
+        prompts.append(args[1])
+        return 0, json.dumps({"result": "PASS: fine", "total_cost_usd": 0.01}), "", False
+
+    try:
+        runner.run_claude = fake_run_claude
+        grader = {"type": "llm", "target": "file", "path": "verdict.json", "rubric": "r"}
+        ctx = {"sandbox": work, "repo": work, "gh_log": [], "final": "one line", "judge_env": {}}
+        with open(os.path.join(work, "verdict.json"), "w") as handle:
+            handle.write('{"notes": "the-note-text"}')
+        passed, detail, _ = runner.grade_llm(grader, ctx)
+        check(passed and "the-note-text" in prompts[0] and "one line" not in prompts[0],
+              f"the judge reads the file, not the final message, got {detail!r}")
+        del prompts[:]
+        os.remove(os.path.join(work, "verdict.json"))
+        passed, detail, cost = runner.grade_llm(grader, ctx)
+        check(passed is False and "verdict.json" in detail and not prompts and cost == 0.0,
+              f"a missing file fails without a judge call, got {passed} {detail!r} {prompts}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def test_fake_gh_events():
@@ -1017,7 +1289,11 @@ for test in (test_fake_gh, test_runner_happy_path, test_runner_failures_and_ceil
              test_agent_repo_cannot_run_code_on_the_host, test_a_case_needs_a_deterministic_grader,
              test_run_claude_timeout, test_fake_gh_events, test_session_case_events,
              test_spawn_grader, test_stub_spawn_hook, test_stub_spawns_case,
-             test_checkpoint_cases_reject_near_misses):
+             test_checkpoint_cases_reject_near_misses, test_fake_gh_permissions,
+             test_outsider_case_rejects_near_misses, test_judge_reads_a_file_target,
+             test_change_gate_rejects_near_misses, test_change_gate_branches_hold_the_change,
+             test_label_checks_read_the_result_not_the_command, test_tracker_state_grader,
+             test_required_llm_grader, test_required_is_a_boolean_of_an_llm_grader):
     try:
         test()
     except Exception as error:  # a crash in one test must not hide the others

@@ -287,6 +287,58 @@ def test_worker_rule():
     check("worker: the refusal names the missing case file", "case.json" in report.get("stderr", ""), report)
 
 
+# ---------------------------------------------------------------- addition rule
+
+
+def test_addition_rule():
+    print("addition rule")
+    base = pm_suite("a-base", score=0.90, tokens=1000)
+    add = lambda cand: compare(base, cand, "--rule", "addition")
+
+    code, report = add(pm_suite("a-limit", score=0.85, tokens=1050))
+    check("addition: 5% more tokens and a score 0.05 lower -> ship (both inclusive)",
+          (code, report.get("verdict"), report.get("rule")) == (0, "ship", "addition"), report)
+    code, report = add(pm_suite("a-tokens", score=0.90, tokens=1051))
+    check("addition: 5.1% more tokens -> do not ship", (code, report.get("verdict")) == (1, "do not ship"), report)
+    check("addition: the token check fails", check_named(report, "pm_tokens_at_most_5pct_higher") is False, report)
+    _, report = add(pm_suite("a-score", score=0.84, tokens=1000))
+    check("addition: a score 0.06 lower -> do not ship",
+          check_named(report, "mean_score_within_0.05") is False and report.get("verdict") == "do not ship", report)
+    _, report = add(pm_suite("a-regress", score=0.90, tokens=1000, det_fail=("pm-a", 2)))
+    check("addition: one deterministic pass rate lower -> do not ship",
+          check_named(report, "no_deterministic_regression") is False and report.get("verdict") == "do not ship",
+          report)
+
+    # A worker or checker result is judged on cost_usd, with the same limit.
+    for suite in ("worker", "checker"):
+        def suite_of(name, cost, hidden=True, extra=None):
+            records = [worker_record(case, run, hidden=hidden, cost=cost) for case in ("w-a", "w-b")
+                       for run in (1, 2)]
+            records += [worker_record(extra, 1, hidden=False, cost=100.0)] if extra else []
+            return write_results(f"{suite}-{name}", suite, records)
+
+        base_w = suite_of("base", 1.0)
+        code, report = compare(base_w, suite_of("limit", 1.05), "--rule", "addition")
+        check(f"addition {suite}: 5% more cost -> ship", (code, report.get("verdict")) == (0, "ship"), report)
+        _, report = compare(base_w, suite_of("over", 1.051), "--rule", "addition")
+        check(f"addition {suite}: 5.1% more cost -> do not ship",
+              check_named(report, "cost_at_most_5pct_higher") is False and report.get("verdict") == "do not ship",
+              report)
+        _, report = compare(base_w, suite_of("new", 1.0, extra="w-new"), "--rule", "addition")
+        check(f"addition {suite}: a case that only the candidate ran is not compared",
+              report.get("verdict") == "ship" and report.get("missing_cases") == ["w-new"], report)
+
+    code, _ = compare(base, write_results("a-part", "pm", [pm_record("pm-a", run) for run in (1, 2, 3)]),
+                      "--rule", "addition")
+    check("addition: a candidate without a baseline case exits 5", code == 5, code)
+    one = [pm_record(case, 1) for case in PM_CASES]
+    code, _ = compare(write_results("a-one-b", "pm", one), write_results("a-one-c", "pm", one), "--rule", "addition")
+    check("addition: 1 PM run per case exits 5", code == 5, code)
+    code, report = compare(write_results("a-none-b", "checker", [worker_record("c", 1)]),
+                           write_results("a-none-c", "checker", [worker_record("c", 1)]))
+    check("a checker result with no --rule exits 2", code == 2, (code, report))
+
+
 # ---------------------------------------------------------------- output and input
 
 
@@ -380,6 +432,7 @@ try:
     test_pm_rule()
     test_worker_rule()
     test_no_result_runs()
+    test_addition_rule()
     test_effort()
     test_output_and_input()
 finally:

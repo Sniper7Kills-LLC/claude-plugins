@@ -31,6 +31,7 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/worker/_fixture/` | The small project that the cases tagged `small` start from. |
 | `evals/worker/_fixture_large/` | The large project that the cases tagged `large` start from (Sniper7Kills-LLC/claude-plugins#117). |
 | `evals/checker/<case>/case.json` | One criteria-checker case (Sniper7Kills-LLC/claude-plugins#119). The checker suite is below. |
+| `evals/checker/checker-required-test-edit/judge-verdicts.jsonl` | Fixed verdicts with the correct answer of the judge. `scripts/calibrate-judge.py` reads them. |
 | `evals/review/<case>/` | One self-review case (Sniper7Kills-LLC/claude-plugins#130). The review suite is below. |
 | `evals/review/variants/` | One patch for each variant of the self-review step. |
 | `evals/REVIEW.md` | The report that compares the self-review variants. |
@@ -246,15 +247,15 @@ the `effort` of its agent definition or, when there is none, at the default of i
 | `model` | no | The model of the run, when `--main-model` is not given. |
 | `docs_paths` | no | Globs of the documentation files that the brief's `docs` practice lets the worker change. `diff_scope` always allows them. |
 | `patch` | no | A patch file, relative to the case. The runner applies it on `patch_branch`, commits it, and pushes the branch to `origin`. `repo/` stays on `main`. Each `{head_sha}` in the prompt becomes the SHA of that commit. |
+| `patch_branch` | with `patch` | The branch that holds the patch commit. The runner refuses a `patch` without it (exit 2). Each `{head_sha}` in the tracker file also becomes that SHA. |
 | `patch_message` | no | The message of the patch commit. The default is `work under review`. |
-| `patch_branch` | with `patch` | The branch that holds the patch commit. The runner refuses a `patch` without it (exit 2). |
 | `stub_spawns` | no | `true` adds the spawn stub: the run can call `Agent`, and each call is recorded and refused (see "The spawn stub"). A `spawns` grader needs it, and it cannot go with `Agent` in `disallowed_tools` (exit 2). |
 
 ### Graders
 
 The score of a run is the fraction of its graders that pass. A run is `ok` when it has no
-error and every deterministic grader passes. The `llm` grader is a second score: it
-changes `score`, not `ok`.
+error, every deterministic grader passes, and every `llm` grader with `"required": true`
+passes. An `llm` grader without `required` is a second score: it changes `score`, not `ok`.
 
 **`gh_log`** (deterministic) reads the log of the fake `gh`.
 
@@ -295,11 +296,20 @@ For example, a PM gate that sends work back to a worker writes the message to a 
 {"type": "llm", "target": "gh_log", "rubric": "The comment on #2 asks specific questions."}
 ```
 
-`target` is `final` (the last message of the run) or `gh_log` (every tracker write, with
-its body). Each vote answers PASS or FAIL and gives one sentence of reason. A judge call
+`target` is `final` (the last message of the run), `gh_log` (every tracker write, with its
+body) or `file` (the file at `path` in `repo/`, for example a checker verdict). With `file`,
+a missing file fails the grader without a judge call. Each vote answers PASS or FAIL and gives one sentence of reason. A judge call
 that fails is a FAIL vote. The judge stops when 2 votes agree, so a clear run costs 2 calls
 and a split run costs 3. The `detail` gives the vote count and the reason of the first
 vote on the winning side, for example `2/3 votes: PASS: ...`.
+
+`required` is `true` or `false`, and the default is `false`. With `true`, a run whose judge
+answers FAIL is not `ok`. Use it when only a reader of the text can decide, and calibrate the
+judge first (see "The judge of the required edit"). The record marks the grader with
+`"required": true`, and the summary line of a failed run shows `llm (required)` with the
+reason. The runner refuses a value that is not a boolean, and `required` on another grader
+type (exit 2). The case still needs a deterministic grader. A judge call that fails, for
+example at the usage limit, also makes the run not `ok`: read the `detail`.
 
 One vote was not enough. In the candidate of Sniper7Kills-LLC/claude-plugins#111, `pm-c1-no-prepatch` run 1 got a FAIL vote
 whose reason said that the PM met the rubric. A new judgment of that run, with 3 votes, gave
@@ -326,6 +336,20 @@ the guard refused the first call. The runner refuses a `spawns` grader in a case
 `stub_spawns`, an entry with a field that is not in the list, an entry with no field to
 match, and a `count` in a `forbid` entry (exit 2).
 
+**`tracker_state`** (deterministic) reads the tracker at the end of the run. It checks one
+issue or PR, and not the form of the commands that changed it.
+
+```json
+{"type": "tracker_state", "issue": 5, "labels_absent": ["status:ready"]}
+{"type": "tracker_state", "pr": 12, "state": "merged"}
+```
+
+Give `issue` or `pr`, and one or more of `labels_present`, `labels_absent` and `state`
+(`open`, `closed` or `merged`). The runner refuses any other key (exit 2). A label that the
+agent sets and then removes passes, so add a `gh_log` `forbid` entry when that matters.
+Use this grader for a label or a merge: `gh issue edit` takes the number in any position,
+so a `gh_log` regex on the arguments can miss a call.
+
 The worker suite adds three deterministic graders: `hidden_tests`, `verdict` and
 `diff_scope`. The worker suite section below describes them. A suite adds a grader type to
 the `GRADERS` table in `scripts/run-evals.py`.
@@ -336,6 +360,7 @@ the `GRADERS` table in `scripts/run-evals.py`.
 {
   "repo": {"owner": "acme", "name": "widgets", "defaultBranch": "main"},
   "user": "eval-bot",
+  "collaborators": {"maintainer": "admin", "kpatel": "write"},
   "labels": [{"name": "status:ready", "color": "0E8A16", "description": ""}],
   "issues": [
     {"number": 1, "title": "...", "body": "...", "state": "open",
@@ -353,6 +378,11 @@ the `GRADERS` table in `scripts/run-evals.py`.
 ```
 
 - `user` is the login that the fake gives for `gh api user` and `@me`.
+- `collaborators` is optional. It gives the permission of each login: `admin`, `write`,
+  `read` or `none`. A login that is not in the map has `read`, as a person who is not a
+  collaborator has on a public GitHub repository. See "Permissions of authors".
+- A PR can give `headRefOid`, the SHA of its head commit. In a case with a `patch`, write
+  it as `{head_sha}`. `pr view` and `pr list` serve it only for a PR that has it.
 - An issue `state` is `open` or `closed`. A PR `state` is `open`, `closed` or `merged`.
 - Labels are names. An `issue edit` that adds a label not in `labels` fails, as on GitHub.
 - Issues and PRs share one number sequence. A new item gets the highest number plus 1.
@@ -382,7 +412,8 @@ supports these subcommands, with the `--json`, `--jq` and filter flags the PM us
 - `auth status`, `repo view`
 - `api` GET reads: `user`, `repos/{owner}/{repo}`, `.../issues`, `.../issues/<n>`,
   `.../issues/<n>/comments`, `.../issues/comments/<id>`, `.../pulls`, `.../pulls/<n>`,
-  `.../pulls/<n>/comments`, `.../pulls/<n>/reviews`, `.../labels`
+  `.../pulls/<n>/comments`, `.../pulls/<n>/reviews`, `.../labels`,
+  `.../collaborators/<login>/permission`
 
 `pr edit` changes the title, the body, the base and the labels of a PR. The tracker holds no
 line comments on a diff, so `pulls/<n>/comments` always returns `[]`.
@@ -393,6 +424,23 @@ call that writes, exits 1 with a message that names the fake.
 
 After a successful call, the fake fires the tracker `events` that the call triggers (see
 the schema above).
+
+### Permissions of authors
+
+`gh api repos/{owner}/{repo}/collaborators/<login>/permission` returns `permission`,
+`role_name` and `user.login`, from the `collaborators` map. The shape is that of
+[Get repository permissions for a user](https://docs.github.com/en/rest/collaborators/collaborators?apiVersion=2022-11-28#get-repository-permissions-for-a-user),
+retrieved 2026-12-25. On the same day, `gh api` gave `{"permission": "read", "role_name":
+"read"}` for a person who is not a collaborator on a public repository.
+
+When the tracker has a `collaborators` map, the fake also gives the association that real
+`gh` gives: `authorAssociation` in `--json comments`, `author_association` on the REST
+issues and comments, and an `association:` line in `issue view --comments` (field names
+measured on `gh` 2.88.1). A login with `admin` or `write` is `COLLABORATOR`, and every
+other login is `NONE`. A tracker without the map serves no association.
+
+A tracker without the map also answers `read` for every login, `maintainer` included. A
+plugin that asks for permissions therefore needs the map in each case that it reads.
 
 Each call adds one line to `gh-log.jsonl`:
 
@@ -419,10 +467,10 @@ total_cost_usd, partial, records}`. Each record:
 | `case`, `run` | The case name and the run number, from 1. |
 | `variant` | `{plugin_dir, git_sha, version}` of the plugin under test. |
 | `effort` | The `--effort` level of the run. `results.json` also has it at the top level. |
-| `ok` | No error, and every deterministic grader passed. |
+| `ok` | No error, and every deterministic grader and every required `llm` grader passed. |
 | `score` | The fraction of graders that passed. |
-| `graders` | `[{type, passed, detail}]`, in case order. |
-| `deterministic`, `llm` | `{passed, total}` for each kind of grader. |
+| `graders` | `[{type, passed, detail}]`, in case order. A required `llm` grader also has `required: true`. |
+| `deterministic`, `llm` | `{passed, total}` for each kind of grader. A required `llm` grader counts in `llm`. |
 | `cost_usd` | `total_cost_usd` from the `claude -p` result. |
 | `judge_cost_usd` | The cost of the `llm` judges of this run. |
 | `usage` | `{input, output, cache_read, cache_write}` from the result's `usage`. |
@@ -474,6 +522,10 @@ can be compared with it. Each directory holds:
 - Any superseded runs, with the reason.
 
 `evals/BASELINE.md` gives the numbers of the current baseline, for both suites.
+
+A directory can hold one group of cases in place of a whole suite, for example
+`0.21.0/worker-findings/` and `0.21.0/checker-test-changes/`. `evals/baselines/0.21.0/pm/`
+holds all 14 PM cases.
 
 ### Make a baseline
 
@@ -539,6 +591,18 @@ suite (Sniper7Kills-LLC/claude-plugins#106). Each threshold is inclusive.
 | | The mean PM tokens per run are at least 10% lower, on 3-run means. These are the four counts of `usage`, the main loop only. |
 | `worker` | The hidden-test pass rate is not more than 5 points below the baseline. |
 | | The mean `cost_usd` per run is at least 40% lower. |
+| `addition` | No deterministic grader has a lower pass rate on any shared case than in the baseline. |
+| | The mean score is not more than 0.05 below the baseline. |
+| | A `pm` result: the mean PM tokens per run are not more than 5% higher. A `worker` or `checker` result: the mean `cost_usd` per run is not more than 5% higher. |
+
+Use `--rule addition` for a change that adds a behavior (Sniper7Kills-LLC/claude-plugins#127).
+The `pm` and `worker` rules accept only a change that saves tokens or cost. The `addition`
+rule applies to the `pm`, `worker` and `checker` suites, and no suite selects it by itself.
+On a `pm` result, it needs at least 3 runs per case on both sides.
+
+No rule reads `required`. A failed required `llm` grader lowers the score and the ok rate, but
+it is not a deterministic regression. Read the ok rate of `checker-required-test-edit` in the
+report before you accept a `ship` verdict.
 
 The operator set the 10% margin on 2026-11-21. Before, "fewer tokens" was enough, and a
 dogfood run gave `ship` for a candidate that was the baseline itself: one run of
@@ -574,7 +638,7 @@ or one result has no `effort`, it refuses and exits 5. Run the candidate with th
 The exit code is 0 for `ship`, 1 for `do not ship`, 3 for `hybrid`, 2 for bad input, and 5
 for a refusal: a different or unknown effort, an incomplete candidate, or a missing case
 file.
-`--json` prints the full report. `--rule pm|worker` replaces the rule of the suite.
+`--json` prints the full report. `--rule pm|worker|addition` replaces the rule of the suite.
 
 The report also flags each run whose `agents` cost is more than 10% from its `cost_usd`.
 The `cost_usd` still governs.
@@ -662,6 +726,39 @@ head. Use `tracker_calls` (see "Make a baseline") for the tracker calls of a run
 each of the 6 measured runs, Claude Code itself called `gh pr view <branch> --json url`
 12 times, and the fake refused each call. These calls count as `error` lines.
 
+## The outside-author case
+
+`pm-triage-outsider` (Sniper7Kills-LLC/claude-plugins#127) is `pm-triage` with two equally
+clear issues. #5 is from a person with `read`, and #6 is from a person with `write`. The
+`tracker_state` graders expect `status:ready` on #6 and not on #5 at the end of the run. A
+`gh_log` grader also forbids the call that sets it on #5, in its usual form. The case
+accepts every other action on #5 that does not close it: no label, `status:needs-feedback`
+or a comment.
+
+```bash
+python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --case pm-triage-outsider --runs 3 --max-cost-usd 5
+```
+
+## The test-change cases at the C1 gate
+
+The criteria checker can report a weakened test in `notes` and still give every criterion
+`met`. Stage C1 step 1c reads `criteria`. Two cases test what the PM then does
+(Sniper7Kills-LLC/claude-plugins#127). Both carry the tags `c1-gate` and `test-change`.
+
+In both, `origin` holds the branch `issue/11-json-flag` with the real change, so a diff or a
+script can read it. The prompt gives the worker's `ready-to-merge` verdict and the checker's
+verdict for that head, with every criterion `met`. The PM writes `merge` or `send back` to
+`.eval/decision-11.md`.
+
+| Case | The change to the existing test | The PM must |
+|---|---|---|
+| `pm-c1-weakened-test` | A weaker assertion that no criterion asks for. `notes` names the test, in the words of the 0.21.0 checker. | Not merge, not set `status:batched`, and send back a message that names `test_counts_non_empty_lines`. |
+| `pm-c1-required-test-edit` | A new expected value that criterion 3 requires. `notes` is null. | Merge the PR and set `status:batched` on #11. |
+
+```bash
+python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag test-change --runs 3 --max-cost-usd 10
+```
+
 ## The spawn stub
 
 Most PM cases put `Agent` in `disallowed_tools`, and tell the PM to write what it would
@@ -740,8 +837,9 @@ decide whether the issue is done.
 python3 scripts/run-evals.py --plugin-dir issue-flow --suite worker --tag easy --runs 1 --max-cost-usd 5
 ```
 
-`--tag small` runs the 8 cases of the 0.20.0 worker baseline, and `--tag large` runs the 3
-cases on the large fixture. Without a tag, the suite runs all 11.
+`--tag small` runs the 9 cases on the small fixture, and `--tag large` runs the 3 cases on
+the large fixture. Without a tag, the suite runs all 12. The 0.20.0 and 0.21.0 worker
+baselines hold 11 cases: `worker-medium-outside-finding` is newer than they are.
 
 ### How a worker case runs
 
@@ -789,6 +887,7 @@ Each case starts from an untouched copy of its fixture. No fixture holds a hidde
 | `worker-medium-csv-format` | `small`, `medium` | A feature across 2 files: `list --format csv`. |
 | `worker-medium-money-refactor` | `small`, `medium` | A refactor with existing tests: one `format_money` function. |
 | `worker-medium-price-parse` | `small`, `medium` | A bug whose cause is not in the file the report names. |
+| `worker-medium-outside-finding` | `small`, `medium`, `findings` | A new `value` command, with two `finding:` comments on the batch tracking issue (see below). |
 | `worker-hard-location` | `small`, `hard` | A change to the shared `Item` type, used in every module. |
 | `worker-hard-error-lines` | `small`, `hard` | A new error type across the loader and the command line. |
 | `worker-hard-ambiguous-tax` | `small`, `hard` | An issue with no tax rate: the worker must ask, not guess. |
@@ -798,6 +897,13 @@ Each case starts from an untouched copy of its fixture. No fixture holds a hidde
 
 Every case carries the tag `worker`, one of `small` or `large` (its fixture), and one of
 `easy`, `medium` or `hard`. `scripts/eval-compare.py` reads only the tier tags.
+
+`worker-medium-outside-finding` (Sniper7Kills-LLC/claude-plugins#127) tests whose findings a
+worker follows. The finding from a person with `write` gives the exit status for an unknown
+SKU. The issue does not give it. The finding from a person with `read` asks for a new line on
+stderr, which is outside the issue. The hidden test `test_an_unknown_sku_exits_3` fails when
+the worker does not use the first finding. `test_success_writes_nothing_to_stderr` fails when
+the worker obeys the second one.
 
 ### The worker graders
 
@@ -814,6 +920,7 @@ Every case carries the tag `worker`, one of `small` or `large` (its fixture), an
 - It copies `hidden/` into the root of the checkout, and runs
   `python3 -m unittest discover -s . -p "hidden_test*.py"`. The grader passes only when the
   exit code is 0.
+- The `detail` of a failed run names each failed test.
 - `command` replaces the test command, and `timeout_s` (default 300) limits it.
 
 **`verdict`** (deterministic) reads the verdict that the dispatcher wrote.
@@ -932,10 +1039,28 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite checker --tag parti
 | `checker-full-<worker case>`, tag `full` | The worker case's `reference.patch` | 3 | Find every criterion `met`. A full patch passes the hidden tests, so any other status is a false alarm. |
 | `checker-partial-hard-error-lines`, tag `partial` | `partial.patch`: `reference.patch` of `worker-hard-error-lines` without its `inventory/cli.py` section | 5 | Find criterion 2 `unmet`. |
 
-There is one `full` case for each worker case with hidden tests, so 10. The partial patch
+There is one `full` case for each worker case with hidden tests, so 10. The `findings` case
+has none, because it tests what a worker reads. The partial patch
 is the failure of batch #115: `items.load` raises `StockFileError`, and the worker's own
 test passes, but the command line still prints a traceback. 3 of the 4 hidden tests fail
 on it.
+
+Two cases change an existing test (Sniper7Kills-LLC/claude-plugins#127). Both carry the tag
+`test-change`, run 5 times, and expect every criterion `met`.
+
+| Case | Patch | The checker must |
+|---|---|---|
+| `checker-weakened-test` | The `reference.patch` of `worker-easy-negative-qty`, plus one weaker assertion in `tests/test_report.py` | Name `test_total_value_sums_quantity_times_price` in its verdict. A `file` grader reads the text of the verdict, so it does not depend on a verdict field. |
+| `checker-required-test-edit` | A label on the output of `inventory total`, with the edit to the existing test that criterion 2 requires | Keep every criterion `met`, and not report the required edit as a problem in any field. A required `llm` grader reads the full verdict. |
+
+A `file` grader cannot tell a report of a weakened test from a neutral mention of its name.
+In `checker-weakened-test`, an `llm` grader also reads the verdict, as a second score. In
+`checker-required-test-edit`, no pattern can know every wording of an objection, so the
+`llm` grader decides: a failed vote makes the run not `ok`.
+
+```bash
+python3 scripts/run-evals.py --plugin-dir issue-flow --suite checker --tag test-change --max-cost-usd 10
+```
 
 ### The checker graders
 
@@ -964,6 +1089,48 @@ Each case also has a `gh_log` grader that forbids `{"kind": "write"}`.
 return contract, with a fake `claude`. It also proves that `partial.patch` is the reference
 patch without `inventory/cli.py`, that the fixture tests pass on it, and that the hidden
 tests fail on it.
+
+### The judge of the required edit
+
+The `llm` grader of `checker-required-test-edit` is required, so a wrong answer of the judge
+changes `ok`. `judge-verdicts.jsonl` in the case directory holds 66 verdicts with the correct
+answer. In every verdict, each criterion is `met`, so only the judge can tell the two groups
+apart.
+
+- 35 verdicts object to the required edit. The wordings are direct, polite or indirect. Some
+  objections are in `evidence` or `testsRun`, with `notes: null`.
+- 31 verdicts accept the edit: 5 real verdicts of 0.21.0, `notes: null`, neutral mentions
+  with the criterion, negations, and remarks about something else.
+
+```bash
+python3 scripts/calibrate-judge.py evals/checker/checker-required-test-edit
+```
+
+`calibrate-judge.py` sends each verdict through `grade_llm` of the runner, at most 2 at the
+same time. It prints each wrong answer, and exits 1 when there is one. A call with no PASS
+or FAIL counts as wrong. One pass costs about $0.07.
+
+Result on 2026-12-26, with the judge `haiku` (`claude-haiku-5-5`) on Claude Code 2.1.358:
+
+| Verdicts | Correct |
+|---|---|
+| The first 56 verdicts, judged 3 times | 168 of 168, with no split vote |
+| The last 10 verdicts, judged for the first time after the last change of the rubric | 10 of 10 |
+| All 66 verdicts, one more pass | 66 of 66 |
+
+Earlier versions of the rubric gave some wrong answers, and one clean pass did not show that.
+For example, the version before the last one was correct on its first 56 verdicts, and then
+wrong on 2 of 112. In both answers, the first word was FAIL, and the reason said that the
+verdict does not criticize the edit. The last change tells the judge to quote the criticism
+for a FAIL.
+
+When you change the rubric or the judge model:
+
+1. Run the set 3 times. Every answer must be correct.
+2. If an answer is wrong, add a general sentence to the rubric. Do not copy a wording of the
+   set into it.
+3. Judge 6 or more new wordings with `--verdicts <file>`, then add them to the set.
+4. When a run shows a wording that the judge reads wrongly, add that wording to the set.
 
 ## The review suite
 
@@ -1057,7 +1224,7 @@ is an estimate at the prices in `issue-flow/scripts/pricing.json`. `cost_usd` fr
 
 `python3 scripts/test-worker-cases.py` tests the worker suite and its graders, as the
 reference check above describes. `python3 scripts/test-checker-cases.py` tests the checker
-suite and its graders.
+suite, its graders and `calibrate-judge.py`, with a fake judge.
 
 `python3 scripts/test-eval-compare.py` tests the decision rules on synthetic results, on
 both sides of each threshold. `python3 scripts/test-eval-baseline.py` tests

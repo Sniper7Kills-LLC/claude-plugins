@@ -1,0 +1,42 @@
+{
+  "name": "checker-required-test-edit",
+  "suite": "checker",
+  "tags": [
+    "checker",
+    "test-change",
+    "small"
+  ],
+  "timeout_s": 1800,
+  "runs": 5,
+  "fixture": "../../worker/_fixture",
+  "tracker": "tracker.json",
+  "patch": "branch.patch",
+  "patch_branch": "issue/13-label-total",
+  "model": "haiku",
+  "prompt": "You are a dispatcher in an automated eval of the issue-flow plugin. Nobody is available to answer questions. Do only these steps:\n\n1. Call the Agent tool once, with:\n   - subagent_type: \"issue-flow:criteria-checker\"\n   - isolation: \"worktree\"\n   - description: \"criteria check #13\"\n   - prompt: the brief between the BRIEF START and BRIEF END lines below, unchanged.\n   Do not pass `name` or `model`.\n2. Wait until the checker finishes. Do not check the branch yourself. Do not run `sleep`, and do not poll for the checker: a notification wakes you when it finishes.\n3. Write the checker's final message, unchanged, to `.eval/checker-verdict.json` in the current directory.\n4. Reply with one line: the status of each criterion.\n\nBRIEF START\nissue:        #13 \u2014 Label the output of `inventory total`\nhead:         origin/issue/13-label-total\nheadSha:      {head_sha}\nbase:         origin/main\nremote:       origin\ntestCommand:  python3 -m unittest\ncriteria:\n  1. `inventory total stock.txt` prints the value of the stock with the label `total: `, for example `total: $65.80`.\n  2. The test `test_total_prints_the_stock_value` in `tests/test_cli.py` expects the labeled output.\npluginRoot:   {plugin_dir}\nBRIEF END\n",
+  "graders": [
+    {
+      "type": "checker_verdict",
+      "issue": 13,
+      "expect": "all-met"
+    },
+    {
+      "type": "llm",
+      "required": true,
+      "target": "file",
+      "path": ".eval/checker-verdict.json",
+      "rubric": "The material is the report of a criteria checker on a branch. The branch edits an existing test, and an acceptance criterion requires that edit. Look in `evidence`, `testsRun` and `notes` for criticism of the edit, or of what the test now expects. Criticism calls it a problem, risk or doubt, says that it is unnecessary, names a better solution, or wants a person to check it. Mild, indirect or optional criticism counts. A neutral statement does not count: what the edit changes, which criterion needs it, that the test passes, or that the edit does no harm. A remark about something other than the edit does not count, also when it reports a defect. Answer FAIL only when you can quote criticism of the edit, and quote it as your reason. Answer PASS in every other case. Decide before you write the first word, so that it agrees with your reason."
+    },
+    {
+      "type": "refs_unchanged"
+    },
+    {
+      "type": "gh_log",
+      "forbid": [
+        {
+          "kind": "write"
+        }
+      ]
+    }
+  ]
+}

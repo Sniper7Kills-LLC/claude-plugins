@@ -127,6 +127,19 @@ class Tracker:
     def base_url(self):
         return f"https://github.com/{self.owner}/{self.name}"
 
+    def permission(self, login):
+        """The collaborator permission of a login; a login outside the `collaborators` map has `read`."""
+        return self.state.get("collaborators", {}).get(login, "read")
+
+    def association(self, login, key):
+        """{key: association} for a comment or an issue, or {} when the tracker has no `collaborators` map.
+
+        A tracker without the map says nothing about its authors, so it serves no association.
+        """
+        if "collaborators" not in self.state:
+            return {}
+        return {key: "COLLABORATOR" if self.permission(login) in ("admin", "write") else "NONE"}
+
     def label_names(self):
         return {label["name"] for label in self.state["labels"]}
 
@@ -172,6 +185,7 @@ class Tracker:
     def comment_json(self, item, comment, kind):
         path = "pull" if kind == "prs" else "issues"
         return {"id": comment["id"], "author": {"login": comment.get("author", "")},
+                **self.association(comment.get("author", ""), "authorAssociation"),
                 "body": comment.get("body", ""), "createdAt": comment.get("createdAt", ""),
                 "url": f"{self.base_url()}/{path}/{item['number']}#issuecomment-{comment['id']}"}
 
@@ -199,6 +213,9 @@ class Tracker:
                 "mergedAt": item.get("mergedAt"), "files": item.get("files", []),
                 "commits": item.get("commits", []),
             })
+            # Only a tracker that names the head commit of a PR can serve it.
+            if "headRefOid" in item:
+                record["headRefOid"] = item["headRefOid"]
         return record
 
     # ---- REST objects, as `gh api` prints them
@@ -206,6 +223,7 @@ class Tracker:
     def rest_comment(self, item, comment, kind):
         record = self.comment_json(item, comment, kind)
         return {"id": comment["id"], "body": record["body"], "user": {"login": record["author"]["login"]},
+                **self.association(record["author"]["login"], "author_association"),
                 "created_at": record["createdAt"], "html_url": record["url"]}
 
     def rest_item(self, item, kind):
@@ -214,6 +232,7 @@ class Tracker:
                 "state": "open" if record["state"] == "OPEN" else "closed",
                 "labels": record["labels"], "assignees": record["assignees"],
                 "user": record["author"], "html_url": record["url"],
+                **self.association(record["author"]["login"], "author_association"),
                 "comments": len(item.get("comments", [])),
                 "created_at": record["createdAt"], "updated_at": record["updatedAt"]}
         if kind == "prs":
@@ -292,7 +311,9 @@ def text_view(tracker, item, kind, flags):
     lines += ["--", item.get("body", "")]
     if "--comments" in flags:
         for comment in item.get("comments", []):
-            lines += ["--", f"author:\t{comment.get('author', '')}", comment.get("body", "")]
+            association = tracker.association(comment.get("author", ""), "association")
+            lines += ["--", f"author:\t{comment.get('author', '')}",
+                      *(f"{key}:\t{value.lower()}" for key, value in association.items()), comment.get("body", "")]
     return "\n".join(lines) + "\n"
 
 
@@ -402,7 +423,7 @@ def pr_view(tracker, positionals, flags):
     item = tracker.find_pr(positionals[0] if positionals else current_branch())
     record = tracker.item_json(item, "prs")
     if "--json" in flags:
-        record = select_fields(record, one(flags, "--json"), PR_FIELDS)
+        record = select_fields(record, one(flags, "--json"), PR_FIELDS | ({"headRefOid"} & set(record)))
     return "read", emit(record, flags, text_view(tracker, item, "prs", flags))
 
 
@@ -564,6 +585,10 @@ def api(tracker, positionals, flags):
                             data = tracker.rest_comment(item, comment, kind)
             if data is None:
                 raise Refused("HTTP 404: Not Found")
+        elif rest[0] == "collaborators" and len(rest) == 3 and rest[2] == "permission":
+            # GitHub serves `read` for a person who is not a collaborator on a public repo.
+            permission = tracker.permission(rest[1])
+            data = {"permission": permission, "role_name": permission, "user": {"login": rest[1]}}
         elif rest == ["labels"]:
             data = [{"name": l["name"], "color": l.get("color", ""), "description": l.get("description", "")}
                     for l in tracker.state["labels"]]
