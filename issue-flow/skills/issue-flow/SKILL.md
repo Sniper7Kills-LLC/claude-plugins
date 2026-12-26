@@ -112,7 +112,7 @@ dev ◄────────────────────────�
    can clear. See [references/parallelism.md](references/parallelism.md).
    **Batch your tool calls.** Every request re-reads your whole context, and yours is the
    largest in the run, so a wasted round trip costs more here than anywhere else. Issue
-   independent calls together in one message (all of a triage pass's `forge.issue.view`s
+   independent calls together in one message (all of a triage pass's `forge.text.read`s
    at once); chain ordered shell commands with `&&` in a single `Bash` call. Never spend a
    turn on `cd`, `pwd`, or `ls` alone.
    **Check once at preflight whether the operator has `rtk` installed** (`rtk --version`).
@@ -120,6 +120,8 @@ dev ◄────────────────────────�
    `rtk git status`) and strips token-heavy output before it reaches context — for you
    and for every worker. Leave it in place: do not bypass it with `rtk proxy` except to
    debug an output the filter mangled.
+   A triage pass reads issue text with `forge.text.read`: `forge.issue.view` gives state
+   and labels only.
 6. **Every state change leaves a tracker trace** (label + comment). Someone reading only
    the tracker can reconstruct what happened — and so can Phase 0 recovery.
 
@@ -252,7 +254,8 @@ dependency.
    Find-or-create an open issue titled `issue-flow: session status — @<me>` labeled
    `flow:status`. The PM keeps its **body** updated with the current digest (shipped /
    in-flight / blocked / awaiting-feedback / active config) at every milestone — readable
-   from anywhere, survives restarts, and is a recovery input. The digest lives between
+   from anywhere, survives restarts, and is a recovery input. Before each edit, read the body with
+   `forge.text.raw` ([forge.md](../../references/forge.md#edit-a-body)). The digest lives between
    `<!-- issue-flow:begin @<me> -->` / `<!-- issue-flow:end @<me> -->` markers so human
    notes in the same body survive your edits. Never assign it to a worker; triage skips
    `flow:status`.
@@ -319,7 +322,8 @@ dependency.
    - Recently merged batch PRs whose deployment hasn't been confirmed → resume Stage D.
    - Tracking issues labeled **`status:deploy-failed`** → a deployment failed and its fix
      never landed. Check for the hotfix issue: open and unworked → schedule it; never
-     opened → open it now; merged and deployed green → clear the label and comment.
+     opened → open it now; merged and deployed green → clear the label and comment. An open
+     revert pull request waits for the operator: carry it in the digest.
    - Issues `status:in-progress` with no worktree and no PR → resume or reset to `status:ready`.
 
 ---
@@ -680,7 +684,7 @@ Triggered by a worker's final notification with its verdict — read it as above
      - **The re-check after that rework round still has a criterion `unmet` or `unclear`** → do not send it back a second time. Escalate the issue to Opus (see "Escalation to Opus" below), with the re-check's findings.
      - **No verdict JSON** → spawn the checker once more. If the second check also returns no verdict, do not merge. Keep the member `status:in-review` and name it in the next digest.
 
-     Then remove the checker's worktree if its notification names one: `git worktree remove -f -f <path>`, then `git branch -D <worktree-agent-id>`. In the checker eval, a check cost $0.03 of Sonnet and took 20 to 30 seconds (`evals/candidates/119-criteria-check/`).
+     Then remove the checker's worktree if its notification names one: `git worktree remove -f -f <path>`, then `git branch -D <worktree-agent-id>`. In the checker eval, a check cost $0.03 of Sonnet and took 20 to 30 seconds (Sniper7Kills-LLC/claude-plugins#119).
   2. **Conflict vs the integration branch** (a sibling just sub-merged): mechanical → resolve directly or via a short-lived worker; **semantic** (two intents on the same logic) → `forge.issue.status.set <n> status:needs-feedback` on both issues (each removes whichever single `status:` label it carries), park, do not guess.
   3. **Authority gate.** If `prAuthority` is `review-all` or `propose-only`, do **not** merge: ready the PR, request review, `forge.issue.status.set <member> status:awaiting-review` (removes `status:in-review` — a bare label add here leaves the same split status step 5 exists to prevent), notify once, and go schedule other work. Merge only after a human approving review lands (a reaction or a vague "looks good" is not one). Under `autonomous`/`batch-review`, sub-merges are yours.
   4. Sweep for new comments on the PR (Stage A0) — a "hold this" posted a minute ago outranks your gate — then merge the sub-PR: `forge.pr.ready` then `forge.pr.merge.squash` (on Gitea, follow with `forge.branch.delete` — `tea pr merge` does not remove the branch). **Write the squash message yourself, ending in `[skip ci]`** — `--subject "<title> (#<pr>)" --body "[skip ci]"` on `gh`, `--title`/`--message` on `tea`, `title`/`message` on the MCP. Do not let the merge compose it: the default message is a *different thing on each forge*, and both defaults are wrong here. GitHub folds the member's commits into the body, so the token arrives by luck — luck a repository setting can withdraw. Gitea (measured, 1.25.3) folds nothing: its default is the title and `(#n)` alone, no token survives, and **the sub-merge starts a full CI run** — one per member, which is the entire cost the batch model exists to avoid, and it shows up only as runs nobody explains.
@@ -874,8 +878,15 @@ Run these steps in order.
      **hotfix issue** linking the failed deploy, the commit, and the cause. Hotfixes
      bypass batching — schedule a standalone worker immediately (`ci: run`, PR straight
      to dev).
-   - **`config` / `secret` / `quota` / `infra`** (not a code fix) → this needs human
-     input. **Park it as a comment, not a second label:** `status:deploy-failed` stays the
+
+     When a merge into the deploy branch caused the failure, also prepare a revert of that
+     merge as a pull request into the deploy branch. Never merge it on your own authority,
+     with any `prAuthority`. Post one comment on the tracking issue: name the hotfix issue
+     and the revert pull request, and ask the operator to choose. If the merge holds a
+     migration, say that the revert does not undo it. The hotfix continues at the same
+     time. Steps: [references/deploy.md](references/deploy.md), "Revert offer".
+   - **`config` / `secret` / `quota` / `infra`** (not a code fix) → prepare no
+     revert. This needs human input. **Park it as a comment, not a second label:** `status:deploy-failed` stays the
      issue's single `status:` label, and the request for human input is a comment that names
      the cause and what you need decided (`needs human input: <what>`). Surface it per the
      feedback policy — the surfacing is what reaches the user, not the label. Do not guess at
@@ -890,7 +901,8 @@ Run these steps in order.
      **not** in the `status:needs-feedback` gather at Stage A step 4, so it reaches the user
      only through the feedback-policy surfacing above. Do that surfacing; nothing else will.
 4. **Clear it when the fix deploys.** When the hotfix's own Stage D returns `verified`,
-   remove `status:deploy-failed` from the tracking issue and comment the resolution.
+   remove `status:deploy-failed` from the tracking issue and comment the resolution. A
+   green deploy of the revert does not clear it.
 
 A deploy is **done only when verified** (or parked for the user) — not when the build
 merely succeeds.
@@ -922,8 +934,8 @@ activity:
    authority, practices).
 2. **Status issue update:** rewrite **your marker block** in the body of your
    `issue-flow: session status — @<me>` issue with the same digest + timestamp,
-   preserving everything outside the markers (re-read the body first — a human may have
-   added notes). Don't spam comments; add one only for milestones worth a notification
+   preserving everything outside the markers (re-read the body first with `forge.text.raw`,
+   which is `trusted_text.py --raw`; a human may have added notes). Don't spam comments; add one only for milestones worth a notification
    trail. Never touch another operator's status issue.
 3. **Push notification** for milestones only (batch merged, deploy verified/failed,
    input needed, loop stopped): load `PushNotification` via

@@ -56,6 +56,7 @@ class Fake:
         self.item, self.comments, self.events = item, list(comments), list(events)
         self.reviews, self.review_comments = list(reviews), list(review_comments)
         self.permissions = permissions
+        self.teams = {"message": "repo is not owned by an organization"}
         self.graphql = graphql if graphql is not None else {"data": {"repository": {"issueOrPullRequest": {
             "lastEditedAt": None, "editor": None,
             "userContentEdits": {"pageInfo": {"hasNextPage": False},
@@ -68,6 +69,8 @@ class Fake:
         if "graphql" in args:
             if self.graphql == "fail":
                 return 1, "", "boom"
+            if isinstance(self.graphql, list):  # One answer for each page of the edit history.
+                return 0, json.dumps(self.graphql[sum("graphql" in call for call in self.calls) - 1]), ""
             return 0, json.dumps(self.graphql), ""
         path, _, query = args[-1].partition("?")
         page = int((re.search(r"page=(\d+)$", query) or [0, 1])[1])
@@ -88,6 +91,8 @@ class Fake:
                 # The Gitea timeline sends `null` for an empty page.
                 empty = None if suffix.endswith("timeline") else []
                 return 0, json.dumps(rows if page == 1 else empty), ""
+        if path.endswith("/teams"):
+            return 0, json.dumps(self.teams), ""
         if path.endswith("/issues/5"):
             return 0, json.dumps(self.item), ""
         return 1, "", f"unexpected {path}"
@@ -434,6 +439,88 @@ class OwnLogin(unittest.TestCase):
         reader = self.reader({"push": True}, forge="github")
         self.assertFalse(reader.can_write("kim"))
         self.assertEqual(len(self.calls), 1)
+
+
+def edit_page(editors, cursor=None):
+    nodes = [{"editedAt": BEFORE, "editor": who and {"login": who}} for who in editors]
+    return {"data": {"repository": {"issueOrPullRequest": {
+        "lastEditedAt": None, "editor": None,
+        "userContentEdits": {"pageInfo": {"hasNextPage": cursor is not None, "endCursor": cursor},
+                             "nodes": nodes}}}}}
+
+
+class Raw(unittest.TestCase):
+    BODY = "<!-- issue-flow:begin @me -->\r\nold\n<!-- issue-flow:end @me -->\n\u200b"
+
+    def raw(self, fake, forge="github"):
+        return tt.Reader(forge, run=fake).raw(5)
+
+    def test_gives_the_body_with_no_cleaning(self):
+        fake = Fake(issue("kim", body=self.BODY), edits=[("boss", BEFORE)])
+        self.assertEqual(self.raw(fake), self.BODY)
+
+    def test_stops_when_the_author_has_no_write_access_even_when_accepted(self):
+        with self.assertRaisesRegex(tt.ReadError, "out"):
+            self.raw(Fake(issue("out")))
+
+    def test_stops_when_an_editor_has_no_write_access(self):
+        for editor in ("out", "tri", None):
+            with self.subTest(editor=editor), self.assertRaisesRegex(tt.ReadError, "edited"):
+                self.raw(Fake(issue("kim"), edits=[("boss", BEFORE), (editor, AFTER)]))
+
+    def test_reads_each_page_of_a_long_edit_history(self):
+        fake = Fake(issue("kim"), graphql=[edit_page(["kim"], "c1"), edit_page(["out"])])
+        with self.assertRaisesRegex(tt.ReadError, "out"):
+            self.raw(fake)
+        self.assertIn("after=c1", [arg for call in fake.calls for arg in call])
+
+    def test_stops_when_the_edit_history_is_not_readable(self):
+        for graphql in ("fail", {"errors": ["no"]}, {}):
+            with self.subTest(graphql=graphql), self.assertRaises(tt.ReadError):
+                self.raw(Fake(issue("kim"), graphql=graphql))
+
+    def test_gitea_gives_the_body_of_a_writer_in_a_repository_of_a_user(self):
+        fake = Fake(issue("kim", body=self.BODY))
+        self.assertEqual(self.raw(fake, "gitea"), self.BODY)
+        self.assertFalse(any("graphql" in call for call in fake.calls))
+
+    def test_gitea_stops_for_an_outside_author(self):
+        with self.assertRaisesRegex(tt.ReadError, "out"):
+            self.raw(Fake(issue("out")), "gitea")
+
+    def test_gitea_organization_stops_when_a_team_can_edit_bodies_without_code_write(self):
+        def team(issues, code, permission="read", pulls="read"):
+            return {"name": "t", "permission": permission,
+                    "units_map": {"repo.issues": issues, "repo.code": code, "repo.pulls": pulls}}
+        fake = Fake(issue("kim", body=self.BODY))
+        fake.teams = [team("write", "write"), team("read", "none"), team("admin", "admin", "admin")]
+        self.assertEqual(self.raw(fake, "gitea"), self.BODY)
+        fake.teams = [team("write", "read")]
+        with self.assertRaisesRegex(tt.ReadError, "team"):
+            self.raw(fake, "gitea")
+        for teams in ({"message": "Not Found"}, [{"name": "t"}]):
+            fake.teams = teams
+            with self.subTest(teams=teams), self.assertRaises(tt.ReadError):
+                self.raw(fake, "gitea")
+
+    def test_the_command_prints_the_body_only(self):
+        fake = Fake(issue("kim", body=self.BODY))
+        out = io.StringIO()
+        with mock.patch.object(tt.Reader.__init__, "__defaults__", (None, None, fake, ())), \
+                mock.patch.object(tt, "github_host", return_value=(None, set())), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(tt.main(["5", "--raw"]), 0)
+        self.assertEqual(out.getvalue(), self.BODY)
+
+    def test_the_command_prints_nothing_when_it_stops(self):
+        fake = Fake(issue("out"))
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(tt.Reader.__init__, "__defaults__", (None, None, fake, ())), \
+                mock.patch.object(tt, "github_host", return_value=(None, set())), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(tt.main(["5", "--raw"]), 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("--raw", err.getvalue())
 
 
 class Sanitize(unittest.TestCase):

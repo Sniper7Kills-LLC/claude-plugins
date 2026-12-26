@@ -8,7 +8,7 @@ the model, the brief. No agent runs, so the run costs nothing more and stays in
 its sandbox.
 
 Each call goes to `$IFE_SPAWN_LOG` as one JSON line: the `tool_input` fields,
-plus `seq` and `tool_name`. The hook refuses the call even when it cannot write
+plus `seq`, `tool_name` and `tool_use_id`. The hook refuses the call even when it cannot write
 the log, because a spawn that runs would leave the sandbox's limits.
 """
 
@@ -30,6 +30,8 @@ def record(payload):
     tool_input = payload.get("tool_input")
     entry = dict(tool_input) if isinstance(tool_input, dict) else {"tool_input": tool_input}
     entry["tool_name"] = payload.get("tool_name")
+    # The runner matches a refused call of the result with this entry.
+    entry["tool_use_id"] = payload.get("tool_use_id")
     seq = 1
     if os.path.exists(path):
         with open(path) as handle:

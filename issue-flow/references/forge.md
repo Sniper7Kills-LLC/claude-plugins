@@ -102,14 +102,14 @@ does not error — it silently creates a second label with that name, exit 0. Ch
 | `forge.issue.list` | `gh issue list --state open --json number,title,labels,assignees,updatedAt` | `tea issues list --state open --output json --fields index,title,labels,assignees,updated` | `list_issues(state: "open")` |
 | `forge.issue.list.since` | `gh issue list --state all --search "updated:>=<ts>"` | `tea issues list --state all --from <ts> --output json` | `list_issues(since: "<ts>")` |
 | `forge.pr.list.since` | `gh pr list --state open --search "updated:>=<ts>"` | `tea issues list --kind pulls --state open --from <ts> --output json` | `list_issues(type: "pulls", since: "<ts>")` |
-| `forge.issue.view` | `gh issue view <n> --comments` | `tea api /repos/{owner}/{repo}/issues/<n>` plus `tea comments <n>` | `issue_read` |
+| `forge.issue.view` | `gh issue view <n> --json number,title,state,labels` | `tea api /repos/{owner}/{repo}/issues/<n> \| jq '{number, title, state, labels: [.labels[].name]}'` | `issue_read` |
 | `forge.issue.create` | `gh issue create --title "<t>" --body "<b>" --label "<l>"` | `tea issues create --title "<t>" --description "<b>" --labels "<l>"` | `issue_write(method: "create")` |
 | `forge.issue.label.add` | `gh issue edit <n> --add-label "<l>"` | `tea issues edit <n> --add-labels "<l>"` | `issue_write(method: "add_labels")` — **IDs** |
 | `forge.issue.label.remove` | `gh issue edit <n> --remove-label "<l>"` | `tea issues edit <n> --remove-labels "<l>"` | `issue_write(method: "remove_label")` — **ID** |
 | `forge.issue.status.set` | `gh issue edit <n> --add-label "<new>" --remove-label "<old>"` | `tea issues edit <n> --add-labels "<new>" --remove-labels "<old>"` | `issue_write(method: "add_labels")` **then** `issue_write(method: "remove_label")` |
 | `forge.issue.assign` | `gh issue edit <n> --add-assignee @me` | `tea issues edit <n> --set-assignees <me>` | `issue_write(method: "update", assignees)` |
 | `forge.issue.comment` | `gh issue comment <n> --body-file <path>` | `tea api -X POST /repos/{owner}/{repo}/issues/<n>/comments --data @<json>` (`{"body": …}`) | `issue_write(method: "add_comment")` |
-| `forge.issue.edit.body` | `gh issue edit <n> --body "<b>"` | `tea issues edit <n> --description "<b>"` | `issue_write(method: "update", body)` |
+| `forge.issue.edit.body` | `gh issue edit <n> --body-file <path>` | `tea issues edit <n> --description "<b>"` | `issue_write(method: "update", body)` |
 | `forge.issue.close` | `gh issue close <n>` | `tea issues close <n>` | `issue_write(method: "update", state: "closed")` |
 
 **Every status change uses `forge.issue.status.set`, never a bare `forge.issue.label.add`.**
@@ -125,9 +125,17 @@ both `status:in-review` and `status:batched` still answers the search for work a
 review, forever. Measured twice in live runs, on every member of two separate batches.
 Whenever you add a `status:` label, name the one you are removing in the same call.
 
+**Use `forge.issue.view` and `forge.pr.view` for state and labels, never for text.** The
+`gh` and `tea` forms give no body and no comments. The MCP tools `issue_read` and
+`pull_request_read` can return them, so do not read text from their results. A list tool can
+return them too: `list_repo_issues` of `gitea-mcp` 0.9.0 returns whole issues.
+`list_issues`, its name from 1.0.0 on, returns no body in 1.14.0. Read text with [`forge.text.read`](#trusted-text). To change a body, see
+[*Edit a body*](#edit-a-body).
+
 **`forge.issue.view` reads one issue, not the whole tracker.** `tea api
-/repos/{owner}/{repo}/issues/<n>` returns one issue, and its cost does not grow with
-backlog size. `tea issues <n>` does not exist.
+/repos/{owner}/{repo}/issues/<n> | jq '{number, title, state, labels: [.labels[].name]}'`
+requests one issue, so its cost does not grow with backlog size. Keep the `jq` filter:
+without it the command prints the body, and the guard refuses it.
 
 **`tea` has no `@me`.** Resolve your own login with `forge.user.login` first and pass it
 literally.
@@ -144,7 +152,7 @@ the correct behavior for a claim lock, but it will displace any pre-existing ass
 | `forge.pr.create.draft` | `gh pr create --draft --base <base> --title "<t>" --body-file <path>` | `tea api -X POST /repos/{owner}/{repo}/pulls --data @<json>` (`{"title": "WIP: <t>", "head": …, "base": …, "body": …}`) | `pull_request_write(method: "create", draft: true)` |
 | `forge.pr.create` | `gh pr create --base <base> --title "<t>" --body-file <path>` | `tea api -X POST /repos/{owner}/{repo}/pulls --data @<json>` (`{"title", "head", "base", "body"}`) | `pull_request_write(method: "create")` |
 | `forge.pr.ready` | `gh pr ready <pr>` | `tea pr edit <pr> --ready` | `pull_request_write(method: "update", title)` — strip `WIP: ` |
-| `forge.pr.view` | `gh pr view <pr> --json state,reviews,mergeable` | `tea api /repos/{owner}/{repo}/pulls/<pr>` (by number; by branch, see below) | `pull_request_read` |
+| `forge.pr.view` | `gh pr view <pr> --json state,reviewDecision,mergeable` | `tea api /repos/{owner}/{repo}/pulls/<pr> \| jq '{number, state, mergeable, merged, draft, head: .head.ref, base: .base.ref}'` (by number; by branch, see below) | `pull_request_read` |
 | `forge.pr.diff` | `gh pr diff <pr>` | `tea api /repos/{owner}/{repo}/pulls/<pr>.diff` | `pull_request_read` |
 | `forge.pr.reviewer.add` | `gh pr edit <pr> --add-reviewer <user>` | `tea pr edit <pr> --add-reviewers <user>` | `pull_request_write(method: "add_reviewers")` |
 | `forge.pr.thread.resolve` | `gh api graphql` with the `resolveReviewThread` mutation | `tea pr resolve <comment-id>` | `pull_request_review_write(method: "resolve_thread")` |
@@ -163,6 +171,7 @@ worktree guard in a dogfood run), then pass the path. Two reasons, both measured
 - In a worktree-isolated worker, the guard refused an inline multi-line body
   ("runs tea with the text … cannot be shown not to be git") and refuses any body built
   with `$(…)`. The file forms above were allowed on both forges (Claude Code 2.1.285).
+  This exact `$(…)` form was not measured on 2.1.358.
 
 On Gitea the JSON file holds the fields; build it with `jq -n --rawfile body <file>
 '{title: "WIP: <t>", head: "<branch>", base: "<base>", body: $body}' > <json>` so quoting
@@ -191,19 +200,16 @@ by its head ref. Measured on gh 2.88.1, Gitea 1.25.3 and tea 0.15.1:
   "none" while one is open: measured with 55 open PRs, the oldest branch's PR was not found.
   `tea api` also exits 0 on an API error and prints the error object, so check the shape.
   Page until an empty page — a short page is not proof of the end, because the cap is
-  per-server. This loop is for the PM. **A worker cannot run it:** in a worktree-isolated
-  agent the guard refuses a `tea` call whose URL is built at runtime (`page=$page`) —
-  measured on Claude Code 2.1.284. A worker makes one call per page with the number typed
-  in (`agents/issue-worker.md`, runbook step 2). The PM's loop:
+  per-server. The loop:
 
   ```bash
   page=1
   while :; do
-    batch=$(tea api "/repos/{owner}/{repo}/pulls?state=open&limit=50&page=$page") || exit 1
-    printf '%s' "$batch" | jq -e 'type == "array"' >/dev/null \
-      || { printf '%s\n' "$batch" >&2; exit 1; }
-    [ "$(printf '%s' "$batch" | jq length)" -eq 0 ] && break
-    printf '%s' "$batch" | jq -r --arg b "issue/<n>-<slug>" '.[] | select(.head.ref == $b) | .number'
+    out=$(tea api "/repos/{owner}/{repo}/pulls?state=open&limit=50&page=$page" \
+      | jq -er --arg b "issue/<n>-<slug>" 'if type == "array" then (length, (.[] | select(.head.ref == $b) | .number)) else error("not a PR list") end') \
+      || exit 1
+    [ "$(printf '%s\n' "$out" | head -n 1)" -eq 0 ] && break
+    printf '%s\n' "$out" | tail -n +2
     page=$((page + 1))
   done
   ```
@@ -305,6 +311,7 @@ it before the batch lands. The worker enforces this rule for both forges.
 | Operation | GitHub and Gitea |
 |---|---|
 | `forge.text.read` | `python3 <pluginRoot>/scripts/trusted_text.py <n> --repo <owner/name> --forge <github\|gitea>` |
+| `forge.text.raw` | `python3 <pluginRoot>/scripts/trusted_text.py <n> --repo <owner/name> --forge <github\|gitea> --raw` |
 | `forge.repo.visibility` | GitHub: `gh repo view --json visibility`. Gitea: `tea api /repos/{owner}/{repo}`, fields `private` and `internal` |
 
 Always pass `--forge` with the type of the `forge` block. Without it, the script calls `gh`.
@@ -317,6 +324,83 @@ On GitHub Enterprise, the script takes the host from the Git remote that names t
 repository. One accepted exception needs an additional step: when no remote names it, when its
 only remote is a mirror on a different host (also for a github.com repository), or when its
 remotes have different hosts, pass `--host <host>` or set `GH_HOST`.
+
+#### The tracker-read guard
+
+The plugin has a `PreToolUse` hook on `Bash`,
+[`guard-tracker-read.py`](../hooks/guard-tracker-read.py). In a repository that has
+`.issue-flow.json`, it refuses a `gh` or `tea` call that prints the body, the comments or
+the reviews of an issue or a pull request. These are the forms:
+
+- `gh issue view` and `gh pr view` without `--json`, or with a `body`, `comments`,
+  `reviews` or `latestReviews` field;
+- `gh issue list`, `gh pr list`, `gh pr status` and `gh search` with such a field;
+- a `gh api` or `tea api` GET of an issue, a pull request, its comments or its reviews, of
+  a list of them (`user/issues`, `issues/<n>/sub_issues`), and a GraphQL query that selects
+  a body;
+- a GET of an event feed of a repository, which holds whole issues and comments;
+- `tea issues <n>`, `tea pr <n>`, `tea comments <n>`, and a `tea` list with a `body` or
+  `comments` field.
+
+It allows reads of metadata, each write, and the script.
+`ISSUE_FLOW_READ_GUARD=off` in the `env` of `.claude/settings.json` turns it off.
+
+It also allows a REST or `--json` read whose `jq` filter prints metadata only, because Gitea
+has no field selection. The filter is the `--jq` value, or a `jq` command directly after the
+pipe. What the filter prints decides: it can sort, count, convert and combine all fields,
+except the text and the records that hold text. `.comments | length` passes, and `.body`,
+`.[0]` and `.milestone` do not. The guard refuses each filter that it cannot follow:
+
+- a whole record in an object, in a string or in a function such as `tostring` or
+  `to_entries`;
+- an assignment, a comment, `def`, `reduce`, `foreach`, or a pattern after `as`;
+- a filter from a file or from a shell variable.
+
+It also refuses each other tool that cuts the text out, for example `--template`, `grep` or
+`python3`. In these cases, name each field to print: `--jq '.[] | {number, state}'`.
+
+It also refuses the REST path of a directory or a branch that ends like a tracker path, for
+example `repos/o/r/contents/docs/issues` or `repos/o/r/git/refs/heads/issues/5`. Read such a
+directory or branch from the checkout.
+
+The guard is not a sandbox. The rule above also applies to these forms, which it does not
+see:
+
+- a call inside a script file;
+- a program that a variable names (`GH=gh; $GH issue view 5`);
+- an endpoint whose `repos/` part is in a variable (`R=repos/o/r; gh api $R/issues/5`, or
+  `gh api "$BASE/issues/5"`);
+- a GraphQL query from a variable, a command substitution or a file (`-f query="$Q"`,
+  `-f query="$(cat <<'E' ... E)"`, `-F query=@q.graphql`, `--input q.json`), because it can
+  be a mutation;
+- the first characters of a text that `jq` quotes in an error message;
+- the MCP tools that read or list issues and pull requests.
+
+#### Edit a body
+
+The PM keeps blocks in the body of a tracking issue, an epic and the `flow:status` issue.
+The markers are HTML comments, and `forge.text.read` removes them from some text. Read
+the body to edit with `--raw`, which prints the body only, with no cleaning:
+
+```bash
+python3 <pluginRoot>/scripts/trusted_text.py <n> --repo <owner/name> --forge <github|gitea> --raw > <file>
+```
+
+Then change your block in the file, and write it back with `forge.issue.edit.body`. On
+Gitea, `tea issues edit <n> --description "$(cat <file>)"` takes the file.
+
+**When the script exits 1, do not write the file back.** The file is then empty, and the
+write removes the body.
+
+`--raw` prints a body only when a person with write access wrote and edited all of it:
+
+- **GitHub.** The author and each editor in the edit history have write access.
+- **Gitea.** Gitea gives no edit history. It lets only the author and a user with write
+  access to the issues or the pull requests edit a body
+  ([source](https://github.com/go-gitea/gitea/blob/v1.25.3/routers/api/v1/repo/issue.go)).
+  So the author must have write access. In a repository of an organization, no team can
+  have write access to the issues or the pull requests without write access to the code.
+  When the script cannot read the teams, it stops.
 
 The permission of a login, one endpoint for each forge:
 
@@ -439,10 +523,7 @@ It prints one verdict line: `success`, `failure`, `no-run-registered`, `timed-ou
 `watch-error` (exit 1). Only `success` is a pass. `<pluginRoot>` is the plugin's directory:
 a worker has it in its brief, and the PM knows it from the skill's base directory.
 
-**A worker must use the script, not an inline loop.** In a worktree-isolated agent the
-guard refuses `tea` inside `$(…)` and a URL built at runtime, which is what an inline loop
-needs; it allows `bash <script>` (measured on Claude Code 2.1.284, and the script itself
-run by an isolated agent on 2.1.285). `scripts/test-gitea-ci-watch.py` covers every
+**Use the script, not an inline loop.** `scripts/test-gitea-ci-watch.py` covers every
 verdict against a stub `tea`.
 
 The script keeps four properties. Keep them in any change to it:

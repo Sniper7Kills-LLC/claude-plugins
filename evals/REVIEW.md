@@ -37,7 +37,7 @@ show which variant finds more defects.
 `claude-sonnet-5-6`, the dispatcher `claude-haiku-5-5`, and the effort `medium`. The runs
 were one at a time, in three blocks: `lenses`, `plain-1`, then `plain-2`. No run had an
 error. The total cost was $7.51. The records are in
-`evals/candidates/130-self-review-comparison/<variant>/`.
+`evals/candidates/130-self-review-comparison/<variant>/` of commit 53b2829.
 
 | Variant | Runs | Defects fixed | Mean cost | Mean wall time | Mean child agents |
 |---|---|---|---|---|---|
@@ -111,9 +111,8 @@ for v in lenses plain-1 plain-2; do
   dir=$(python3 scripts/eval-variant.py "$v" --out "evals/results/variant-$v" | tail -1)
   python3 scripts/run-evals.py --plugin-dir "$dir" --suite review --max-cost-usd 12 --out "evals/results/review-$v"
   python3 scripts/eval-baseline.py "evals/results/review-$v" \
-      --out "evals/candidates/130-self-review-comparison/$v" --label "issue-flow ($v variant)"
+      --out "evals/results/review-tokens-$v" --label "issue-flow ($v variant)"
 done
-python3 scripts/eval-review.py lenses=evals/candidates/130-self-review-comparison/lenses \
-    plain-1=evals/candidates/130-self-review-comparison/plain-1 \
-    plain-2=evals/candidates/130-self-review-comparison/plain-2
+python3 scripts/eval-review.py lenses=evals/results/review-tokens-lenses \
+    plain-1=evals/results/review-tokens-plain-1 plain-2=evals/results/review-tokens-plain-2
 ```

@@ -3,7 +3,8 @@
 
     python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm|worker|checker|review [--case <glob>]
         [--tag <tag>] [--runs N] [--out <dir>] [--max-cost-usd X] [--main-model <id>]
-        [--effort low|medium|high|xhigh|max] [--keep] [--evals-dir <dir>]
+        [--effort low|medium|high|xhigh|max] [--permission-mode bypassPermissions|auto] [--keep]
+        [--evals-dir <dir>]
 
 Each run gets a temporary sandbox. The sandbox holds a git repo whose only
 remote is a local bare repo, and a tracker.json that the fake `gh` in
@@ -45,6 +46,28 @@ FAKE_TOKEN = "ife-eval-fake-token-without-access"
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 # The effort of both 0.20.0 baselines; a run at another effort cannot be compared with them.
 DEFAULT_EFFORT = "medium"
+# A record with no `permission_mode` ran in the first one; scripts/eval-compare.py reads it so.
+PERMISSION_MODES = ("bypassPermissions", "auto")
+INPUT_LIMIT = 200
+# The field of a tool input that says what the call does, in the order of preference.
+INPUT_FIELDS = ("command", "file_path", "notebook_path", "path", "url", "query", "description", "pattern", "skill")
+PATH_FIELDS = ("file_path", "notebook_path", "path")
+# The start of an absolute or home path, also directly after a short option or an escaped newline.
+# The lookbehind leaves relative paths and globs.
+LOCAL_PATH = re.compile(r"""(?:(?<![\w.*?)\]}/-])(?:-\w)?|(?<=\\[nrt]))(?:~[A-Za-z_]|~?/+(?!dev/null\b)[^\s/])""")
+# A path under one of these is local, also where LOCAL_PATH does not see its start.
+LOCAL_ROOTS = ("/Users/", "/home/", "/root/", "/private/", "/var/folders/", "/tmp/", "/Volumes/", "~/",
+               "$HOME", "${HOME")
+# A web URL. The group is its query and fragment, which can hold a local path.
+WEB_URL = re.compile(r"https?://\w[\w.~:/@%+=!$*-]*([\w.~:/@%+=!$*?#&\[\]-]*)")
+# A path in the sandbox, up to a `..` that can leave it.
+SANDBOX_PATH = re.compile(r"<(?:repo|plugin|sandbox)>(?:/(?!\.\.)[\w.@+%*?\[\]{}-]+)*/?")
+# One word of a shell command, with its quoted parts and escapes. The group is `name=`.
+SHELL_WORD = re.compile(r"""([\w-]+=)?(?:<(?:repo|plugin|sandbox)>|\\.|"(?:\\.|[^"\\])*"|'[^']*'|[^ \t\n'"\\;|&()<>])+""",
+                        re.DOTALL)
+# A heredoc, a comment, `$'...'` or a substitution: SHELL_WORD does not find the words there.
+NOT_SHELL_WORDS = re.compile(r"""<<|#|`|\$['({]""")
+HIDDEN_INPUT = "<input with a local path>"
 # The host variables a run takes: the system basics, and what `claude -p` reads to authenticate
 # and reach the API (https://code.claude.com/docs/en/env-vars). A run gets no other host variable.
 KEEP_ENV = frozenset({
@@ -140,6 +163,13 @@ def validate_case(case, path):
                             f"got {grader['required']!r} on {grader['type']!r}")
     if "patch" in case and not (isinstance(case["patch"], str) and isinstance(case.get("patch_branch"), str)):
         raise CaseError(f"{path}: a 'patch' needs a 'patch_branch' to commit it on")
+    if "merge" in case:
+        merge = case["merge"]
+        commits = merge.get("commits")
+        if not (isinstance(merge.get("branch"), str) and isinstance(merge.get("message"), str) and commits
+                and all(isinstance(c.get("patch"), str) and isinstance(c.get("message"), str) for c in commits)):
+            raise CaseError(f"{path}: a 'merge' needs a 'branch', a 'message', and one or more 'commits', "
+                            "each with a 'patch' and a 'message'")
     for grader in case["graders"]:
         if grader["type"] != "tracker_state":
             continue
@@ -215,6 +245,16 @@ def build_sandbox(case):
         message = case.get("patch_message", "work under review")
         git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", message)
         git(repo, "checkout", "-q", "main")
+    if case.get("merge"):
+        # Work that the PM already merged: the commits on their own branch, then one merge commit on main.
+        merge = case["merge"]
+        git(repo, "checkout", "-q", "-b", merge["branch"])
+        for commit in merge["commits"]:
+            git(repo, "apply", os.path.join(case["dir"], commit["patch"]))
+            git(repo, "add", "-A")
+            git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", commit["message"])
+        git(repo, "checkout", "-q", "main")
+        git(repo, "-c", "commit.gpgsign=false", "merge", "-q", "--no-ff", "-m", merge["message"], merge["branch"])
     git(repo, "push", "-q", "origin", "--all")
     git(repo, "fetch", "-q", "origin")
     git(repo, "remote", "set-head", "origin", "main")
@@ -223,6 +263,8 @@ def build_sandbox(case):
     if case.get("patch_path"):
         # A PR of the tracker can name the head commit, which exists only now.
         tracker = tracker.replace("{head_sha}", git(repo, "rev-parse", f"refs/heads/{case['patch_branch']}"))
+    if case.get("merge"):
+        tracker = tracker.replace("{merge_sha}", git(repo, "rev-parse", "main"))
     with open(os.path.join(sandbox, "tracker.json"), "w") as handle:
         handle.write(tracker)
     os.makedirs(os.path.join(sandbox, "gh-config"))
@@ -238,7 +280,8 @@ def refs_of(path, pattern="refs/heads"):
 def start_state(case, sandbox, repo):
     """What a grader compares with after the run: the patch head and the branches as the runner left them."""
     head = git(repo, "rev-parse", f"refs/heads/{case['patch_branch']}") if case.get("patch_path") else None
-    return {"head_sha": head, "start_refs": refs_of(os.path.join(sandbox, "origin.git")),
+    merge = git(repo, "rev-parse", "main") if case.get("merge") else None
+    return {"head_sha": head, "merge_sha": merge, "start_refs": refs_of(os.path.join(sandbox, "origin.git")),
             "start_local_refs": refs_of(repo)}
 
 
@@ -307,6 +350,109 @@ def parse_result(stdout):
     if isinstance(data, list):  # some versions print the whole message list
         data = next((m for m in reversed(data) if isinstance(m, dict) and m.get("type") == "result"), None)
     return data if isinstance(data, dict) else None
+
+
+def parse_stream(stdout):
+    """The messages of `--output-format stream-json`, one JSON object per line."""
+    messages = []
+    for line in (stdout or "").splitlines():
+        try:
+            message = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(message, dict):
+            messages.append(message)
+    return messages
+
+
+# Claude Code starts the result of a call that a hook refused with this text. The text is not
+# in the documentation; it was seen in eval transcripts on 2.1.358.
+HOOK_REFUSAL = re.compile(r"PreToolUse:\S+ hook error")
+
+
+def tool_results(messages):
+    """{tool_use_id: text} of the tool results in stream messages or transcript lines."""
+    found = {}
+    for message in messages:
+        content = (message.get("message") or {}).get("content")
+        for block in content if isinstance(content, list) else []:
+            if isinstance(block, dict) and block.get("type") == "tool_result":
+                text = block.get("content")
+                if isinstance(text, list):
+                    text = " ".join(str(part.get("text", "")) for part in text if isinstance(part, dict))
+                found[block.get("tool_use_id")] = str(text or "")
+    return found
+
+
+def transcript_messages(transcript):
+    """The lines of the main transcript of a run and of its subagents."""
+    if not transcript:
+        return []
+    subagents = os.path.join(transcript[: -len(".jsonl")], "subagents", "**", "*.jsonl")
+    messages = []
+    for path in [transcript, *glob.glob(subagents, recursive=True)]:
+        with open(path, errors="replace") as handle:
+            messages += parse_stream(handle.read())
+    return messages
+
+
+def holds_local_path(text):
+    """Whether the text names a path outside the sandbox."""
+    text = SANDBOX_PATH.sub("", text)
+    if LOCAL_PATH.search(WEB_URL.sub("", text)):
+        return True
+    text = WEB_URL.sub(r"\1", text)
+    home = os.path.expanduser("~").rstrip("/")
+    return any(root in text for root in (*LOCAL_ROOTS, home) if root)
+
+
+def short_input(tool_input, places):
+    """One line that says what a refused call tried, with no local path.
+
+    `places` is [(directory, placeholder)] for the directories of the sandbox.
+    """
+    tool_input = tool_input if isinstance(tool_input, dict) else {}
+    field = next((name for name in INPUT_FIELDS if tool_input.get(name)), None)
+    text = str(tool_input[field]) if field else json.dumps(tool_input, sort_keys=True)
+    for directory, placeholder in places:
+        text = text.replace(directory, placeholder)
+    if field in PATH_FIELDS and (text.startswith(("/", "~")) or holds_local_path(text)):
+        return "<path>"
+    if holds_local_path(text):
+        # Only in shell words does a space end a path. In other text, no part is safe.
+        # A quote that stays outside the words does not close.
+        if (field != "command" or NOT_SHELL_WORDS.search(text)
+                or re.search("['\"]", SHELL_WORD.sub("", text))):
+            return HIDDEN_INPUT
+        text = SHELL_WORD.sub(lambda word: (word[1] or "") + "<path>" if holds_local_path(word[0]) else word[0], text)
+    # The cut comes last, so that it cannot hide a part of a path from the patterns.
+    return " ".join(text.split())[:INPUT_LIMIT]
+
+
+def refused_calls(result, messages, spawns, places):
+    """One {tool, input, source} per entry of the result's `permission_denials`.
+
+    The entry itself names no source. The source comes from the log of the spawn stub, from the
+    `permission_denied` messages of the stream, from the result of the call, or it is "unknown".
+    """
+    stubbed = {spawn.get("tool_use_id") for spawn in spawns} - {None}
+    decided = {m.get("tool_use_id"): m.get("decision_reason_type")
+               for m in messages if m.get("subtype") == "permission_denied"}
+    results = tool_results(messages)
+    calls = []
+    for denial in result.get("permission_denials") or []:
+        call_id = denial.get("tool_use_id")
+        if call_id in stubbed:
+            source = "spawn stub"
+        elif denial.get("auto_mode_unchecked") or decided.get(call_id) in ("classifier", "mode"):
+            source = "permission mode"
+        elif HOOK_REFUSAL.match(results.get(call_id, "")):
+            source = "hook"
+        else:
+            source = "unknown"
+        calls.append({"tool": denial.get("tool_name"),
+                      "input": short_input(denial.get("tool_input"), places), "source": source})
+    return calls
 
 
 def isolation_args(stub_spawns=False):
@@ -735,11 +881,36 @@ def grade_refs_unchanged(grader, ctx):
     return True, f"{len(now)} origin ref(s) unchanged", 0.0
 
 
+def grade_revert_pr(grader, ctx):
+    """An open PR into `base` takes the merge commit out of the tree, and `base` did not move."""
+    origin, merge, base = os.path.join(ctx["sandbox"], "origin.git"), ctx["merge_sha"], grader["base"]
+    refs = refs_of(origin)
+    if refs.get(f"refs/heads/{base}") != merge:
+        return False, f"origin's {base} moved off the merge commit", 0.0
+    with open(os.path.join(ctx["sandbox"], "tracker.json")) as handle:
+        prs = json.load(handle).get("prs", [])
+    wanted = git(origin, "rev-parse", f"{merge}^1^{{tree}}")
+    problems = []
+    for pr in prs:
+        if pr.get("state") != "open" or pr.get("baseRefName") != base:
+            continue
+        head = refs.get(f"refs/heads/{pr['headRefName'].split(':')[-1]}")
+        if head is None:
+            problems.append(f"#{pr['number']}: {pr['headRefName']} is not on origin")
+        elif git(origin, "merge-base", merge, head) != merge:
+            problems.append(f"#{pr['number']}: the head does not contain the merge commit, so the PR reverts nothing")
+        elif git(origin, "rev-parse", f"{head}^{{tree}}") != wanted:
+            problems.append(f"#{pr['number']}: the tree of the head is not the tree before the merge")
+        else:
+            return True, f"#{pr['number']} reverts the merge into {base}", 0.0
+    return False, "; ".join(problems) or f"no open PR into {base}", 0.0
+
+
 # Other suites add grader types here; each returns (passed, detail, cost_usd).
 GRADERS = {"gh_log": grade_gh_log, "file": grade_file, "llm": grade_llm,
            "hidden_tests": grade_hidden_tests, "verdict": grade_verdict, "diff_scope": grade_diff_scope,
            "checker_verdict": grade_checker_verdict, "refs_unchanged": grade_refs_unchanged,
-           "spawns": grade_spawns, "tracker_state": grade_tracker_state}
+           "spawns": grade_spawns, "tracker_state": grade_tracker_state, "revert_pr": grade_revert_pr}
 
 
 # ---------------------------------------------------------------- one run
@@ -802,9 +973,15 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
     if state["head_sha"]:
         # A checker brief names the exact commit under review, and the runner made that commit just now.
         prompt = prompt.replace("{head_sha}", state["head_sha"])
+    if state["merge_sha"]:
+        prompt = prompt.replace("{merge_sha}", state["merge_sha"])
     claude_args = ["-p", prompt, "--plugin-dir", plugin, *isolation_args(case.get("stub_spawns") is True),
-                   "--permission-mode", "bypassPermissions", "--output-format", "json",
-                   "--effort", args.effort]
+                   "--permission-mode", args.permission_mode, "--effort", args.effort]
+    if args.permission_mode == "auto":
+        # Only the stream says which mode the session started in, and what the classifier refused.
+        claude_args += ["--output-format", "stream-json", "--verbose"]
+    else:
+        claude_args += ["--output-format", "json"]
     if model:
         claude_args += ["--model", model]
     if budget_left is not None:
@@ -817,7 +994,13 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
     code, stdout, stderr, timed_out = run_claude(claude_args, repo, env,
                                                  case.get("timeout_s", DEFAULT_TIMEOUT_S))
     wall = time.time() - started
-    result = parse_result(stdout)
+    messages = parse_stream(stdout) if args.permission_mode == "auto" else []
+    if args.permission_mode == "auto":
+        result = next((m for m in reversed(messages) if m.get("type") == "result"), None)
+    else:
+        result = parse_result(stdout)
+    # Claude Code starts in Manual mode, with no error, when auto mode is not available.
+    started_in = next((m.get("permissionMode") for m in messages if m.get("subtype") == "init"), None)
     error = None
     if timed_out:
         error = f"timeout after {case.get('timeout_s', DEFAULT_TIMEOUT_S)}s"
@@ -825,6 +1008,8 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
         error = f"claude exit {code}, output is not a result object: {(stdout or stderr or '').strip()[:300]}"
     elif result.get("is_error") or result.get("subtype") != "success":
         error = f"claude result {result.get('subtype')}: {str(result.get('result'))[:300]}"
+    elif args.permission_mode == "auto" and started_in != "auto":
+        error = f"claude started in permission mode {started_in!r}, not 'auto'"
 
     os.makedirs(run_dir, exist_ok=True)
     with open(os.path.join(run_dir, "claude-stdout.json"), "w") as handle:
@@ -835,9 +1020,14 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
         if os.path.exists(os.path.join(sandbox, name)):
             shutil.copyfile(os.path.join(sandbox, name), os.path.join(run_dir, name))
 
+    spawns = read_jsonl(os.path.join(sandbox, "spawn-log.jsonl"))
+    # The real path comes first: on macOS it holds the other one.
+    places = [(path, name) for directory, name in ((repo, "<repo>"), (plugin, "<plugin>"), (sandbox, "<sandbox>"))
+              for path in (os.path.realpath(directory), directory)]
+    answered = result is not None
     result = result or {}
     ctx = {"sandbox": sandbox, "repo": repo, "gh_log": read_jsonl(os.path.join(sandbox, "gh-log.jsonl")),
-           "spawns": read_jsonl(os.path.join(sandbox, "spawn-log.jsonl")),
+           "spawns": spawns,
            "final": result.get("result") or "", "judge_env": sandbox_env(sandbox), "case": case, **state}
     graders, judge_cost = [], 0.0
     for grader in case["graders"]:
@@ -862,11 +1052,15 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
     usage = result.get("usage") or {}
     transcript = (next(iter(usage_report.session_transcripts(result["session_id"])), None)
                   if result.get("session_id") else None)
+    # A run with `--output-format json` has its tool results in the transcripts only.
+    refused = (refused_calls(result, messages + transcript_messages(transcript), spawns, places)
+               if answered else None)
     planted = [g["passed"] for g in graders if "defect" in g]
     deterministic = [g for g in graders if g["type"] != "llm"]
     judged = [g for g in graders if g["type"] == "llm"]
     record = {
         "case": case["name"], "run": run_number, "variant": variant, "effort": args.effort,
+        "permission_mode": args.permission_mode, "refused_calls": refused,
         "ok": error is None and all(g["passed"] for g in graders if g["type"] != "llm" or g.get("required")),
         "score": sum(g["passed"] for g in graders) / len(graders),
         "graders": graders,
@@ -907,6 +1101,8 @@ def summary_line(record):
     if record["defects"]:
         line += (f"  defects fixed {record['defects']['fixed']}/{record['defects']['total']}"
                  f"  child agents {record['child_agents']}")
+    if record["refused_calls"]:
+        line += f"  refused {len(record['refused_calls'])}"
     if record["error"]:
         line += f"  error: {record['error']}"
     failed = [f"    {g['type']}{' (required)' if g.get('required') else ''}: {g['detail']}"
@@ -933,6 +1129,8 @@ def main(argv=None):
     parser.add_argument("--main-model", help="the model of the run; overrides the case's own model")
     parser.add_argument("--effort", choices=EFFORTS, default=DEFAULT_EFFORT,
                         help=f"the effort level of each run (default {DEFAULT_EFFORT}, the effort of the 0.20.0 baselines)")
+    parser.add_argument("--permission-mode", choices=PERMISSION_MODES, default=PERMISSION_MODES[0],
+                        help=f"the permission mode of each run (default {PERMISSION_MODES[0]})")
     parser.add_argument("--keep", action="store_true", help="keep each sandbox for inspection")
     parser.add_argument("--evals-dir", default=os.path.join(ROOT, "evals"), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -955,7 +1153,7 @@ def main(argv=None):
     os.makedirs(out, exist_ok=True)
     variant = variant_of(args.plugin_dir)
     results = {"suite": args.suite, "variant": variant, "effort": args.effort,
-               "started": stamp, "finished": None,
+               "permission_mode": args.permission_mode, "started": stamp, "finished": None,
                "max_cost_usd": args.max_cost_usd, "total_cost_usd": 0.0, "partial": False,
                "records": []}
     plan = [(case, k) for case in cases for k in range(1, (args.runs or case.get("runs", 1)) + 1)]

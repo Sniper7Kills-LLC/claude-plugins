@@ -104,7 +104,8 @@ gets its content wrapped in markers:
 
 Rules:
 
-- **Re-read the body immediately before every edit**, replace only the text between your
+- **Re-read the body immediately before every edit**, with `trusted_text.py --raw`
+  ([forge.md](../../../references/forge.md#edit-a-body)). Replace only the text between your
   own markers, and write the rest back byte-for-byte. Never `--body` a whole issue from
   memory — a human note added since your last read would vanish.
 - If your markers are missing (first write, or someone removed them), append your block

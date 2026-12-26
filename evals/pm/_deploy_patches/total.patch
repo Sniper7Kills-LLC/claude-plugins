@@ -1,0 +1,28 @@
+diff --git a/app.py b/app.py
+index 69d6d52..83eb551 100644
+--- a/app.py
++++ b/app.py
+@@ -8,7 +8,9 @@ def read_stock(path="stock.txt"):
+ 
+ 
+ def page(path="stock.txt"):
+-    return f"<h1>Widgets: {len(read_stock(path))}</h1>\n"
++    rows = read_stock(path)
++    total = sum(int(row[2]) for row in rows)
++    return f"<h1>Widgets: {len(rows)}, total quantity: {total}</h1>\n"
+ 
+ 
+ def app(environ, start_response):
+diff --git a/test_app.py b/test_app.py
+index 4a04e78..8ed459e 100644
+--- a/test_app.py
++++ b/test_app.py
+@@ -14,7 +14,7 @@ def stock(text):
+ 
+ class PageTest(unittest.TestCase):
+     def test_page_counts_the_widgets(self):
+-        path = stock("bolt 4\nnut 9\n")
++        path = stock("bolt 4 4\nnut 9 9\n")
+         try:
+             self.assertIn("Widgets: 2", app.page(path))
+         finally:

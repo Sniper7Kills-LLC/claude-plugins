@@ -55,6 +55,12 @@ jobs:
       - name: Test the trusted-text reader
         run: python3 scripts/test-trusted-text.py
 
+      - name: Test the tracker-read guard hook
+        run: python3 scripts/test-guard-tracker-read.py
+
+      - name: Test the count of direct tracker reads
+        run: python3 scripts/test-count-direct-reads.py
+
       - name: Test the CI-execution verifier
         run: python3 scripts/test-verify-ci-ran.py
 

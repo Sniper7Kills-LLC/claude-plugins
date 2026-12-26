@@ -335,6 +335,7 @@ flowchart LR
     W -- "failed / rolled-back" --> F
     W -- "no deployment observed" --> T["check the merge message<br/>push a clean trigger commit"]
     F -- "code regression" --> H["type:hotfix issue<br/>standalone PR, CI on"] --> M
+    F -- "code regression" --> RV["revert pull request<br/>you choose"]
     F -- "config / secret / infra" --> U["park for human input"]
 ```
 
@@ -380,8 +381,11 @@ promotion from `dev` to the live branch.
    worktrees.
 5. **Deploy.** One background shell watches each merge to a terminal state. A
    deploy-verifier then drives a real browser to confirm the site works. On failure the
-   PM opens a `type:hotfix` issue (standalone, CI enabled), or parks the work for human
-   input on an infra or config cause.
+   PM opens a `type:hotfix` issue (standalone, CI enabled) and a pull request that reverts
+   the merge, and you choose between them. The PM never merges the revert on its own
+   authority. On an infra or config cause, it parks the work for human input. A revert does
+   not undo a migration. The hotfix lands the reverted work again with a revert of the
+   revert.
 6. **Report.** At every milestone the PM posts a terminal digest of 10 lines or fewer,
    updates the status issue body, and sends a push notification. Between milestones it
    stays quiet. The loop continues while workable backlog remains.
@@ -399,8 +403,7 @@ A `needs-feedback` verdict is never escalated (Sniper7Kills-LLC/claude-plugins#1
 The issue-worker moved from Opus to Sonnet after the worker eval suite
 (Sniper7Kills-LLC/claude-plugins#109). On 8 cases with 3 runs each, Sonnet passed the
 hidden tests on 21 of 21 runs, the same as Opus. Its mean cost per run was $0.10, against
-$0.35 for Opus: 72% lower. The records are in
-`evals/candidates/109-sonnet-worker/worker/`.
+$0.35 for Opus: 72% lower.
 
 ## Install
 
@@ -450,6 +453,10 @@ After a build wave, start the review with `/project-review`, "review the project
 
 Required:
 
+- Claude Code 2.1.345 or later. `plugin.json` sets `engines["claude-code"]`. From
+  2027-02-16, auto mode needs this version
+  ([announcement](https://claude.com/changelog/auto-mode-changes-february-16)). See "An
+  older Claude Code version" below.
 - The provider's CLI, installed and authenticated: `gh auth login` (GitHub) or
   `tea logins add` (Gitea), with the `repo` and `workflow` scopes.
 - `git` 2.5 or later, for worktrees. Each worker runs with `isolation: "worktree"`, so
@@ -474,6 +481,25 @@ Optional:
 - **`rtk` (Rust Token Killer)** — when the operator has it installed (`rtk --version`),
   its hook rewrites shell commands transparently and filters token-heavy output for the
   PM and every worker. The loop checks for it once at preflight and leaves it in place.
+
+### An older Claude Code version
+
+Run `claude --version`. If the version is too old, run `claude update`. What you see
+depends on your version:
+
+| Your version | What you see |
+|---|---|
+| 2.1.323 to 2.1.344 | Claude Code does not install, update or load the plugin. An install shows `"issue-flow" was not installed: it needs Claude Code >=2.1.345, this is <version>. Run `claude update`.` |
+| 2.1.76 to 2.1.322 | Nothing. Claude Code ignores the field and loads the plugin. The plugin does not support these versions. |
+| 2.0.15 to 2.1.75 | Claude Code rejects the manifest with an `Unrecognized key` error. |
+
+A plugin that Claude Code reads from a local folder loads with any version of 2.1.323 or
+later. Claude Code shows a note about the range.
+
+The sources are the
+[manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference) and the
+[changelog](https://code.claude.com/docs/en/changelog). The install message and the note
+were measured on 2.1.358, with a higher range in a test plugin.
 
 Connect a browser MCP server once, at user scope:
 
@@ -540,6 +566,15 @@ triage and before every merge gate.
   person stays without a `status:` label until such a person adds `status:ready`. Their
   comments never reach a worker. See
   [collaboration](skills/issue-flow/references/collaboration.md#whose-text-a-worker-reads).
+- In a repository with `.issue-flow.json`, a hook refuses a `gh` or `tea` command that
+  prints issue or pull request text directly. It applies to your own session in that
+  repository too. To turn it off, set `ISSUE_FLOW_READ_GUARD` to `off` in the `env` of
+  `.claude/settings.json`, and start a new session. See
+  [the tracker-read guard](references/forge.md#the-tracker-read-guard).
+- The hook also refuses a read of a different repository, for example
+  `gh issue view 28000 -R facebook/react --comments`. There the script returns no text when
+  your login has no access to the permission data. This is deliberate. A person who needs
+  such a read can set `ISSUE_FLOW_READ_GUARD` to `off`.
 - On a public repository, the PM asks for a separate confirmation before it uses
   `prAuthority: autonomous`.
 

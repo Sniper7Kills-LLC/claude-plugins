@@ -4,6 +4,8 @@
     python3 scripts/eval-compare.py <baseline> <candidate> [--rule pm|worker|addition] [--json]
         [--evals-dir <dir>]
 
+Two results of different permission modes are refused, with exit 5.
+
 <baseline> and <candidate> are results directories of scripts/run-evals.py, or the
 results.json in one. Without --rule, the rule comes from the suite of the two results.
 The pm and worker rules are those of Sniper7Kills-LLC/claude-plugins#106:
@@ -91,6 +93,15 @@ def check_effort(baseline, candidate):
     if base is None or cand is None or base != cand:
         raise EffortError(f"the efforts differ or are unknown: baseline {base!r}, candidate {cand!r}; "
                           "run the candidate with --effort set to the baseline's effort")
+
+
+def check_permission_mode(baseline, candidate):
+    """Refuse two results unless every record of both ran in one permission mode."""
+    base, cand = (sorted({r.get("permission_mode") or "bypassPermissions" for r in results["records"]})
+                  for results in (baseline, candidate))
+    if base != cand or len(base) > 1:
+        raise RefusalError(f"the permission modes differ: baseline {', '.join(base)}; candidate {', '.join(cand)}; "
+                           "compare runs of one --permission-mode only")
 
 
 def load(path):
@@ -465,6 +476,7 @@ def main(argv=None):
     try:
         baseline, candidate = load(args.baseline), load(args.candidate)
         check_effort(baseline, candidate)
+        check_permission_mode(baseline, candidate)
         report = compare(baseline, candidate, args.rule, args.evals_dir)
     except InputError as error:
         print(f"error: {error}", file=sys.stderr)

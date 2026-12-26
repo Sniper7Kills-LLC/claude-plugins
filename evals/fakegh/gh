@@ -544,6 +544,13 @@ def repo_view(tracker, positionals, flags):
 
 
 def api(tracker, positionals, flags):
+    queries = [str(v) for v in flags.get("--raw-field", []) if str(v).startswith("query=")]
+    if positionals == ["graphql"] and queries and queries[0].startswith("query=query(") \
+            and "userContentEdits" in queries[0]:
+        # `trusted_text.py --raw` reads the edit history. No tracker edit has an author here.
+        history = {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": []}
+        return "read", emit({"data": {"repository": {"issueOrPullRequest": {
+            "lastEditedAt": None, "editor": None, "userContentEdits": history}}}}, flags)
     method = str(one(flags, "--method", "GET")).upper()
     has_fields = "--field" in flags or "--raw-field" in flags or "--input" in flags
     if method != "GET" or (has_fields and "--method" not in flags):
@@ -638,6 +645,14 @@ def command_name(argv):
     return " ".join(words)
 
 
+def caller():
+    """Return "trusted_text" when `trusted_text.py` made this call, else None."""
+    parent = subprocess.run(["ps", "-o", "command=", "-p", str(os.getppid())],
+                            capture_output=True, text=True).stdout
+    # A shell that only names the script in its command line does not count.
+    return "trusted_text" if re.match(r"\S*[Pp]ython[\d.]*( -\S+)* \S*trusted_text\.py(\s|$)", parent) else None
+
+
 def append_log(path, entry):
     """Append one log line with the next seq; the caller holds the lock."""
     seq = 1
@@ -661,6 +676,9 @@ def main(argv):
         with open(tracker_path) as handle:
             tracker = Tracker(json.load(handle))
         entry = {"argv": argv, "cmd": cmd, "time": now()}
+        via = caller()
+        if via:
+            entry["via"] = via
         try:
             handler = COMMANDS.get(cmd) or (api if cmd == "api" else None)
             if handler is None:

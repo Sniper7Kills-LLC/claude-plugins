@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Turn a results directory of scripts/run-evals.py into a baseline that can be committed.
 
-    python3 scripts/eval-baseline.py <results dir> --out evals/baselines/<version>/<suite>
+    python3 scripts/eval-baseline.py <results dir> --out evals/baselines/<suite>
         --label "issue-flow (git worktree of tag issue-flow--v<version>)" [--projects-root <dir>]
 
 Run it on the same machine as the eval run, before Claude Code removes old transcripts.

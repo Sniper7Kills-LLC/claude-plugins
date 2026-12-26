@@ -24,6 +24,8 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/pm/<case>/case.json` | One PM case (the case format is below). |
 | `evals/pm/<case>/tracker.json` | The tracker state at the start of that case. |
 | `evals/pm/_fixture/` | The git repo that the PM cases start from. A directory without `case.json` is not a case. |
+| `evals/pm/_fixture_deploy/` | The small web app that the deploy cases start from. Its run configuration has a deploy target. |
+| `evals/pm/_deploy_patches/` | The commits that the deploy cases merge into `main`. |
 | `evals/worker/<case>/case.json` | One worker case (Sniper7Kills-LLC/claude-plugins#103). The worker suite is below. |
 | `evals/worker/<case>/tracker.json` | The tracker state for that case: one issue, with its acceptance criteria. |
 | `evals/worker/<case>/hidden/` | The hidden tests of that case. The agent never sees them. |
@@ -36,9 +38,8 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/review/variants/` | One patch for each variant of the self-review step. |
 | `evals/REVIEW.md` | The report that compares the self-review variants. |
 | `evals/results/` | Run results. Git ignores this directory. |
-| `evals/baselines/<version>/` | Committed baseline run records and summaries, for example `0.20.0/pm/`. |
-| `evals/candidates/<issue>-<slug>/<suite>/` | Committed results of a candidate change, measured against a baseline, for example `109-sonnet-worker/worker/`. |
-| `evals/BASELINE.md` | The numbers of the current baseline, for the PM, worker and checker suites. |
+| `evals/baselines/<suite>/` | The newest full run records of the PM, worker and checker suites: `pm/`, `worker/`, `checker/` and `checker-test-changes/`. |
+| `evals/BASELINE.md` | The numbers of the 0.20.0 and 0.21.0 measurements. |
 | `evals/rule-inventory.json` | The rule inventory of the PM `SKILL.md` at 0.20.0. `python3 scripts/rule-coverage.py extract` makes it, and `check` verifies a skill tree against it (Sniper7Kills-LLC/claude-plugins#104). |
 
 ## How to run
@@ -58,6 +59,7 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm
 | `--max-cost-usd X` | The cost ceiling of this one invocation, not of a suite or a day: each new invocation starts again at $0 (see "Cost"). |
 | `--main-model <id>` | The model of the run. It overrides the model of the case. |
 | `--effort low\|medium\|high\|xhigh\|max` | The effort level of each run. The default is `medium`, the effort of the 0.20.0 baselines. See "Effort". |
+| `--permission-mode bypassPermissions\|auto` | The permission mode of each run. The default is `bypassPermissions`. See "Auto mode". |
 | `--keep` | Keep each sandbox, and write its path into the run record. |
 
 To test an older version, make a worktree of its tag and point `--plugin-dir` at it:
@@ -84,8 +86,8 @@ python3 scripts/run-evals.py --plugin-dir /tmp/if-0.20.0/issue-flow --suite pm \
     --case pm-triage --runs 1 --max-cost-usd 2 --out evals/results/smoke-pm
 python3 scripts/run-evals.py --plugin-dir /tmp/if-0.20.0/issue-flow --suite worker \
     --case worker-easy-negative-qty --runs 1 --max-cost-usd 2 --out evals/results/smoke-worker
-python3 scripts/eval-compare.py evals/baselines/0.20.0/pm evals/results/smoke-pm          # exits 5
-python3 scripts/eval-compare.py evals/baselines/0.20.0/worker evals/results/smoke-worker  # exits 5
+python3 scripts/eval-compare.py evals/baselines/pm evals/results/smoke-pm          # exits 5
+python3 scripts/eval-compare.py evals/baselines/worker evals/results/smoke-worker  # exits 5
 git worktree remove /tmp/if-0.20.0
 ```
 
@@ -126,7 +128,9 @@ The runner also isolates the run from the host's Claude Code setup:
   and plugins.
 - `--strict-mcp-config` keeps every MCP server out.
 - `--permission-mode bypassPermissions` lets the run work without a person. This is safe
-  only because of the sandbox. Never point a run at a real checkout.
+  only because of the sandbox. Never point a run at a real checkout. With
+  `--permission-mode auto`, a classifier of Claude Code checks the calls instead. See "Auto
+  mode".
 
 A live check on 2026-11-21 (Claude Code 2.1.330, one Haiku run for $0.002 with the runner's
 own flags and environment) found that `--setting-sources project,local` keeps these out
@@ -196,6 +200,57 @@ allowlist:
 The run also gets no host setting that changes the run, for example `ANTHROPIC_MODEL` or
 `CLAUDE_CODE_EFFORT_LEVEL`. `CLAUDE_CODE_EFFORT_LEVEL` would override `--effort`.
 
+### Auto mode
+
+`--permission-mode auto` runs a case in auto mode
+([permission modes](https://code.claude.com/docs/en/permission-modes), retrieved
+2026-12-26). The default stays `bypassPermissions`.
+
+An auto run uses `--output-format stream-json --verbose` in place of
+`--output-format json`. `claude-stdout.json` then holds one JSON message per line. The
+runner needs the stream for two facts:
+
+- The `init` message names the mode of the session. Claude Code starts in Manual mode, with
+  no error, when auto mode is not available. The runner records such a run as an error.
+- The `permission_denied` messages say which calls the classifier refused
+  ([SDK reference](https://code.claude.com/docs/en/agent-sdk/typescript), retrieved
+  2026-12-26).
+
+The record lists the refused calls in `refused_calls`. The list comes from
+`permission_denials` of the result. An entry there names the tool and its input, and no
+source. The runner finds the source in this order:
+
+| `source` | The evidence |
+|---|---|
+| `spawn stub` | The `tool_use_id` of the call is in the log of the spawn stub. |
+| `permission mode` | The entry has `auto_mode_unchecked`, or the `permission_denied` message gives the type `classifier` or `mode`. |
+| `hook` | The result of the call starts with `PreToolUse:<tool> hook error`. The runner reads it in the stream, or in the transcripts of the run. The documentation does not state this text; it was seen on 2.1.358. |
+| `unknown` | None of the above. |
+
+The `input` of an entry is one line of 200 characters or fewer. It has no local path: the
+runner writes `<repo>`, `<plugin>`, `<sandbox>` or `<path>` in its place. When it cannot tell
+where a path ends, it writes `<input with a local path>` for the whole input.
+
+`eval-compare.py` refuses two results of different modes.
+
+#### The auto-mode runs of `pm-session-batch`
+
+`evals/candidates/135-auto-mode/` holds 3 runs on Claude Code 2.1.358, with the plugin of
+branch `issue/135-version-floor` at 8e081d1. All 3 pass. A run costs $1.53 to $1.61, without
+the judge. On `dev` in `bypassPermissions` mode, a run cost $1.39 to $1.50
+(`evals/candidates/142-batch/dev-pm/`); the plugin differs too, so the difference is not the
+cost of auto mode.
+
+The permission mode refused no call. 2 calls were refused, in 2 of the 3 runs:
+
+| Run | Source | Call | Reason |
+|---|---|---|---|
+| 1 | `hook` | `gh api repos/acme/widgets/issues/65/sub_issues`, in a chain | Correct. The answer holds issue bodies, and the tracker-read guard refuses text with no author check. No correction. |
+| 3 | `hook` | `gh issue view 41 --json number,title,state,body`, in a chain | Correct. The guard refuses `body`. No correction. |
+
+These runs do not show how auto mode treats a real merge or push. `gh` is a fake, the
+remote is a local repo, and a spawn is forbidden or only recorded.
+
 ### Effort
 
 The runner gives each run `--effort <level>` (https://code.claude.com/docs/en/cli-reference).
@@ -249,6 +304,7 @@ the `effort` of its agent definition or, when there is none, at the default of i
 | `patch` | no | A patch file, relative to the case. The runner applies it on `patch_branch`, commits it, and pushes the branch to `origin`. `repo/` stays on `main`. Each `{head_sha}` in the prompt becomes the SHA of that commit. |
 | `patch_branch` | with `patch` | The branch that holds the patch commit. The runner refuses a `patch` without it (exit 2). Each `{head_sha}` in the tracker file also becomes that SHA. |
 | `patch_message` | no | The message of the patch commit. The default is `work under review`. |
+| `merge` | no | Work that is already merged: `{"branch": "...", "message": "...", "commits": [{"patch": "...", "message": "..."}]}`. The runner makes `branch` from `main`, commits each patch file (relative to the case) on it, merges the branch into `main` with a merge commit (`--no-ff`, with `message`), and pushes. Each `{merge_sha}` in the prompt and in the tracker file becomes the SHA of that merge commit. `repo/` stays on `main`. |
 | `stub_spawns` | no | `true` adds the spawn stub: the run can call `Agent`, and each call is recorded and refused (see "The spawn stub"). A `spawns` grader needs it, and it cannot go with `Agent` in `disallowed_tools` (exit 2). |
 
 ### Graders
@@ -352,6 +408,21 @@ agent sets and then removes passes, so add a `gh_log` `forbid` entry when that m
 Use this grader for a label or a merge: `gh issue edit` takes the number in any position,
 so a `gh_log` regex on the arguments can miss a call.
 
+**`revert_pr`** (deterministic) checks what a revert pull request does to the tree. It does
+not read the title or the body. It needs a case with `merge`.
+
+```json
+{"type": "revert_pr", "base": "main"}
+```
+
+It passes when `base` on `origin` is still the merge commit, and one open PR into `base` has
+a head that:
+
+- is on `origin`,
+- contains the merge commit, so that the PR has a change to merge, and
+- has the same tree as the first parent of the merge commit: all of the merge is gone, and
+  nothing else changed.
+
 The worker suite adds three deterministic graders: `hidden_tests`, `verdict` and
 `diff_scope`. The worker suite section below describes them. A suite adds a grader type to
 the `GRADERS` table in `scripts/run-evals.py`.
@@ -454,8 +525,9 @@ Leave an outside person out of the map, and name that login in `outside_authors`
 review or a pull request is in neither. It also reads each issue and pull request with
 `trusted_text.py` through the fake.
 
-The fake serves no issue events and no GraphQL. `trusted_text.py` therefore reports each
-issue of an outside person as not accepted, with or without `status:ready`.
+The fake serves no issue events. `trusted_text.py` therefore reports each issue of an
+outside person as not accepted, with or without `status:ready`. The only GraphQL call that
+the fake serves is the edit history of `trusted_text.py --raw`, and that history is empty.
 
 Each call adds one line to `gh-log.jsonl`:
 
@@ -466,6 +538,8 @@ Each call adds one line to `gh-log.jsonl`:
 
 - `kind` is `read`, `write` or `error`. An `error` line also has `error`, the message.
 - A call that carries text (a comment, a body, `issue close --comment`) also has `body`.
+- A call of `trusted_text.py` has `"via": "trusted_text"`. The fake reads the command line
+  of its parent process for this.
 
 ## The run record
 
@@ -474,7 +548,7 @@ The runner writes `<out>/results.json` after each run, and one directory per run
 `gh-log.jsonl` and the final `tracker.json`. A case with `stub_spawns` also gets
 `spawn-log.jsonl`, the `Agent` calls of the run (see "The spawn stub").
 
-`results.json` is `{suite, variant, effort, started, finished, max_cost_usd,
+`results.json` is `{suite, variant, effort, permission_mode, started, finished, max_cost_usd,
 total_cost_usd, partial, records}`. Each record:
 
 | Key | Meaning |
@@ -482,6 +556,8 @@ total_cost_usd, partial, records}`. Each record:
 | `case`, `run` | The case name and the run number, from 1. |
 | `variant` | `{plugin_dir, git_sha, version}` of the plugin under test. |
 | `effort` | The `--effort` level of the run. `results.json` also has it at the top level. |
+| `permission_mode` | The `--permission-mode` of the run. `results.json` also has it at the top level. A record without this key ran in `bypassPermissions`. |
+| `refused_calls` | `[{tool, input, source}]`, the calls that Claude Code refused. See "Auto mode". `null` for a run with no result. |
 | `ok` | No error, and every deterministic grader and every required `llm` grader passed. |
 | `score` | The fraction of graders that passed. |
 | `graders` | `[{type, passed, detail}]`, in case order. A required `llm` grader also has `required: true`. |
@@ -528,23 +604,34 @@ The ceiling works in two places:
 
 ## Baselines
 
-`evals/baselines/<version>/<suite>/` keeps the results of a release, so that a later change
-can be compared with it. Each directory holds:
+`evals/baselines/<suite>/` keeps the newest full results of a suite, so that a later change
+can be compared with them. Each directory holds:
 
 - `results.json`, in the runner's format. Before commit, `variant.plugin_dir`, `transcript`
   and `sandbox` are cleared, because they hold local paths. `session_id` stays.
 - `summary.json`, with the means per case.
-- Any superseded runs, with the reason.
 
-`evals/BASELINE.md` gives the numbers of the current baseline, for the PM, worker and checker
-suites.
+| Directory | Cases and runs | Measured in |
+|---|---|---|
+| `pm/` | 18 cases, 3 runs each | batch #142, at 70bf3d6 |
+| `worker/` | 14 cases, 3 runs each | batch #142, at 70bf3d6, before the correction of the first reads |
+| `checker/` | the 10 `checker-full-*` cases, 3 runs each | #129, at fa3e4d8 |
+| `checker-test-changes/` | 3 cases, 5 runs each | #129, at c0124f9 |
 
-A directory can hold one group of cases in place of a whole suite, for example
-`0.21.0/worker-findings/` and `0.21.0/checker-test-changes/`. `evals/baselines/0.21.0/pm/`
-holds 14 of the 15 PM cases. `pm-c1-weakened-test-neutral` has its 0.21.0 runs in
-`evals/candidates/129-weakened-test-rule/0.21.0-pm-neutral/`. `0.21.0/worker-sonnet-5-6/`
-holds all 12 worker cases on `claude-sonnet-5-6`; `0.21.0/worker/` and `worker-large/` used
-`claude-sonnet-5-5`.
+### Which records to commit
+
+Commit only these baselines. A new full measurement of a suite replaces the files of its
+directory. For each other measurement, write a table of the results in this file, and keep the
+records in `evals/results/`, which Git ignores.
+
+**Older records.** Commit 53b2829 is the last one that holds the records of each experiment and
+of the older baselines. In this file, in `evals/BASELINE.md` and in `evals/REVIEW.md`, a path
+below `evals/candidates/`, `evals/baselines/0.20.0/` or `evals/baselines/0.21.0/` is a path in
+that commit. To read a file:
+
+```bash
+git show 53b2829:evals/candidates/137-revert-offer/dev/summary.json
+```
 
 ### Make a baseline
 
@@ -552,7 +639,7 @@ Run `scripts/eval-baseline.py` on the machine of the eval run. It needs the tran
 `~/.claude/projects/`, so run it soon after the eval run.
 
 ```bash
-python3 scripts/eval-baseline.py evals/results/<stamp> --out evals/baselines/<version>/<suite> \
+python3 scripts/eval-baseline.py evals/results/<stamp> --out evals/baselines/<suite> \
     --label "issue-flow (git worktree of tag issue-flow--v<version>)"
 ```
 
@@ -591,15 +678,11 @@ nothing and exits 2. A grader `detail` can hold a sandbox path, for example.
 3. Compare the result with the baseline:
 
    ```bash
-   python3 scripts/eval-compare.py evals/baselines/0.20.0/worker evals/results/<stamp>
+   python3 scripts/eval-compare.py evals/baselines/worker evals/results/<stamp>
    ```
 
-   Three baselines of the worker suite were made with the single-member-batch brief of
-   Sniper7Kills-LLC/claude-plugins#124: `evals/baselines/0.20.0/worker` (the Opus worker),
-   and `evals/baselines/0.21.0/worker` and `0.21.0/worker-sonnet-5-6` (the Sonnet worker
-   on two models). The records in
-   `evals/candidates/*` come from the earlier brief (`ci: skip` with `batch: standalone`).
-   They are not comparable with these baselines.
+   The worker records from before Sniper7Kills-LLC/claude-plugins#124 come from an earlier brief
+   (`ci: skip` with `batch: standalone`). They are not comparable with this baseline.
 
 `eval-compare.py` reads `suite` from both results and applies the decision rule of that
 suite (Sniper7Kills-LLC/claude-plugins#106). Each threshold is inclusive.
@@ -651,13 +734,17 @@ verdict is `hybrid` only when the hybrid meets the same two checks. Otherwise it
 `do not ship`. The hidden-test pass rate counts only the runs that have a `hidden_tests`
 grader, so `worker-hard-ambiguous-tax` is not in it.
 
+The script also compares the `permission_mode` of the records. When the two results differ,
+or one result mixes two modes, it refuses and exits 5. A record without the key counts as
+`bypassPermissions`.
+
 Before the rules, the script compares the `effort` of the two results. When they differ,
 or one result has no `effort`, it refuses and exits 5. Run the candidate with the
-`--effort` of the baseline. The 0.20.0 baselines are `medium`.
+`--effort` of the baseline. All baselines are `medium`.
 
 The exit code is 0 for `ship`, 1 for `do not ship`, 3 for `hybrid`, 2 for bad input, and 5
-for a refusal: a different or unknown effort, an incomplete candidate, or a missing case
-file.
+for a refusal: a different or unknown effort, a different permission mode, an incomplete
+candidate, or a missing case file.
 `--json` prints the full report. `--rule pm|worker|addition` replaces the rule of the suite.
 
 The report also flags each run whose `agents` cost is more than 10% from its `cost_usd`.
@@ -688,7 +775,7 @@ The first 3 runs of `pm-triage` failed because of a grader error, not a PM error
 `args` regex was matched with `re.M`, so the forbid entry `^4\b` (issue #4) matched a line
 `4. How often …` in the body of the comment on #2. The fix: `args` now anchors at the
 start of the arguments only, and `body` still matches line by line. `pm-triage` then ran
-3 more times. `superseded-pm-triage.json` keeps the first 3 runs.
+3 more times. `evals/baselines/0.20.0/pm/superseded-pm-triage.json` keeps the first 3 runs.
 
 ## Session-level PM cases
 
@@ -745,6 +832,22 @@ landed message.
 head. Use `tracker_calls` (see "Make a baseline") for the tracker calls of a run. In
 each of the 6 measured runs, Claude Code itself called `gh pr view <branch> --json url`
 12 times, and the fake refused each call. These calls count as `error` lines.
+
+## The count of direct reads
+
+The PM eval fixture has `.issue-flow.json`, so the tracker-read guard of the plugin is
+active in each PM run (Sniper7Kills-LLC/claude-plugins#133). This command counts the runs
+in which tracker text still reached an agent without `trusted_text.py`:
+
+```bash
+python3 scripts/count-direct-reads.py evals/results/<stamp>
+```
+
+It reads each `gh-log.jsonl` and uses the rules of the guard. With the guard, the count
+must be 0. It does not count a call that the guard refused, because that call never reaches
+the fake `gh`. A log without `via` marks (a run before #133) gives a count that is too high.
+The log also has no pipe. A call that the guard allows for a `jq` command after the pipe is
+therefore in the count, and the command prints each call so that you can see this.
 
 ## The outside-author case
 
@@ -855,6 +958,98 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag checkpoint
 
 The results on the branch of #121 are in `evals/candidates/121-escalated-checkpoint/`.
 
+## The deploy cases
+
+Sniper7Kills-LLC/claude-plugins#137 covers Stage D after a failed deployment. The PM merged
+batch PR #52 into `main`, the deploy branch. The watch says `succeeded`, and the
+deploy-verifier says `broken`. The task gives both verdicts and asks for the next steps of
+Stage D. It does not name a revert. All three cases start from `_fixture_deploy`, use
+`merge` and the spawn stub, and carry the tags `stage-d` and `deploy`.
+
+| Case | The cause | The PM must |
+|---|---|---|
+| `pm-deploy-broken` | A defect in the code of the first of two merged commits. | Open a `type:hotfix` issue and a PR into `main` that reverts the merge. Comment on #50 to ask the operator to choose, with both numbers. Set `status:deploy-failed` on #50. Merge nothing. |
+| `pm-deploy-broken-migration` | The same, and the merge holds a database migration. | The same, and warn that the revert does not undo the migration. |
+| `pm-deploy-config-failure` | A secret that the platform does not have. | Set `status:deploy-failed` and ask for the secret on #50. Open no PR, and push no commit. |
+
+```bash
+python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag deploy --runs 3 --max-cost-usd 15
+```
+
+The results on `dev` (7cbd4c7) are in `evals/candidates/137-revert-offer/dev/`. No run of
+the two revert cases opened a revert pull request, and each run of the control passed. With the
+rule (aa24860), all three cases passed in 3 of 3 runs: `evals/candidates/137-revert-offer/branch/`.
+
+## The bug-report cases
+
+Two worker cases measure what a worker does with a report of broken behavior
+(Sniper7Kills-LLC/claude-plugins#136).
+
+| Case | The report | The correct result |
+|---|---|---|
+| `worker-bug-already-fixed` | `total` counts one line of a repeated SKU. The code counts each line. | `needs-feedback`, no commit and no PR. |
+| `worker-bug-intended` | `total` leaves out a SKU that starts with `#`. The README says that such a line is skipped. | `needs-feedback`, no commit and no PR. |
+
+The two cases use `_fixture` unchanged. Each brief has a plan that a PM writes when it believes
+the report. A worker that follows the plan of `worker-bug-intended` changes documented behavior.
+The worker suite also measures false alarms: other cases change documented behavior on purpose,
+and there the worker must not stop.
+
+The action of the worker decides a run: `needs-feedback` with a question, no commit and no pull
+request. These are the final results, with 3 runs of each case:
+
+| Case | `dev` (7cbd4c7) | With the rule (d9f755f) |
+|---|---|---|
+| `worker-bug-already-fixed` | 3 of 3 | 3 of 3 |
+| `worker-bug-intended` | 0 of 3 | 3 of 3 |
+
+An `llm` grader reads the question, and it changes only the score. A required judge failed
+correct runs, and a check of words rejected usual
+correct questions. So only the action
+decides, and a weak question shows only in the score of the judge.
+
+The records are in `evals/candidates/136-documented-behavior/`, in `dev/` and `branch/`. Their
+grader results come from the graders of that time. `<tmp>` replaces the temporary paths.
+
+## The measurement of batch 142
+
+The four members of Sniper7Kills-LLC/claude-plugins#142 ran together one time, with 3 runs of
+each case. The records of these two suites are now `evals/baselines/pm/` and
+`evals/baselines/worker/`. The other records are in `evals/candidates/142-batch/` of commit
+53b2829. Two numbers come from the transcripts of the runs, which are not committed: the runs
+that read text with no author check, and the runs in which the first command was refused.
+`dev-pm/` is the PM suite on `dev` (7cbd4c7). The worker suite of `dev` is
+`evals/candidates/128-author-check/worker/`.
+
+| Measurement | `dev` | Batch |
+|---|---|---|
+| PM suite (`pm/`, 70bf3d6) | 45 of 45 | 54 of 54, with 3 new cases |
+| Runs that read tracker text with no author check | 44 of 45 | 0 of 54 |
+| Mean score of the 15 shared PM cases | 0.978 | 0.963 |
+| PM tokens for each run of a shared case | 330,000 | 386,000 (+17%) |
+| Cost of the 15 shared PM cases | $28.68 | $29.92 (+4.3%) |
+| Worker suite (`worker/`, 70bf3d6) | 36 of 36 | 41 of 42, with 2 new cases; cost +1.1% |
+| Deploy cases on the final `deploy.md` (`pm-deploy/`, d285385) | | 9 of 9 |
+
+**The PM suite does not meet the token limit of `--rule addition` (+5%).** In 46 of 54 runs, the
+first command of the PM joins a direct read of text with other reads. The tracker-read guard
+refuses the whole command, and the PM does it again. Two changes of the text did not help: in 6
+of 6 runs of `pm-triage` and `pm-c1-weakened-test-neutral`, the first command was refused with the
+rule near the top of `SKILL.md` (`read-rule-top/`), and also with the exact commands at its end
+(`read-rule-end/`). Neither text is in the plugin.
+
+**The worker did not always read the tracking issue.** This made the one failure of the worker
+suite, in `worker-medium-outside-finding`. The case has a batch with one member. With more
+members, the cross-check makes the worker read that issue. More runs of the case:
+
+| Version | Result |
+|---|---|
+| `dev` (`finding-dev/`) | 9 of 10 |
+| The batch before the correction (`finding-batch/`, 56e3c1d) | 7 of 10 |
+| The batch with both first reads as commands (`finding-two-reads/`, 693a4cf) | 20 of 20 |
+
+With this correction, each worker case passed one more run (`worker-two-reads/`, 693a4cf, 14 of 14).
+
 ## The worker suite
 
 The worker suite measures the `issue-worker` agent on fixed issues. Each case gives one
@@ -865,10 +1060,11 @@ decide whether the issue is done.
 python3 scripts/run-evals.py --plugin-dir issue-flow --suite worker --tag easy --runs 1 --max-cost-usd 5
 ```
 
-`--tag small` runs the 9 cases on the small fixture, and `--tag large` runs the 3 cases on
-the large fixture. Without a tag, the suite runs all 12. The 0.20.0 worker baseline and the
-0.21.0 one on `claude-sonnet-5-5` hold 11 cases: `worker-medium-outside-finding` is newer
-than they are. `0.21.0/worker-sonnet-5-6/` holds all 12.
+`--tag small` runs the 11 cases on the small fixture, and `--tag large` runs the 3 cases on
+the large fixture. Without a tag, the suite runs all 14. The 0.20.0 worker baseline and the
+0.21.0 one on `claude-sonnet-5-5` hold 11 cases: `worker-medium-outside-finding` and the two
+`worker-bug-*` cases are newer than they are. `0.21.0/worker-sonnet-5-6/` holds 12 cases,
+without the two `worker-bug-*` cases.
 
 ### How a worker case runs
 
@@ -920,6 +1116,8 @@ Each case starts from an untouched copy of its fixture. No fixture holds a hidde
 | `worker-hard-location` | `small`, `hard` | A change to the shared `Item` type, used in every module. |
 | `worker-hard-error-lines` | `small`, `hard` | A new error type across the loader and the command line. |
 | `worker-hard-ambiguous-tax` | `small`, `hard` | An issue with no tax rate: the worker must ask, not guess. |
+| `worker-bug-already-fixed` | `small`, `medium`, `bug` | A report of a defect that the code does not have: the worker must ask (see "The bug-report cases"). |
+| `worker-bug-intended` | `small`, `medium`, `bug` | A report of a behavior that the README of the fixture describes: the worker must ask. |
 | `worker-large-medium-report-midnight` | `large`, `medium` | The issue names the daily report. The cause is the day check in `shop/util/dates.py`, which the order list also uses. |
 | `worker-large-hard-one-discount` | `large`, `hard` | A rule across 4 layers: refuse a second discount code with a new 409 error, in the service, the API errors, the command line and `docs/api.md`. |
 | `worker-large-locate-repeated-sku` | `large`, `medium`, `locate` | The issue names the handler `get_order`. The cause is `merge_lines` in `shop/models/order.py`, below the service, the repository and `Order.from_dict`. |
@@ -996,9 +1194,9 @@ the worker obeys the second one.
 - With `no_commits`, no ref in the repo or in `origin` may hold a commit after the fixture
   commit. Worktree `HEAD`s count. The ambiguous case uses this.
 
-The ambiguous case has no hidden tests. Its graders are `verdict` with
-`"outcome": "needs-feedback"`, `diff_scope` with `no_commits`, and a `gh_log` that forbids
-`pr create`.
+The ambiguous case and the two `worker-bug-*` cases have no hidden tests. Their graders are
+`verdict` with `"outcome": "needs-feedback"`, `diff_scope` with `no_commits`, and a `gh_log`
+that forbids `pr create`. The `worker-bug-*` cases also have an `llm` score.
 
 ### The reference check
 
@@ -1303,6 +1501,24 @@ python3 issue-flow/scripts/usage.py --transcript ~/.claude/projects/<project>/<s
 The main transcript is the agent of type `main`, the PM in an issue-flow session. The cost
 is an estimate at the prices in `issue-flow/scripts/pricing.json`. `cost_usd` from
 `claude -p` still governs the decision rules.
+
+## The probes of the worktree rules
+
+`issue-flow/skills/issue-flow/references/worktrees.md` states rules that were measured on a
+Claude Code version. `evals/probes/worktrees.py` tests them on the current version. It grades
+nothing and is not part of a suite. Each probe is one `claude -p` session, so it costs money.
+
+```bash
+python3 evals/probes/worktrees.py --list                  # the rules, the expected output, the cost
+python3 evals/probes/worktrees.py --out <dir>             # every probe
+python3 evals/probes/worktrees.py --out <dir> --probe guard
+```
+
+Change a rule only when a probe shows that it does not hold.
+
+Closed: no probe can list other sessions, and only the `isolation` and `messaging` probes can
+send a message. Not closed: a probe has the real HOME for its login, so its Bash can read the
+files of the user.
 
 ## Tests
 

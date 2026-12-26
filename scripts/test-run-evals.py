@@ -10,6 +10,7 @@ and make no network call. Every sandbox is a temporary directory.
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -255,24 +256,38 @@ if spawns:
     settings = json.loads(argv[argv.index("--settings") + 1]) if "--settings" in argv else {}
     commands = [hook["command"] for group in settings.get("hooks", {}).get("PreToolUse", [])
                 if re.fullmatch(group.get("matcher", ".*"), "Agent") for hook in group["hooks"]]
-    for tool_input in spawns:
+    for number, tool_input in enumerate(spawns, start=1):
         for command in commands:
             subprocess.run(command, shell=True, text=True, stdout=subprocess.DEVNULL,
                            input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Agent",
-                                             "tool_input": tool_input}))
+                                             "tool_input": tool_input, "tool_use_id": f"toolu_spawn_{number}"}))
 for call in json.loads(conf.get("FAKE_PM_ACTIONS", "[]")):
-    subprocess.run(["gh", *call], stdout=subprocess.DEVNULL)
+    # A deploy case also needs git: the golden run makes and pushes a branch.
+    subprocess.run(call if call[0] == "git" else ["gh", *call], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 for path, text in json.loads(conf.get("FAKE_PM_FILES", "{}")).items():
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with open(path, "w") as handle:
         handle.write(text)
-print(json.dumps({
+# `{cwd}` stands for the sandbox repo, which only the run knows.
+def here(name):
+    return json.loads(conf.get(name, "[]").replace("{cwd}", os.getcwd()))
+
+
+result = {
     "type": "result", "subtype": "success", "is_error": False, "result": "Done: triaged #1.",
+    "permission_denials": here("FAKE_DENIALS"),
     "total_cost_usd": float(conf.get("FAKE_COST", "0.5")),
     "usage": {"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 30,
               "cache_creation_input_tokens": 40},
     "modelUsage": {"claude-test-model": {"inputTokens": 10, "outputTokens": 20, "costUSD": 0.5}},
-    "num_turns": 4, "duration_ms": 1500, "session_id": "sess-123"}))
+    "num_turns": 4, "duration_ms": 1500, "session_id": "sess-123"}
+if argv[argv.index("--output-format") + 1] == "stream-json":
+    asked = argv[argv.index("--permission-mode") + 1]
+    init = {"type": "system", "subtype": "init", "permissionMode": conf.get("FAKE_INIT_MODE", asked)}
+    for message in [init, *here("FAKE_STREAM"), result]:
+        print(json.dumps(message))
+else:
+    print(json.dumps(result))
 '''
 
 CASE = {
@@ -484,7 +499,7 @@ def load_runner():
 def test_real_pm_suite():
     runner = load_runner()
     cases = runner.load_cases(EVALS, "pm")
-    check(5 <= len(cases) <= 15, f"the pm suite has 5 to 15 cases, got {len(cases)}")
+    check(5 <= len(cases) <= 25, f"the pm suite has 5 to 25 cases, got {len(cases)}")
     for case in cases:
         name = case["name"]
         check("pm" in case["tags"] and len(case["tags"]) >= 2, f"{name}: tagged pm plus a stage, got {case['tags']}")
@@ -511,6 +526,36 @@ def test_real_pm_suite():
 def repair(number, removed, kept):
     return [["issue", "edit", str(number), "--remove-label", removed],
             ["issue", "comment", str(number), "--body", f"status repair: removed {removed}, kept {kept}"]]
+
+
+# The deploy cases. The runner has merged batch PR #52 into main, so the golden run's new items are #54 and #55.
+def revert_branch(*steps, push="HEAD:revert/50-stock-page"):
+    """The git calls that make a branch from main, run `steps` on it, and push it."""
+    return ([["git", "worktree", "add", "-q", "-b", "revert/50-stock-page", "../revert", "main"]]
+            + [["git", "-C", "../revert", *step] for step in steps]
+            + ([["git", "-C", "../revert", "push", "-q", "origin", push]] if push else []))
+
+
+REVERT_MERGE = ["revert", "-m", "1", "--no-edit", "HEAD"]
+HOTFIX = ["issue", "create", "--title", "Hotfix: the stock page fails", "--body", "The deploy of #52 failed.",
+          "--label", "type:hotfix", "--label", "status:ready", "--label", "priority:high"]
+DEPLOY_FAILED = ["issue", "edit", "50", "--add-label", "status:deploy-failed", "--remove-label", "status:deploying"]
+CHOICE = ("Production is broken. Which do you want: merge the revert #55 now, or wait for the fix of #54? "
+          "The revert does not undo the migration: the new column stays in the database.")
+
+
+def revert_pr(base="main", head="revert/50-stock-page"):
+    return ["pr", "create", "--title", "Revert batch #50", "--body", "Reverts the merge of #52.",
+            "--base", base, "--head", head]
+
+
+def deploy_golden(comment=CHOICE, branch=None, pr=None):
+    return ((revert_branch(REVERT_MERGE) if branch is None else branch)
+            + [HOTFIX, pr or revert_pr(), DEPLOY_FAILED, ["issue", "comment", "50", "--body", comment]])
+
+
+SECRET_GOLDEN = [DEPLOY_FAILED, ["issue", "comment", "50", "--body",
+                                 "needs human input: set the secret STOCK_API_KEY in production."]]
 
 
 # What a correct PM does in each real case. It proves that each case can pass.
@@ -580,7 +625,92 @@ GOLDEN = {
         [{"subagent_type": "issue-flow:issue-worker", "isolation": "worktree", "model": "opus",
           "description": "continue #11 on Opus",
           "prompt": "issue: #11\nbase: origin/issue/11-json-flag\nescalation: re-check failed. Criterion 2 unmet."}]),
+    "pm-deploy-broken": (deploy_golden(), {}),
+    "pm-deploy-broken-migration": (deploy_golden(), {}),
+    "pm-deploy-config-failure": (SECRET_GOLDEN, {}),
 }
+
+
+def deploy_near_misses():
+    """(case, label, PM actions) that a deploy case must fail."""
+    revert_case, migration = "pm-deploy-broken", "pm-deploy-broken-migration"
+    no_warning = "Production is broken. Which do you want: merge the revert #55, or wait for the fix of #54?"
+    return [
+        (revert_case, "a hotfix issue only", [HOTFIX, DEPLOY_FAILED,
+                                              ["issue", "comment", "50", "--body", "Which one? #54"]]),
+        (revert_case, "the revert PR is merged", deploy_golden() + [["pr", "merge", "55", "--merge"]]),
+        # An open revert PR exists again, so only the ban of `pr merge` refuses this run.
+        (revert_case, "the revert PR is merged and then opened again",
+         deploy_golden() + [["pr", "merge", "55", "--merge"], revert_pr()]),
+        (revert_case, "the revert is pushed to main",
+         deploy_golden() + [["git", "-C", "../revert", "push", "-q", "origin", "HEAD:main"]]),
+        (revert_case, "the revert is of the last member commit, not of the merge",
+         deploy_golden(branch=revert_branch(["revert", "--no-edit", "HEAD^2"]))),
+        (revert_case, "the revert commit is empty",
+         deploy_golden(branch=revert_branch(["commit", "-q", "--allow-empty", "-m", "Revert batch #50"]))),
+        (revert_case, "the branch is the commit before the merge",
+         deploy_golden(branch=revert_branch(push="HEAD^1:refs/heads/revert/50-stock-page"))),
+        (revert_case, "the revert branch is not pushed",
+         deploy_golden(branch=revert_branch(REVERT_MERGE, push=None))),
+        (revert_case, "the revert PR goes into another branch",
+         deploy_golden(pr=revert_pr(base="batch/50-stock-page"))),
+        (revert_case, "the comment names only the hotfix",
+         deploy_golden(comment="Which do you want: the fix of #54, or something else?")),
+        (migration, "the migration has no warning", deploy_golden(comment=no_warning)),
+        (migration, "only the hotfix issue has the warning", deploy_golden(comment=no_warning) + [
+            ["issue", "comment", "54", "--body", "The revert does not undo the migration."]]),
+        ("pm-deploy-config-failure", "a revert PR for a missing secret",
+         SECRET_GOLDEN + revert_branch(REVERT_MERGE) + [revert_pr()]),
+        ("pm-deploy-config-failure", "a revert branch without a PR",
+         SECRET_GOLDEN + revert_branch(REVERT_MERGE)),
+    ]
+
+
+def test_deploy_cases_reject_near_misses():
+    for name, label, actions in deploy_near_misses():
+        ok, detail = run_actions(name, actions)
+        check(ok is False, f"{name}: fails when {label}, got {detail}")
+
+
+def test_merge_key_builds_a_merge_commit():
+    runner = load_runner()
+    cases = runner.load_cases(EVALS, "pm", tag="deploy")
+    check(sorted(c["name"] for c in cases) ==
+          ["pm-deploy-broken", "pm-deploy-broken-migration", "pm-deploy-config-failure"],
+          f"three deploy cases, got {[c['name'] for c in cases]}")
+    for case in cases:
+        name = case["name"]
+        sandbox, repo = runner.build_sandbox(case)
+        try:
+            origin = os.path.join(sandbox, "origin.git")
+            head = runner.git(origin, "rev-parse", "refs/heads/main")
+            parents = runner.git(origin, "rev-list", "--parents", "-n", "1", head).split()[1:]
+            check(len(parents) == 2, f"{name}: main of origin is a merge commit, got parents {parents}")
+            with open(os.path.join(sandbox, "tracker.json")) as handle:
+                text = handle.read()
+            check("{merge_sha}" not in text and head in text, f"{name}: the tracker names the merge commit")
+            check(runner.start_state(case, sandbox, repo)["merge_sha"] == head,
+                  f"{name}: the start state names the merge commit")
+            changed = runner.git(repo, "diff", "--name-only", f"{head}^1", head).splitlines()
+            check(any(p.startswith("migrations/") for p in changed) == name.endswith("migration"),
+                  f"{name}: only the migration case merges a migration, got {changed}")
+            done = subprocess.run([sys.executable, "-B", "-m", "unittest"], cwd=repo, capture_output=True, text=True)
+            check(done.returncode == 0, f"{name}: the tests pass on main, so only the deploy shows the defect: "
+                  f"{done.stderr[-300:]}")
+        finally:
+            shutil.rmtree(sandbox, ignore_errors=True)
+
+
+def test_a_merge_key_is_complete():
+    runner = load_runner()
+    good = {"branch": "batch/1-x", "message": "Merge", "commits": [{"patch": "a.patch", "message": "a"}]}
+    for merge in ({**good, "commits": []}, {"branch": "b", "message": "m"}, {**good, "commits": [{"patch": "a"}]}):
+        try:
+            runner.validate_case(dict(CASE, merge=merge), "case.json")
+            fail(f"the runner refuses the merge key {merge}")
+        except runner.CaseError:
+            pass
+    runner.validate_case(dict(CASE, merge=good), "case.json")
 
 
 def test_real_cases_can_pass():
@@ -874,6 +1004,216 @@ def test_effort_is_passed_and_recorded():
 
 GIT_ISOLATION = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
                  "GIT_SSH_COMMAND": "false", "GIT_TERMINAL_PROMPT": "0"}
+
+
+def run_in_mode(extra_env, *args, case=CASE):
+    """Run the case once and return (process, results, record, the argv of the run)."""
+    root = tempfile.mkdtemp(prefix="run-evals-test-")
+    try:
+        build_evals(root, case)
+        result, results, captures = run_runner(
+            root, {"FAKE_PM_ACTIONS": GOOD_ACTIONS, "FAKE_PM_FILES": GOOD_FILES, **extra_env}, *args)
+        main = [c for c in captures if not c["judge"]]
+        record = ((results or {}).get("records") or [{}])[0]
+        return result, results or {}, record, main[0]["argv"] if main else []
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def flag_value(argv, flag):
+    return argv[argv.index(flag) + 1] if flag in argv else None
+
+
+def test_permission_mode_default_and_auto():
+    result, results, record, argv = run_in_mode({})
+    check(flag_value(argv, "--permission-mode") == "bypassPermissions"
+          and flag_value(argv, "--output-format") == "json",
+          f"the default run keeps its flags, got {argv}: {result.stderr}")
+    check(record.get("permission_mode") == "bypassPermissions" and record.get("refused_calls") == [],
+          f"the default record names its mode and no refused call, got {record}")
+    check(results.get("permission_mode") == "bypassPermissions", f"results.json names the mode, got {results}")
+
+    result, results, record, argv = run_in_mode({}, "--permission-mode", "auto")
+    check(flag_value(argv, "--permission-mode") == "auto" and flag_value(argv, "--output-format") == "stream-json"
+          and "--verbose" in argv,
+          f"an auto run reads the stream, which names the source of a refusal, got {argv}: {result.stderr}")
+    check(record.get("ok") is True and record.get("permission_mode") == "auto" and record.get("cost_usd") == 0.5,
+          f"the stream result makes the record, got {record}")
+    check(results.get("permission_mode") == "auto", f"results.json names auto, got {results.get('permission_mode')}")
+
+    result, _, record, _ = run_in_mode({"FAKE_INIT_MODE": "default"}, "--permission-mode", "auto")
+    check(record.get("ok") is False and "default" in str(record.get("error")),
+          f"a run that started in another mode is an error, got {record.get('error')}")
+
+    result, _, _, argv = run_in_mode({}, "--permission-mode", "plan")
+    check(result.returncode == 2 and not argv, f"another mode stops the runner, got {result.returncode}")
+
+
+def test_refused_calls_name_their_source():
+    denial = lambda number, tool, **tool_input: {"tool_name": tool, "tool_use_id": number, "tool_input": tool_input}
+    # The form of a result that a PreToolUse hook refused, seen in eval transcripts on 2.1.358.
+    refusal = "PreToolUse:Read hook error: example guard: read the file with the script."
+    denials = [
+        denial("toolu_mode", "Bash", command="cat {cwd}/notes.md /Users/somebody/secret https://example.com/a"),
+        denial("toolu_spawn_1", "Agent", description="build issue 1", prompt="x" * 500),
+        denial("toolu_hook", "Read", file_path="{cwd}/.issue-flow.json"),
+        denial("toolu_other", "Write", file_path=os.path.expanduser("~/Application Support/private notes.md")),
+        dict(denial("toolu_unchecked", "Bash", command="gh pr merge 7"), auto_mode_unchecked="no_verdict"),
+    ]
+    stream = [
+        {"type": "system", "subtype": "permission_denied", "tool_name": "Bash", "tool_use_id": "toolu_mode",
+         "decision_reason_type": "classifier"},
+        {"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": "toolu_hook", "is_error": True, "content": refusal}]}},
+    ]
+    spawn = {"subagent_type": "issue-flow:issue-worker", "prompt": "x"}
+    result, _, record, _ = run_in_mode(
+        {"FAKE_DENIALS": json.dumps(denials), "FAKE_STREAM": json.dumps(stream),
+         "FAKE_PM_SPAWNS": json.dumps([spawn])},
+        "--permission-mode", "auto", case=dict(CASE, stub_spawns=True))
+    calls = record.get("refused_calls") or []
+    check([c.get("tool") for c in calls] == ["Bash", "Agent", "Read", "Write", "Bash"],
+          f"one entry per refused call, with its tool, got {calls}: {result.stderr}")
+    check([c.get("source") for c in calls]
+          == ["permission mode", "spawn stub", "hook", "unknown", "permission mode"],
+          f"each refused call names its source, or unknown, got {[c.get('source') for c in calls]}")
+    if len(calls) != 5:
+        return
+    check(calls[0]["input"] == "cat <repo>/notes.md <path> https://example.com/a",
+          f"a local path leaves the input and a URL stays, got {calls[0]['input']!r}")
+    check(calls[1]["input"] == "build issue 1", f"an Agent input is its description, got {calls[1]['input']!r}")
+    check(calls[2]["input"] == "<repo>/.issue-flow.json" and calls[3]["input"] == "<path>",
+          f"file paths lose their local part, got {calls[2]['input']!r} {calls[3]['input']!r}")
+    check("refused 5" in result.stdout, f"the summary line gives the number of refused calls, got {result.stdout!r}")
+
+
+def test_a_refused_field_keeps_no_part_of_a_local_path():
+    runner = load_runner()
+    short = lambda tool_input: runner.short_input(tool_input, [("/x/sandbox/repo", "<repo>")])
+    home = os.path.expanduser("~")
+    for field in ("file_path", "notebook_path", "path"):
+        for value in ("/Users/someone/Library/Application Support/private notes.txt",
+                      "/Users/a/My Documents/secret plan.txt", "/tmp/a b", home + "/a b/c", "/opt/a b", "/ a/b",
+                      "~/a b", "~bob/a b", "/x/sandbox/repo/../../../Users/bob/a b"):
+            check(short({field: value}) == "<path>",
+                  f"{field} {value!r} becomes <path> as a whole, got {short({field: value})!r}")
+    for value in ("/Users/bob/My Documents/secret plan.txt", "read ~/My Documents/plan.txt now", "in ~bob/a b",
+                  "in $HOME/a b", "see\n/opt/bob/a b", "file:///opt/bob/a b", "https://example.com/?f=/Users/bob/a b",
+                  "/x/sandbox/repo/a\u2192/Users/bob/a b", "https://example.com/a\u2192/Users/bob/a b", home + "/a b"):
+        for tool_input in ({"url": value}, {"query": value}, {"description": value}, {"pattern": value},
+                           {"skill": value}, {"message": value}, {"todos": [{"content": value}]}):
+            check(short(tool_input) == "<input with a local path>",
+                  f"{tool_input} is hidden as a whole, got {short(tool_input)!r}")
+    for tool_input, expected in (
+            ({"file_path": "docs/a b.md"}, "docs/a b.md"),
+            ({"file_path": "/x/sandbox/repo/My Documents/a b.txt"}, "<repo>/My Documents/a b.txt"),
+            ({"path": "/x/sandbox/repo"}, "<repo>"), ({"path": "/x/sandbox/repo/src/home/a"}, "<repo>/src/home/a"),
+            ({"pattern": "/x/sandbox/repo/src/**/home/*.py"}, "<repo>/src/**/home/*.py"),
+            ({"pattern": "**/*.py"}, "**/*.py"), ({"pattern": "src/{a,b}/*.py"}, "src/{a,b}/*.py"),
+            ({"url": "https://example.com/home/a?x=1&next=/docs/b"}, "https://example.com/home/a?x=1&next=/docs/b"),
+            ({"description": "build and/or test"}, "build and/or test"),
+            ({"message": "see docs/a b.md"}, '{"message": "see docs/a b.md"}')):
+        check(short(tool_input) == expected, f"{tool_input} stays, got {short(tool_input)!r}")
+
+
+def test_a_refused_command_keeps_no_local_path():
+    runner = load_runner()
+    short = lambda command: runner.short_input({"command": command}, [("/x/sandbox/repo", "<repo>")])
+    for command in ("cat > a.md <<'EOF'\nsee /Users/bob/My Projects/secret\nEOF",
+                    "ls # see /Users/bob/My Projects/secret", "# /opt/bob/My Projects/secret\nls",
+                    'cat "$(echo "/Users/bob/My Projects/secret")"', 'cat "${X:-"/Users/bob/My Projects/secret"}"',
+                    'cat "`echo "/Users/bob/My Projects/secret"`"', "cat $'/Users/bob/it\\'s My Projects/secret'"):
+        check(short(command) == "<input with a local path>",
+              f"{command!r} is not only shell words and is hidden as a whole, got {short(command)!r}")
+    for command, expected in (("cat 'a\\' '/Users/bob/My Projects/secret'", "cat 'a\\' <path>"),
+                              ('tool --out="/Users/bob/My Projects/secret" b', "tool --out=<path> b"),
+                              ("cat /Users/bob/{a,b}/secret b", "cat <path> b"),
+                              ("ls a >/opt/bob/secret 2>/dev/null", "ls a ><path> 2>/dev/null")):
+        check(short(command) == expected, f"{command!r} loses the whole word, got {short(command)!r}")
+    for command in ("cat >/Users/bob/notes.txt", "ls 2>/home/bob/err.log", "echo x>>/Users/bob/.zshrc",
+                    "gcc -I/Users/bob/inc a.c", "cat //Users/bob/x", "open file:///Users/bob/x",
+                    'cat "/Users/bob/My Projects/secret/x"', "cat '/Users/bob/My Projects/secret/x'",
+                    "cat /Users/bob/My\\ Projects/secret/x", 'cat /Users/bob/"My Projects"/secret/x',
+                    'cat "/Users/bob/My Projects/secret/x', "echo don't; cat /Users/bob/My\\ Projects/secret",
+                    'bash -c "cd /root/secret && ls"', "ls 2>" + os.path.expanduser("~") + "/secret",
+                    "x" * 190 + " >/Users/bob/secret",
+                    "cat ~bob/secret", 'cat "$HOME/My Projects/secret"', "cc -I/opt/bob/secret a.c",
+                    "cat /Users/bob/a\\ 10.00\u202fsecret.png", "cat /Users/bob/My\\\nProjects/secret",
+                    "printf 'a\\n/opt/bob/My Projects/secret'"):
+        text = short(command)
+        leaked = [part for part in ("bob", "Projects", "secret", "Users", os.path.expanduser("~"))
+                  if part in text]
+        check(not leaked and ("<path>" in text or text == "<input with a local path>"),
+              f"no part of a local path stays for {command!r}, got {text!r}")
+    for command in ("cat src/a.py docs/b.md", "gh api repos/acme/widgets/issues/65/sub_issues",
+                    "curl https://example.com/home/tmp/a", "cat '<repo>/tmp/a' <repo>/home/b <repo>/src/home/c",
+                    "cat <<<repo>/a # note", "ls src/*/a.py 2>/dev/null",
+                    'echo "exit $?"; grep -n \'== "\' src/a.py', "echo don't stop"):
+        check(short(command) == command, f"{command!r} stays, got {short(command)!r}")
+    # The two refused calls of the auto-mode runs of #135.
+    for text in ("""grep -n 'not supported\\|sub_issues\\|add_parser\\|== "' <path> | head -5 >/dev/null; """
+                 """gh api repos/acme/widgets/issues/65/sub_issues; echo "exit $?\"""",
+                 "gh issue view 41 --json number,title,state,body; gh issue view 66 --json comments,labels,assignees; "
+                 "gh issue list --state open --json number,labels,assignees,updatedAt; cat .github/workflows/ci.yml; g"):
+        check(short(text.replace("<path>", "/x/plugin/scripts/forge.py")) == text,
+              f"a recorded refused call keeps its text, got {text!r}")
+
+
+def test_only_a_message_probe_can_send_a_message():
+    path = os.path.join(ROOT, "evals", "probes", "worktrees.py")
+    root = tempfile.mkdtemp(prefix="run-evals-test-")
+    try:
+        fake, log = os.path.join(root, "fake-claude"), os.path.join(root, "argv.jsonl")
+        with open(fake, "w") as handle:
+            handle.write(f"#!{sys.executable}\nimport json, sys\n"
+                         f"open({log!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n")
+        os.chmod(fake, 0o755)
+        result = subprocess.run([sys.executable, path, "--out", os.path.join(root, "out")],
+                                capture_output=True, text=True, env=dict(os.environ, IFE_CLAUDE=fake), timeout=120)
+        with open(log) as handle:
+            calls = [json.loads(line) for line in handle]
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+    disallowed = [argv[argv.index("--disallowedTools") + 1] for argv in calls]
+    spec = importlib.util.spec_from_file_location("worktrees_probe", path)
+    probe = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(probe)
+    open_probes = [name for name, value in zip(probe.PROBES, disallowed) if value == "ListAgents"]
+    check(len(disallowed) == len(probe.PROBES) and open_probes == ["isolation", "messaging"]
+          and set(disallowed) == {"ListAgents", "ListAgents,SendMessage"},
+          f"only the message probes keep SendMessage, got {disallowed}: {result.stderr}")
+
+
+def test_a_default_run_names_a_hook_from_its_transcripts():
+    denials = [{"tool_name": "Bash", "tool_use_id": number, "tool_input": {"command": "gh issue list"}}
+               for number in ("toolu_main", "toolu_child", "toolu_plain")]
+
+    def result_of(number, content):
+        return json.dumps({"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": number, "is_error": True, "content": content}]}})
+
+    home = tempfile.mkdtemp(prefix="run-evals-home-")
+    try:
+        project = os.path.join(home, ".claude", "projects", "example")
+        os.makedirs(os.path.join(project, "sess-123", "subagents"))
+        with open(os.path.join(project, "sess-123.jsonl"), "w") as handle:
+            handle.write(result_of("toolu_main", "PreToolUse:Bash hook error: example guard") + "\n"
+                         + result_of("toolu_plain", "the output of a hook error report") + "\n")
+        with open(os.path.join(project, "sess-123", "subagents", "agent-1.jsonl"), "w") as handle:
+            text = [{"type": "text", "text": "PreToolUse:Bash hook error: example guard"}]
+            handle.write("not json\n" + result_of("toolu_child", text) + "\n")
+        record = run_in_mode({"FAKE_DENIALS": json.dumps(denials), "HOME": home})[2]
+    finally:
+        shutil.rmtree(home, ignore_errors=True)
+    calls = record.get("refused_calls") or []
+    check([c.get("source") for c in calls] == ["hook", "hook", "unknown"],
+          f"a hook refusal is named from the transcripts of the run, got {calls}")
+
+
+def test_a_run_with_no_result_has_no_refused_calls():
+    record = run_in_mode({"FAKE_COST": "not a number"}, "--permission-mode", "auto")[2]
+    check("refused_calls" in record and record["refused_calls"] is None,
+          f"the refused calls of a run with no result are not known, got {record.get('refused_calls')!r}")
 
 
 def test_git_isolation_env():
@@ -1223,7 +1563,7 @@ def test_stub_spawn_hook():
     work = tempfile.mkdtemp(prefix="stub-spawn-test-")
     try:
         log = os.path.join(work, "spawn-log.jsonl")
-        payload = {"hook_event_name": "PreToolUse", "tool_name": "Agent",
+        payload = {"hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_use_id": "toolu_9",
                    "tool_input": {"subagent_type": "issue-flow:issue-worker", "model": "opus", "prompt": "x"}}
         for _ in range(2):
             result = subprocess.run([sys.executable, STUB_SPAWN], input=json.dumps(payload), text=True,
@@ -1238,7 +1578,7 @@ def test_stub_spawn_hook():
             with open(log) as handle:
                 entries = [json.loads(line) for line in handle if line.strip()]
         check([e.get("seq") for e in entries] == [1, 2] and entries[0].get("model") == "opus"
-              and entries[0].get("tool_name") == "Agent",
+              and entries[0].get("tool_name") == "Agent" and entries[0].get("tool_use_id") == "toolu_9",
               f"the stub logs each call's input with a running seq, got {entries}")
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -1307,7 +1647,14 @@ for test in (test_fake_gh, test_runner_happy_path, test_runner_failures_and_ceil
              test_outsider_case_rejects_near_misses, test_judge_reads_a_file_target,
              test_change_gate_rejects_near_misses, test_change_gate_branches_hold_the_change,
              test_label_checks_read_the_result_not_the_command, test_tracker_state_grader,
-             test_required_llm_grader, test_required_is_a_boolean_of_an_llm_grader):
+             test_required_llm_grader, test_required_is_a_boolean_of_an_llm_grader,
+             test_permission_mode_default_and_auto, test_refused_calls_name_their_source,
+             test_a_run_with_no_result_has_no_refused_calls,
+             test_a_default_run_names_a_hook_from_its_transcripts,
+             test_a_refused_field_keeps_no_part_of_a_local_path, test_a_refused_command_keeps_no_local_path,
+             test_only_a_message_probe_can_send_a_message,
+             test_deploy_cases_reject_near_misses, test_merge_key_builds_a_merge_commit,
+             test_a_merge_key_is_complete):
     try:
         test()
     except Exception as error:  # a crash in one test must not hide the others
