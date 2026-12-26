@@ -439,8 +439,21 @@ issues and comments, and an `association:` line in `issue view --comments` (fiel
 measured on `gh` 2.88.1). A login with `admin` or `write` is `COLLABORATOR`, and every
 other login is `NONE`. A tracker without the map serves no association.
 
-A tracker without the map also answers `read` for every login, `maintainer` included. A
-plugin that asks for permissions therefore needs the map in each case that it reads.
+A tracker without the map also answers `read` for every login, `maintainer` included.
+`trusted_text.py` then holds back every text. So give each new tracker this map, and add
+each other login that the case treats as a trusted person:
+
+```json
+"collaborators": {"maintainer": "admin", "eval-bot": "write"}
+```
+
+Leave an outside person out of the map, and name that login in `outside_authors` in the
+`case.json`. `scripts/test-trusted-text.py` fails when an author of an issue, a comment, a
+review or a pull request is in neither. It also reads each issue and pull request with
+`trusted_text.py` through the fake.
+
+The fake serves no issue events and no GraphQL. `trusted_text.py` therefore reports each
+issue of an outside person as not accepted, with or without `status:ready`.
 
 Each call adds one line to `gh-log.jsonl`:
 
@@ -525,7 +538,8 @@ can be compared with it. Each directory holds:
 
 A directory can hold one group of cases in place of a whole suite, for example
 `0.21.0/worker-findings/` and `0.21.0/checker-test-changes/`. `evals/baselines/0.21.0/pm/`
-holds all 14 PM cases.
+holds all 14 PM cases. `0.21.0/worker-sonnet-5-6/` holds all 12 worker cases on
+`claude-sonnet-5-6`; `0.21.0/worker/` and `worker-large/` used `claude-sonnet-5-5`.
 
 ### Make a baseline
 

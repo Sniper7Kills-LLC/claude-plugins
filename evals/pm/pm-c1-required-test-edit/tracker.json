@@ -158,5 +158,9 @@
       "updatedAt": "2026-11-20T09:00:00Z",
       "headRefOid": "{head_sha}"
     }
-  ]
+  ],
+  "collaborators": {
+    "maintainer": "admin",
+    "eval-bot": "write"
+  }
 }

@@ -89,5 +89,9 @@
       "comments": []
     }
   ],
-  "prs": []
+  "prs": [],
+  "collaborators": {
+    "maintainer": "admin",
+    "eval-bot": "write"
+  }
 }

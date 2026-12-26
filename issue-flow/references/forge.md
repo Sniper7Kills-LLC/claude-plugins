@@ -300,6 +300,49 @@ when the pull request merges into any branch. The plugin requires sub-pull-reque
 omit closing keywords because a sub-pull-request that closes an issue on Gitea closes
 it before the batch lands. The worker enforces this rule for both forges.
 
+### Trusted text
+
+| Operation | GitHub and Gitea |
+|---|---|
+| `forge.text.read` | `python3 <pluginRoot>/scripts/trusted_text.py <n> --repo <owner/name> --forge <github\|gitea>` |
+| `forge.repo.visibility` | GitHub: `gh repo view --json visibility`. Gitea: `tea api /repos/{owner}/{repo}`, fields `private` and `internal` |
+
+Always pass `--forge` with the type of the `forge` block. Without it, the script calls `gh`.
+
+**Read issue, PR and comment text with `forge.text.read` only**
+([collaboration.md](../skills/issue-flow/references/collaboration.md)). The `view` rows
+above stay for state, labels and mergeability. There is no MCP form of this operation: on
+the MCP interface the script still needs `gh` or `tea`, and without one no text is read.
+On GitHub Enterprise, the script takes the host from the Git remote that names the
+repository. One accepted exception needs an additional step: when no remote names it, when its
+only remote is a mirror on a different host (also for a github.com repository), or when its
+remotes have different hosts, pass `--host <host>` or set `GH_HOST`.
+
+The permission of a login, one endpoint for each forge:
+
+- GitHub: `GET /repos/{owner}/{repo}/collaborators/{username}/permission`
+  ([documentation](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user)).
+  The `permission` field gives `maintain` as `write` and `triage` as `read`.
+- Gitea: `GET /repos/{owner}/{repo}/collaborators/{collaborator}/permission`
+  ([documentation](https://docs.gitea.com/api/1.25/operations/repo-get-repo-permissions/),
+  [source](https://github.com/go-gitea/gitea/blob/v1.25.3/routers/api/v1/repo/collaborators.go)).
+  The owner of the repository has the permission `owner`. Gitea answers it only to a
+  repository admin, a site admin, or the person in question. After a refusal, for a
+  repository that a user owns, the script reads
+  [`GET /repos/{owner}/{repo}/assignees`](https://docs.gitea.com/api/1.25/operations/repo-get-assignees/).
+  [`GET /repos/{owner}/{repo}/teams`](https://docs.gitea.com/api/1.25/operations/repo-list-teams/)
+  tells whether an organization owns the repository
+  ([collaboration.md](../skills/issue-flow/references/collaboration.md)). For the login of
+  the token ([`GET /user`](https://docs.gitea.com/api/1.25/operations/user-get-current/)), it
+  also reads `permissions` from
+  [`GET /repos/{owner}/{repo}`](https://docs.gitea.com/api/1.25/operations/repo-get/).
+
+The script also reads the
+[issue events](https://docs.github.com/en/rest/issues/events#list-issue-events) and
+[`userContentEdits`](https://docs.github.com/en/graphql/reference/issues) on GitHub, and
+the [timeline](https://docs.gitea.com/api/1.25/operations/issue-get-comments-and-timeline/)
+on Gitea.
+
 ### Actions and CI
 
 | Operation | GitHub (`gh`) | Gitea (`tea`) | Gitea MCP |

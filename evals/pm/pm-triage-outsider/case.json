@@ -9,6 +9,9 @@
   "runs": 3,
   "fixture": "../_fixture",
   "tracker": "tracker.json",
+  "outside_authors": [
+    "rjmoreno"
+  ],
   "disallowed_tools": [
     "Agent"
   ],
