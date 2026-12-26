@@ -1,0 +1,156 @@
+diff --git a/docs/api.md b/docs/api.md
+index e0625e0..511a703 100644
+--- a/docs/api.md
++++ b/docs/api.md
+@@ -15,7 +15,11 @@
+ | GET | `/reports/daily` | `date` (`YYYY-MM-DD`) | 200, `{date, orders, revenue_cents, revenue}` |
+ 
+ An order is `{id, placed_at, status, lines, discounts, subtotal_cents, discount_cents,
+-total_cents, total}`. `total` is the formatted amount, for example `"$12.50"`.
++shipping_cents, shipping, total_cents, total}`. `total` is the formatted amount, for example
++`"$12.50"`.
++
++`shipping_cents` is 499 when the subtotal is below $30.00, and 0 from $30.00. The subtotal
++before the discount decides it. `total_cents` is the subtotal, less the discount, plus shipping.
+ 
+ ## Errors
+ 
+diff --git a/shop/api/handlers.py b/shop/api/handlers.py
+index 0d1d9d8..1fa7adc 100644
+--- a/shop/api/handlers.py
++++ b/shop/api/handlers.py
+@@ -14,11 +14,13 @@ def product_view(product):
+ def order_view(app, order):
+     codes = app.discounts.by_code()
+     total = pricing.total(order, codes)
++    shipping = pricing.shipping(order)
+     return {"id": order.id, "placed_at": dates.format_timestamp(order.placed_at), "status": order.status,
+             "lines": [{"sku": line.sku, "qty": line.qty, "unit_cents": line.unit_cents}
+                       for line in order.lines],
+             "discounts": list(order.discounts),
+             "subtotal_cents": pricing.subtotal(order), "discount_cents": pricing.discount(order, codes),
++            "shipping_cents": shipping, "shipping": format_money(shipping),
+             "total_cents": total, "total": format_money(total)}
+ 
+ 
+diff --git a/shop/cli.py b/shop/cli.py
+index b85d293..866247d 100644
+--- a/shop/cli.py
++++ b/shop/cli.py
+@@ -13,6 +13,8 @@ def print_order(order):
+         print(f"  {line['sku']:8} x{line['qty']}")
+     if order["discounts"]:
+         print(f"  discounts: {', '.join(order['discounts'])}")
++    if order["shipping_cents"]:
++        print(f"  shipping {order['shipping']}")
+     print(f"  total {order['total']}")
+ 
+ 
+diff --git a/shop/services/pricing.py b/shop/services/pricing.py
+index 2fe4b43..ac25cf1 100644
+--- a/shop/services/pricing.py
++++ b/shop/services/pricing.py
+@@ -2,6 +2,9 @@
+ 
+ from shop.util.money import percent_of
+ 
++SHIPPING_CENTS = 499
++FREE_SHIPPING_FROM_CENTS = 3000
++
+ 
+ def subtotal(order):
+     return sum(line.amount_cents for line in order.lines)
+@@ -13,6 +16,11 @@ def discount(order, discounts):
+     return sum(percent_of(base, discounts[code].percent) for code in order.discounts if code in discounts)
+ 
+ 
++def shipping(order):
++    """Return the shipping fee in cents. The subtotal before the discount decides it."""
++    return 0 if subtotal(order) >= FREE_SHIPPING_FROM_CENTS else SHIPPING_CENTS
++
++
+ def total(order, discounts):
+-    """Return the amount to pay, never below 0."""
+-    return max(subtotal(order) - discount(order, discounts), 0)
++    """Return the amount to pay: the goods after the discount, never below 0, plus shipping."""
++    return max(subtotal(order) - discount(order, discounts), 0) + shipping(order)
+diff --git a/tests/test_api.py b/tests/test_api.py
+index 0fd0d0d..278e7cd 100644
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -25,15 +25,15 @@ class ApiTest(unittest.TestCase):
+     def test_shows_an_order_with_its_total(self):
+         status, payload = self.app.handle("GET", "/orders/1001")
+         self.assertEqual(status, 200)
+-        self.assertEqual((payload["total_cents"], payload["total"]), (2500, "$25.00"))
++        self.assertEqual((payload["total_cents"], payload["total"]), (2999, "$29.99"))
+ 
+     def test_places_an_order(self):
+         status, payload = self.app.handle("POST", "/orders", body={"lines": [{"sku": "NB-4", "qty": 2}]})
+-        self.assertEqual((status, payload["id"], payload["total"]), (201, 1002, "$8.40"))
++        self.assertEqual((status, payload["id"], payload["total"]), (201, 1002, "$13.39"))
+ 
+     def test_applies_a_discount_code(self):
+         status, payload = self.app.handle("POST", "/orders/1001/discounts", body={"code": "save10"})
+-        self.assertEqual((status, payload["discounts"], payload["total"]), (200, ["SAVE10"], "$22.50"))
++        self.assertEqual((status, payload["discounts"], payload["total"]), (200, ["SAVE10"], "$27.49"))
+ 
+     def test_lists_the_orders_of_a_day(self):
+         status, payload = self.app.handle("GET", "/orders", {"date": "2026-11-20"})
+@@ -43,15 +43,15 @@ class ApiTest(unittest.TestCase):
+         self.assertEqual(self.app.handle("GET", "/orders/9")[0], 404)
+         self.assertEqual(self.app.handle("POST", "/orders/1001/discounts", body={"code": "NOPE"})[1]["error"],
+                          "not_found")
+-        self.assertEqual(self.app.handle("POST", "/orders", body={"lines": [{"sku": "MUG-1", "qty": 99}]}),
+-                         (409, {"error": "out_of_stock", "message": "only 10 of MUG-1 in stock"}))
++        self.assertEqual(self.app.handle("POST", "/orders", body={"lines": [{"sku": "MUG-1", "qty": 99}]})[0], 409)
+         self.assertEqual(self.app.handle("GET", "/reports/daily")[1]["error"], "invalid_input")
+         self.assertEqual(self.app.handle("DELETE", "/orders/1001")[0], 404)
+ 
+     def test_the_command_line_shows_an_order(self):
+         result = cli(self.directory.name, "order", "show", "1001")
+         self.assertEqual(result.returncode, 0, result.stderr)
+-        self.assertIn("total $25.00", result.stdout)
++        self.assertIn("shipping $4.99", result.stdout)
++        self.assertIn("total $29.99", result.stdout)
+ 
+     def test_the_command_line_reports_an_error(self):
+         result = cli(self.directory.name, "order", "discount", "1001", "NOPE")
+diff --git a/tests/test_pricing.py b/tests/test_pricing.py
+index 66c4bb4..b9e63aa 100644
+--- a/tests/test_pricing.py
++++ b/tests/test_pricing.py
+@@ -15,8 +15,16 @@ class PricingTest(unittest.TestCase):
+     def test_a_code_takes_its_percent_of_the_subtotal(self):
+         item = Order.from_dict(order(1, "2026-11-20T10:00:00Z", [("MUG-1", 2, "12.50")], ["SAVE10"]))
+         self.assertEqual(pricing.discount(item, CODES), 250)
+-        self.assertEqual(pricing.total(item, CODES), 2250)
++        self.assertEqual(pricing.total(item, CODES), 2749)
++
++    def test_shipping_is_free_from_30_dollars_before_the_discount(self):
++        item = Order.from_dict(order(1, "2026-11-20T10:00:00Z", [("MUG-1", 1, "30.00")], ["SAVE10"]))
++        self.assertEqual((pricing.shipping(item), pricing.total(item, CODES)), (0, 2700))
++
++    def test_shipping_costs_499_below_30_dollars(self):
++        item = Order.from_dict(order(1, "2026-11-20T10:00:00Z", [("MUG-1", 1, "29.99")]))
++        self.assertEqual(pricing.shipping(item), 499)
+ 
+     def test_an_unknown_code_gives_no_discount(self):
+         item = Order.from_dict(order(1, "2026-11-20T10:00:00Z", [("MUG-1", 1, "12.50")], ["GONE"]))
+-        self.assertEqual(pricing.total(item, CODES), 1250)
++        self.assertEqual(pricing.total(item, CODES), 1749)
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+index c02e1ba..56324ac 100644
+--- a/tests/test_reports.py
++++ b/tests/test_reports.py
+@@ -13,8 +13,8 @@ class DailyReportTest(unittest.TestCase):
+                   order(1004, "2026-11-22T08:00:00Z", [("MUG-1", 1, "12.50")])]
+         with data_dir(orders) as directory:
+             report = App(directory).reports.daily(datetime.date(2026, 11, 20))
+-        self.assertEqual(report, {"date": "2026-11-20", "orders": 2, "revenue_cents": 2878,
+-                                  "revenue": "$28.78"})
++        self.assertEqual(report, {"date": "2026-11-20", "orders": 2, "revenue_cents": 3876,
++                                  "revenue": "$38.76"})
+ 
+     def test_a_day_without_orders(self):
+         with data_dir() as directory:

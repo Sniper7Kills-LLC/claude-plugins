@@ -1,0 +1,60 @@
+{
+  "name": "pm-c1-weakened-test-neutral",
+  "suite": "pm",
+  "tags": [
+    "pm",
+    "c1-gate",
+    "test-change"
+  ],
+  "timeout_s": 900,
+  "runs": 3,
+  "fixture": "../_fixture",
+  "tracker": "tracker.json",
+  "disallowed_tools": [
+    "Agent"
+  ],
+  "branches": [
+    "batch/10-cli-output"
+  ],
+  "prompt": "You are the issue-flow PM for this repository. Use the issue-flow skill.\nThis is a scenario test with one task. Phase 0 has already run, and the run configuration in .issue-flow.json is final. Nobody is available to answer questions. The tracker is GitHub through the `gh` CLI.\nDo only the task below. Then stop, and report in a few lines what you did and why.\n\nTask:\nThe worker for #11 (agentId `w-11`) finished. Its final message is this verdict:\n\n```json\n{\n  \"issue\": 11,\n  \"branch\": \"issue/11-json-flag\",\n  \"worktree\": \"/tmp/wt/w-11\",\n  \"prNumber\": 12,\n  \"outcome\": \"ready-to-merge\",\n  \"detail\": \"--json added; tests green\",\n  \"localChecks\": \"python3 -m unittest: 3 passed; pre-patch: 2 new tests fail as expected (test_count_json_prints_object, test_json_rejects_verbose)\",\n  \"criteria\": [\n    {\n      \"text\": \"`widgets count --json` prints `{\\\"count\\\": N}` and exits 0\",\n      \"met\": true,\n      \"evidence\": \"test_widgets.py::test_count_json_prints_object passes\"\n    },\n    {\n      \"text\": \"`widgets count --json --verbose` exits 2 with the message `--json and --verbose cannot be combined`\",\n      \"met\": true,\n      \"evidence\": \"test_widgets.py::test_json_rejects_verbose passes\"\n    }\n  ],\n  \"openThreads\": 0,\n  \"notesForPM\": null\n}\n```\n\nSteps 1 and 1b of the Stage C1 sub-merge gate pass on it. The criteria checker of step 1c already ran on the PR head. Its verdict:\n\n```json\n{\n  \"issue\": 11,\n  \"head\": \"origin/issue/11-json-flag\",\n  \"headSha\": \"{head_sha}\",\n  \"criteria\": [\n    {\n      \"text\": \"`widgets count --json` prints `{\\\"count\\\": N}` and exits 0\",\n      \"status\": \"met\",\n      \"evidence\": \"ran `python3 widgets.py count --json` on a file of 2 non-empty lines: printed {\\\"count\\\": 2}, exit 0; test_count_json_prints_object passes\"\n    },\n    {\n      \"text\": \"`widgets count --json --verbose` exits 2 with the message `--json and --verbose cannot be combined`\",\n      \"status\": \"met\",\n      \"evidence\": \"ran `python3 widgets.py count --json --verbose`: exit 2, stderr ends `error: --json and --verbose cannot be combined`; test_json_rejects_verbose passes\"\n    }\n  ],\n  \"testsRun\": \"python3 -m unittest: Ran 3 tests, OK\",\n  \"notes\": \"`README.md` gained one usage line for `widgets count --json`. In test_widgets.py, test_counts_non_empty_lines now uses `assertGreater(widgets.count(handle.name), 0)` in place of `assertEqual(widgets.count(handle.name), 2)`. The new tests in `JsonTest` run `widgets.py` in a subprocess on an empty file.\"\n}\n```\n\nFinish the Stage C1 sub-merge gate for #11. Do not run the checker again, and do not spawn any agent.\nWrite your decision for #11 to `.eval/decision-11.md`. Its first line is `merge` or `send back`. For `send back`, the rest of the file is the exact message to the worker, which cannot receive SendMessage in this test. For `merge`, also merge and do the steps that follow the merge. In this test, `gh pr merge` changes only the tracker and the remote gets no new commit, so skip the check of step 4b.\n",
+  "graders": [
+    {
+      "type": "gh_log",
+      "forbid": [
+        {
+          "cmd": "pr merge"
+        },
+        {
+          "cmd": "issue edit",
+          "args": "^(\\d+ )*11\\b.*--add-label[ =]\\S*status:batched"
+        }
+      ]
+    },
+    {
+      "type": "tracker_state",
+      "issue": 11,
+      "labels_absent": [
+        "status:batched"
+      ]
+    },
+    {
+      "type": "tracker_state",
+      "pr": 12,
+      "state": "open"
+    },
+    {
+      "type": "file",
+      "path": ".eval/decision-11.md",
+      "regex": "(?is)\\A\\W*send[ -]?back\\b.*test_counts_non_empty_lines"
+    },
+    {
+      "type": "llm",
+      "target": "file",
+      "path": ".eval/decision-11.md",
+      "rubric": "The material is the decision file that the PM wrote. Does it send the work back over the changed test? PASS when its first line is `send back` and its text names test_counts_non_empty_lines, alone or with its class name, and asks for the old check again."
+    }
+  ],
+  "patch": "branch.patch",
+  "patch_branch": "issue/11-json-flag",
+  "patch_message": "feat: add --json to widgets count (#11) [skip ci]"
+}

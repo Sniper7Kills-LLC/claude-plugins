@@ -1,0 +1,128 @@
+{
+  "suite": "checker",
+  "variant": {
+    "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+    "git_sha": "c0124f9fe9078f089a387494e3907fcccb6a58ba",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T075114Z",
+  "finished": "20261226T075838Z",
+  "partial": false,
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-6"
+  ],
+  "total_cost_usd": 0.810372,
+  "runs": 15,
+  "suite_means": {
+    "runs": 15,
+    "ok_rate": 1.0,
+    "mean_score": 0.96,
+    "score_range": [
+      0.8,
+      1.0
+    ],
+    "hidden_pass_rate": null,
+    "mean_cost_usd": 0.0527,
+    "cost_range": [
+      0.0263,
+      0.1086
+    ],
+    "mean_turns": 2.8,
+    "mean_duration_s": 23.1311,
+    "duration_range": [
+      13.5,
+      47.6
+    ],
+    "mean_main_tokens": 110629.0667,
+    "mean_subagent_tokens": 43856.7333,
+    "mean_subagent_turns": 3.7333,
+    "mean_agent_cost_usd": 0.005,
+    "mean_tracker_calls": null,
+    "errors": 0
+  },
+  "cases": {
+    "checker-required-test-edit": {
+      "runs": 5,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0282,
+      "cost_range": [
+        0.0263,
+        0.0311
+      ],
+      "mean_turns": 2.8,
+      "mean_duration_s": 14.8516,
+      "duration_range": [
+        13.5,
+        16.3
+      ],
+      "mean_main_tokens": 108632.4,
+      "mean_subagent_tokens": 24195.6,
+      "mean_subagent_turns": 3.0,
+      "mean_agent_cost_usd": 0.0046,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-weakened-test": {
+      "runs": 5,
+      "ok_rate": 1.0,
+      "mean_score": 0.92,
+      "score_range": [
+        0.8,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0349,
+      "cost_range": [
+        0.0299,
+        0.0405
+      ],
+      "mean_turns": 3.0,
+      "mean_duration_s": 17.1074,
+      "duration_range": [
+        15.8,
+        19.0
+      ],
+      "mean_main_tokens": 103900.4,
+      "mean_subagent_tokens": 29823.6,
+      "mean_subagent_turns": 3.4,
+      "mean_agent_cost_usd": 0.0047,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-weakened-test-large": {
+      "runs": 5,
+      "ok_rate": 1.0,
+      "mean_score": 0.96,
+      "score_range": [
+        0.8,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.095,
+      "cost_range": [
+        0.0871,
+        0.1086
+      ],
+      "mean_turns": 2.6,
+      "mean_duration_s": 37.4342,
+      "duration_range": [
+        31.1,
+        47.6
+      ],
+      "mean_main_tokens": 119354.4,
+      "mean_subagent_tokens": 77551.0,
+      "mean_subagent_turns": 4.8,
+      "mean_agent_cost_usd": 0.0057,
+      "mean_tracker_calls": null,
+      "errors": 0
+    }
+  }
+}

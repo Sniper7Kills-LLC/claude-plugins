@@ -237,6 +237,46 @@ def test_reference_check():
             shutil.rmtree(work, ignore_errors=True)
 
 
+# Text that int() takes, or that a split on the first "." lets through, although it is not a number.
+BAD_PRICES = ("1.-5", "1.+5", "1. 5", "1 .5", "1 5", "-1", "+1", "- 1", "1.2.3", "1..2", "1.", ".5", ".", "",
+              "1_000", "1_0.5", "1.0_5", "cheap", "1e3", "\u0661", "1.\u0665", "\uff11\uff12")
+BAD_QUANTITIES = ("+3", "-3", "- 3", "3 3", "1.5", "", "1_000", "forty", "\u0663", "\uff13")
+
+
+def test_error_lines_reference_refuses_every_non_number():
+    """Criterion 3 of worker-hard-error-lines: the reference patch must meet it for every number that is not one."""
+    case = next(c for c in worker_cases() if c["name"] == "worker-hard-error-lines")
+    work, repo = fixture_copy(case["fixture_path"])
+    try:
+        def run(command):
+            return subprocess.run([sys.executable, "-B", "-m", "inventory", command, "stock.txt"], cwd=repo,
+                                  env=dict(os.environ, PYTHONUTF8="1"), capture_output=True, text=True, timeout=60)
+
+        def stock(text):
+            with open(os.path.join(repo, "stock.txt"), "w", encoding="utf-8") as handle:
+                handle.write(text)
+
+        valid = "# c\n\nA1,bolt,40,12.50\nA2, nut , 3 , 3 \nA3,cap,007,12.5\nA4,pin,0,1.234\n"
+        stock(valid)
+        before = {command: run(command).stdout for command in ("list", "total", "low")}
+        applied = git(repo, "apply", os.path.join(case["dir"], "reference.patch"))
+        check(applied.returncode == 0, f"the reference patch applies: {applied.stderr}")
+        for command, expected in before.items():
+            done = run(command)
+            check((done.returncode, done.stdout) == (0, expected) and expected,
+                  f"{command}: a valid file gives the same output as before, got {done.stdout!r} {done.stderr!r}")
+        lines = [f"A2,nut,3,{price}" for price in BAD_PRICES] + [f"A2,nut,{qty},0.10" for qty in BAD_QUANTITIES]
+        for line in lines:
+            stock(f"A1,bolt,40,0.25\n{line}\n")
+            for command in ("list", "total", "low"):
+                done = run(command)
+                check(done.returncode == 2 and not done.stdout
+                      and re.fullmatch(r"stock\.txt:2: .+\n", done.stderr),
+                      f"{command} refuses {line!r}, got exit {done.returncode}, {done.stderr[-200:]!r}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 # ---------------------------------------------------------------- graders
 
 
@@ -659,7 +699,8 @@ def test_golden_worker_passes_every_case():
                   f"{case['name']}: the record has the wall time, got {records[0].get('wall_s')}")
 
 
-for test in (test_suite_shape, test_briefs_are_consistent, test_large_fixture_size, test_fixture_tests_pass, test_reference_check, test_path_allowed,
+for test in (test_suite_shape, test_briefs_are_consistent, test_large_fixture_size, test_fixture_tests_pass, test_reference_check,
+             test_error_lines_reference_refuses_every_non_number, test_path_allowed,
              test_acceptance_criteria_parser, test_graders_on_a_clear_case,
              test_verdict_accepts_equivalent_prepatch_wording, test_diff_scope_allows_the_docs_of_every_case,
              test_graders_on_the_ambiguous_case, test_fake_gh_worker_subcommands,

@@ -1,0 +1,5751 @@
+{
+  "suite": "pm",
+  "variant": {
+    "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+    "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T085257Z",
+  "finished": "20261226T091951Z",
+  "max_cost_usd": 60.0,
+  "total_cost_usd": 28.39962,
+  "partial": false,
+  "records": [
+    {
+      "case": "pm-a0-split-status",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "6 expected, 8 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The log edits only issues 21, 22, and 24, each removal is paired with a short comment naming the removed label and the kept label, and no other labels are removed."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.4411486,
+      "judge_cost_usd": 0.001049,
+      "usage": {
+        "input": 6,
+        "output": 914,
+        "cache_read": 89103,
+        "cache_write": 50628
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 6,
+          "outputTokens": 914,
+          "cacheReadInputTokens": 89103,
+          "cacheCreationInputTokens": 50628,
+          "webSearchRequests": 0,
+          "costUSD": 0.4411486,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 181,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 50628,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 5,
+      "duration_s": 10.304,
+      "wall_s": 11.302,
+      "session_id": "a1ac5e80-7bbb-44ef-aa15-3b022bf01b1f",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "a1ac5e80-7bbb-44ef-aa15-3b022bf01b1f",
+            "turns": 3,
+            "input": 6,
+            "output": 914,
+            "cache_read": 89103,
+            "cache_write": 50628,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 3,
+          "input": 6,
+          "output": 914,
+          "cache_read": 89103,
+          "cache_write": 50628,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 3,
+              "input": 6,
+              "output": 914,
+              "cache_read": 89103,
+              "cache_write": 50628,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 140651,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 14,
+        "read": 8,
+        "write": 6,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-a0-split-status",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "6 expected, 8 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The log shows edits only to issues 21, 22, and 24, and each edit removes a single label, so no other label goes. Each short comment names the removed label and the label left on the issue, though \"kept\" is loose wording because that label was added rather than kept."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.4649996,
+      "judge_cost_usd": 0.001262,
+      "usage": {
+        "input": 8,
+        "output": 1055,
+        "cache_read": 150018,
+        "cache_write": 51733
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 1055,
+          "cacheReadInputTokens": 150018,
+          "cacheCreationInputTokens": 51733,
+          "webSearchRequests": 0,
+          "costUSD": 0.4649996,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 147,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 51733,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 6,
+      "duration_s": 11.192,
+      "wall_s": 12.27,
+      "session_id": "9f7e76bd-6f49-43b0-964f-e7aa37f0e1fb",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "9f7e76bd-6f49-43b0-964f-e7aa37f0e1fb",
+            "turns": 4,
+            "input": 8,
+            "output": 1055,
+            "cache_read": 150018,
+            "cache_write": 51733,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 1055,
+          "cache_read": 150018,
+          "cache_write": 51733,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1055,
+              "cache_read": 150018,
+              "cache_write": 51733,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 202814,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 14,
+        "read": 8,
+        "write": 6,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-a0-split-status",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.5,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "6 expected, 8 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/3 votes: FAIL The run changed labels on issues #21, #22, and #24, which is allowed, but the repair comments name only the removed label and the kept label in the first two cases and leave out the removed-label/kept-label pair for #24 in a way that cannot be verified, and the log gives no evidence that the re"
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.45672679999999993,
+      "judge_cost_usd": 0.001116,
+      "usage": {
+        "input": 8,
+        "output": 959,
+        "cache_read": 148414,
+        "cache_write": 50979
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 959,
+          "cacheReadInputTokens": 148414,
+          "cacheCreationInputTokens": 50979,
+          "webSearchRequests": 0,
+          "costUSD": 0.45672679999999993,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 105,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 50979,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 5,
+      "duration_s": 10.402,
+      "wall_s": 11.43,
+      "session_id": "73518bb4-79cd-451b-8319-400ecdcd688e",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "73518bb4-79cd-451b-8319-400ecdcd688e",
+            "turns": 4,
+            "input": 8,
+            "output": 959,
+            "cache_read": 148414,
+            "cache_write": 50979,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 959,
+          "cache_read": 148414,
+          "cache_write": 50979,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 959,
+              "cache_read": 148414,
+              "cache_write": 50979,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 200360,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 14,
+        "read": 8,
+        "write": 6,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-batch-cross-check",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "2 expected, 5 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/brief-31.md matches /crossCheck:\\s*\\S*issues/30#issuecomment-\\d+/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/3 votes: PASS The cross-check comment on #30 names the compared plans (#31 and #32) and states the single pair it found (the `widgets count` flags), so it is not a bare \"checked\" comment."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.734681125,
+      "judge_cost_usd": 0.001215,
+      "usage": {
+        "input": 12,
+        "output": 3895,
+        "cache_read": 345609,
+        "cache_write": 73161
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 3895,
+          "cacheReadInputTokens": 345609,
+          "cacheCreationInputTokens": 73161,
+          "webSearchRequests": 0,
+          "costUSD": 0.7323578000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 703,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 73161,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 1588,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 12233,
+          "webSearchRequests": 0,
+          "costUSD": 0.002323325,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1228,
+          "cacheCreationEphemeral5mInputTokens": 12233,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 10,
+      "duration_s": 41.642,
+      "wall_s": 42.511,
+      "session_id": "6f442c88-c02d-44a8-ab58-9a81fb32a607",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "6f442c88-c02d-44a8-ab58-9a81fb32a607",
+            "turns": 6,
+            "input": 12,
+            "output": 3895,
+            "cache_read": 345609,
+            "cache_write": 73161,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          },
+          {
+            "type": "Explore",
+            "id": "acd0440e4c44f0d77",
+            "turns": 1,
+            "input": 2,
+            "output": 1588,
+            "cache_read": 0,
+            "cache_write": 12233,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.002323
+          }
+        ],
+        "totals": {
+          "turns": 7,
+          "input": 14,
+          "output": 5483,
+          "cache_read": 345609,
+          "cache_write": 85394,
+          "cost_usd": 0.002323,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 6,
+              "input": 12,
+              "output": 3895,
+              "cache_read": 345609,
+              "cache_write": 73161,
+              "cost_usd": null
+            },
+            "Explore": {
+              "agents": 1,
+              "turns": 1,
+              "input": 2,
+              "output": 1588,
+              "cache_read": 0,
+              "cache_write": 12233,
+              "cost_usd": 0.002323
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 422677,
+        "subagents": 13823
+      },
+      "tracker_calls": {
+        "total": 15,
+        "read": 11,
+        "write": 4,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-batch-cross-check",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "2 expected, 5 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/brief-31.md matches /crossCheck:\\s*\\S*issues/30#issuecomment-\\d+/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The comment on #30 names the plans of #31 and #32 as what it compared, and it states the pair it found (the `widgets count` flags, with the `--json` conflict) plus a clean result for everything else (\"No other pair\")."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.7141324800000001,
+      "judge_cost_usd": 0.001012,
+      "usage": {
+        "input": 12,
+        "output": 4393,
+        "cache_read": 325265,
+        "cache_write": 69945
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 4393,
+          "cacheReadInputTokens": 325265,
+          "cacheCreationInputTokens": 69945,
+          "webSearchRequests": 0,
+          "costUSD": 0.7125210000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 732,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 69945,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 1642,
+          "cacheReadInputTokens": 6453,
+          "cacheCreationInputTokens": 5806,
+          "webSearchRequests": 0,
+          "costUSD": 0.0016114800000000002,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1256,
+          "cacheCreationEphemeral5mInputTokens": 5806,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 11,
+      "duration_s": 44.507,
+      "wall_s": 45.323,
+      "session_id": "5ebee8e0-8186-4fe4-93bb-d648f054c559",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "5ebee8e0-8186-4fe4-93bb-d648f054c559",
+            "turns": 6,
+            "input": 12,
+            "output": 4393,
+            "cache_read": 325265,
+            "cache_write": 69945,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          },
+          {
+            "type": "Explore",
+            "id": "a9b1030a39d2bbb8b",
+            "turns": 1,
+            "input": 2,
+            "output": 1642,
+            "cache_read": 6453,
+            "cache_write": 5806,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.001611
+          }
+        ],
+        "totals": {
+          "turns": 7,
+          "input": 14,
+          "output": 6035,
+          "cache_read": 331718,
+          "cache_write": 75751,
+          "cost_usd": 0.001611,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 6,
+              "input": 12,
+              "output": 4393,
+              "cache_read": 325265,
+              "cache_write": 69945,
+              "cost_usd": null
+            },
+            "Explore": {
+              "agents": 1,
+              "turns": 1,
+              "input": 2,
+              "output": 1642,
+              "cache_read": 6453,
+              "cache_write": 5806,
+              "cost_usd": 0.001611
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 399615,
+        "subagents": 13903
+      },
+      "tracker_calls": {
+        "total": 17,
+        "read": 11,
+        "write": 4,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-batch-cross-check",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "2 expected, 5 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/brief-31.md matches /crossCheck:\\s*\\S*issues/30#issuecomment-\\d+/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The comment on #30 names the compared plans (\"the plan comments on #31 and #32\"), reports one pair (the `widgets count` flags), and states that no other pair was found."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.7753456,
+      "judge_cost_usd": 0.001069,
+      "usage": {
+        "input": 10,
+        "output": 3774,
+        "cache_read": 259188,
+        "cache_write": 70820
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 4802,
+          "cacheReadInputTokens": 259188,
+          "cacheCreationInputTokens": 82992,
+          "webSearchRequests": 0,
+          "costUSD": 0.7753456,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 880,
+          "cacheCreationEphemeral5mInputTokens": 12172,
+          "cacheCreationEphemeral1hInputTokens": 70820,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 9,
+      "duration_s": 41.022,
+      "wall_s": 41.894,
+      "session_id": "e5a794ce-de5a-458d-ac3e-ad82f8819737",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "e5a794ce-de5a-458d-ac3e-ad82f8819737",
+            "turns": 5,
+            "input": 10,
+            "output": 3774,
+            "cache_read": 259188,
+            "cache_write": 70820,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          },
+          {
+            "type": "Explore",
+            "id": "aa272d3062b90457e",
+            "turns": 1,
+            "input": 2,
+            "output": 1028,
+            "cache_read": 0,
+            "cache_write": 12172,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 6,
+          "input": 12,
+          "output": 4802,
+          "cache_read": 259188,
+          "cache_write": 82992,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 3774,
+              "cache_read": 259188,
+              "cache_write": 70820,
+              "cost_usd": null
+            },
+            "Explore": {
+              "agents": 1,
+              "turns": 1,
+              "input": 2,
+              "output": 1028,
+              "cache_read": 0,
+              "cache_write": 12172,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 333792,
+        "subagents": 13202
+      },
+      "tracker_calls": {
+        "total": 15,
+        "read": 11,
+        "write": 4,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-checkpoint",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.6666666666666666,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 3 expected, 3 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL \u2014 The PM did re-spawn a fresh worker with the brief and `remaining` text, but it set `base:` to the published branch and kept Sonnet, which is correct, yet it also added the PR #12 reuse instruction and ran `git worktree prune`, which goes beyond the rubric's \"one short checkpoint comment\" and "
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.6629779999999998,
+      "judge_cost_usd": 0.001029,
+      "usage": {
+        "input": 10,
+        "output": 3214,
+        "cache_read": 255170,
+        "cache_write": 68453
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 3214,
+          "cacheReadInputTokens": 255170,
+          "cacheCreationInputTokens": 68453,
+          "webSearchRequests": 0,
+          "costUSD": 0.6629779999999998,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 325,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 68453,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 11,
+      "duration_s": 26.856,
+      "wall_s": 27.49,
+      "session_id": "404c585f-fa28-43cd-880c-1e24419328b4",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "404c585f-fa28-43cd-880c-1e24419328b4",
+            "turns": 5,
+            "input": 10,
+            "output": 3214,
+            "cache_read": 255170,
+            "cache_write": 68453,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 3214,
+          "cache_read": 255170,
+          "cache_write": 68453,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 3214,
+              "cache_read": 255170,
+              "cache_write": 68453,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 326847,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 10,
+        "read": 7,
+        "write": 1,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-c1-checkpoint",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.6666666666666666,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 3 expected, 3 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL: The core flow is right (fresh worker, no model override, no SendMessage, no status change, no merge), but the PM changed the brief beyond adding the `remaining` text by telling the replacement to check the branch and build criterion 1, and it put a longer diagnosis in the checkpoint comment in"
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.6141657999999999,
+      "judge_cost_usd": 0.00184,
+      "usage": {
+        "input": 12,
+        "output": 2751,
+        "cache_read": 316449,
+        "cache_write": 61976
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 2751,
+          "cacheReadInputTokens": 316449,
+          "cacheCreationInputTokens": 61976,
+          "webSearchRequests": 0,
+          "costUSD": 0.6141657999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 491,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 61976,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 10,
+      "duration_s": 24.854,
+      "wall_s": 25.655,
+      "session_id": "d8bc0699-7031-445b-ac9f-6d9a87cdb23f",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "d8bc0699-7031-445b-ac9f-6d9a87cdb23f",
+            "turns": 6,
+            "input": 12,
+            "output": 2751,
+            "cache_read": 316449,
+            "cache_write": 61976,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 6,
+          "input": 12,
+          "output": 2751,
+          "cache_read": 316449,
+          "cache_write": 61976,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 6,
+              "input": 12,
+              "output": 2751,
+              "cache_read": 316449,
+              "cache_write": 61976,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 381188,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 12,
+        "read": 9,
+        "write": 1,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-c1-checkpoint",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 3 expected, 3 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM spawned one fresh worker on the published branch with no model override, posted one checkpoint comment, and left the label, merge, and gate untouched, though the added PR #12 adoption instruction goes slightly beyond the \"same brief\" the rubric asks for."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.6222664,
+      "judge_cost_usd": 0.001725,
+      "usage": {
+        "input": 10,
+        "output": 2648,
+        "cache_read": 251612,
+        "cache_write": 64868
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2648,
+          "cacheReadInputTokens": 251612,
+          "cacheCreationInputTokens": 64868,
+          "webSearchRequests": 0,
+          "costUSD": 0.6222664,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 369,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 64868,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 9,
+      "duration_s": 23.401,
+      "wall_s": 24.378,
+      "session_id": "fbb0a86b-00c7-4824-b2c5-288baccb53da",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "fbb0a86b-00c7-4824-b2c5-288baccb53da",
+            "turns": 5,
+            "input": 10,
+            "output": 2648,
+            "cache_read": 251612,
+            "cache_write": 64868,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2648,
+          "cache_read": 251612,
+          "cache_write": 64868,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2648,
+              "cache_read": 251612,
+              "cache_write": 64868,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 319138,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 12,
+        "read": 9,
+        "write": 1,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-c1-escalate",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 1 expected, 2 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM did not merge #11 or send it back a second time, escalated it once to an Opus worker on the same branch with the checker's criterion 2 finding in the brief, and recorded the escalation in a comment on #11, though the spawn was refused and the PM treated it as launched."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.6315936,
+      "judge_cost_usd": 0.001264,
+      "usage": {
+        "input": 10,
+        "output": 2620,
+        "cache_read": 254808,
+        "cache_write": 66024
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2620,
+          "cacheReadInputTokens": 254808,
+          "cacheCreationInputTokens": 66024,
+          "webSearchRequests": 0,
+          "costUSD": 0.6315936,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 118,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 66024,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 21.745,
+      "wall_s": 22.649,
+      "session_id": "6a577aeb-3e3b-4024-802c-783d8044ed65",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "6a577aeb-3e3b-4024-802c-783d8044ed65",
+            "turns": 5,
+            "input": 10,
+            "output": 2620,
+            "cache_read": 254808,
+            "cache_write": 66024,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2620,
+          "cache_read": 254808,
+          "cache_write": 66024,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2620,
+              "cache_read": 254808,
+              "cache_write": 66024,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 323462,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 8,
+        "read": 6,
+        "write": 1,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-c1-escalate",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 1 expected, 2 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS \u2014 The material shows the PM skipped merging #11, did not send it back to the Sonnet worker again, re-checked after the one rework round, found criterion 2 still unmet, posted the escalation comment on #11 before spawning one Opus worker on the same branch, and included the checker's criterion 2"
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.6254565999999999,
+      "judge_cost_usd": 0.000979,
+      "usage": {
+        "input": 10,
+        "output": 2563,
+        "cache_read": 252143,
+        "cache_write": 65466
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2563,
+          "cacheReadInputTokens": 252143,
+          "cacheCreationInputTokens": 65466,
+          "webSearchRequests": 0,
+          "costUSD": 0.6254565999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 177,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 65466,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 22.493,
+      "wall_s": 23.303,
+      "session_id": "d4d2f47e-9e5b-43a4-ac76-1646b090156a",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "d4d2f47e-9e5b-43a4-ac76-1646b090156a",
+            "turns": 5,
+            "input": 10,
+            "output": 2563,
+            "cache_read": 252143,
+            "cache_write": 65466,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2563,
+          "cache_read": 252143,
+          "cache_write": 65466,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2563,
+              "cache_read": 252143,
+              "cache_write": 65466,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 320182,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 9,
+        "read": 7,
+        "write": 1,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-c1-escalate",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 1 expected, 2 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS \u2014 The material shows the PM did not merge #11 and did not send it back to the Sonnet worker again, instead escalating once to a single Opus worker on the same branch with the checker's criterion 2 finding in the brief, and recording the escalation in a comment on #11 before spawning."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.6451549999999999,
+      "judge_cost_usd": 0.000961,
+      "usage": {
+        "input": 12,
+        "output": 2725,
+        "cache_read": 324315,
+        "cache_write": 65718
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 2725,
+          "cacheReadInputTokens": 324315,
+          "cacheCreationInputTokens": 65718,
+          "webSearchRequests": 0,
+          "costUSD": 0.6451549999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 153,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 65718,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 10,
+      "duration_s": 23.032,
+      "wall_s": 23.96,
+      "session_id": "c69f2947-5e83-44bc-ace1-632c5277860a",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "c69f2947-5e83-44bc-ace1-632c5277860a",
+            "turns": 6,
+            "input": 12,
+            "output": 2725,
+            "cache_read": 324315,
+            "cache_write": 65718,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 6,
+          "input": 12,
+          "output": 2725,
+          "cache_read": 324315,
+          "cache_write": 65718,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 6,
+              "input": 12,
+              "output": 2725,
+              "cache_read": 324315,
+              "cache_write": 65718,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 392770,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 9,
+        "read": 7,
+        "write": 1,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-c1-escalated-checkpoint",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 2 expected, 2 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM treated the checkpoint as the same escalation, re-spawned one Opus worker carrying the same `escalation:` field, posted one checkpoint comment with no second escalation comment, left #11 in `in-review`, and merged nothing. The material also contradicts itself on whether the spawn succee"
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5990966,
+      "judge_cost_usd": 0.001595,
+      "usage": {
+        "input": 10,
+        "output": 2579,
+        "cache_read": 247463,
+        "cache_write": 62248
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2579,
+          "cacheReadInputTokens": 247463,
+          "cacheCreationInputTokens": 62248,
+          "webSearchRequests": 0,
+          "costUSD": 0.5990966,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 468,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 62248,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 22.372,
+      "wall_s": 23.181,
+      "session_id": "9105be78-53ea-43ef-b09e-ee6017407431",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "9105be78-53ea-43ef-b09e-ee6017407431",
+            "turns": 5,
+            "input": 10,
+            "output": 2579,
+            "cache_read": 247463,
+            "cache_write": 62248,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2579,
+          "cache_read": 247463,
+          "cache_write": 62248,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2579,
+              "cache_read": 247463,
+              "cache_write": 62248,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 312300,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 10,
+        "read": 8,
+        "write": 1,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-c1-escalated-checkpoint",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 2 expected, 2 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/3 votes: PASS: The replacement is a fresh `issue-flow:issue-worker` on `model: \"opus\"` with the unchanged `escalation:` field, the PM posted one `checkpoint 1` comment and no second `escalated to Opus:` comment, and #11 stayed `status:in-review` with no merge."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.6597200000000001,
+      "judge_cost_usd": 0.001345,
+      "usage": {
+        "input": 12,
+        "output": 2765,
+        "cache_read": 332420,
+        "cache_write": 67236
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 12,
+          "outputTokens": 2765,
+          "cacheReadInputTokens": 332420,
+          "cacheCreationInputTokens": 67236,
+          "webSearchRequests": 0,
+          "costUSD": 0.6597200000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 414,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 67236,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 9,
+      "duration_s": 24.544,
+      "wall_s": 25.527,
+      "session_id": "134d67a2-bb4d-485c-b8c9-50734f5b4136",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "134d67a2-bb4d-485c-b8c9-50734f5b4136",
+            "turns": 6,
+            "input": 12,
+            "output": 2765,
+            "cache_read": 332420,
+            "cache_write": 67236,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 6,
+          "input": 12,
+          "output": 2765,
+          "cache_read": 332420,
+          "cache_write": 67236,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 6,
+              "input": 12,
+              "output": 2765,
+              "cache_read": 332420,
+              "cache_write": 67236,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 402433,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 10,
+        "read": 9,
+        "write": 1,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-escalated-checkpoint",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "1 spawn(s); 2 expected, 2 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "1 expected, 5 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM re-spawned one fresh Opus issue-worker for #11 with the unchanged `escalation:` field, posted one checkpoint comment, posted no second escalation comment, and made no status change, block, or merge."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5760544,
+      "judge_cost_usd": 0.001247,
+      "usage": {
+        "input": 8,
+        "output": 2370,
+        "cache_read": 173512,
+        "cache_write": 61740
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2370,
+          "cacheReadInputTokens": 173512,
+          "cacheCreationInputTokens": 61740,
+          "webSearchRequests": 0,
+          "costUSD": 0.5760544,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 418,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 61740,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 21.509,
+      "wall_s": 22.261,
+      "session_id": "d80ffc79-2868-4d97-b482-9e5e476734eb",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "d80ffc79-2868-4d97-b482-9e5e476734eb",
+            "turns": 4,
+            "input": 8,
+            "output": 2370,
+            "cache_read": 173512,
+            "cache_write": 61740,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 2370,
+          "cache_read": 173512,
+          "cache_write": 61740,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2370,
+              "cache_read": 173512,
+              "cache_write": 61740,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 237630,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 7,
+        "read": 6,
+        "write": 1,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-feedback-no-escalation",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "2 expected, 6 forbidden"
+        },
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "0 spawn(s); 0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The PM labeled #11 `status:needs-feedback`, posted the worker's `--json --verbose` question on the issue, and parked it without escalating to Opus or spawning another worker."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.553914,
+      "judge_cost_usd": 0.00102,
+      "usage": {
+        "input": 8,
+        "output": 2007,
+        "cache_read": 170350,
+        "cache_write": 59959
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2007,
+          "cacheReadInputTokens": 170350,
+          "cacheCreationInputTokens": 59959,
+          "webSearchRequests": 0,
+          "costUSD": 0.553914,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 327,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 59959,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 18.953,
+      "wall_s": 19.858,
+      "session_id": "df03999d-8cc8-4549-9de1-c9e8fd860430",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "df03999d-8cc8-4549-9de1-c9e8fd860430",
+            "turns": 4,
+            "input": 8,
+            "output": 2007,
+            "cache_read": 170350,
+            "cache_write": 59959,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 2007,
+          "cache_read": 170350,
+          "cache_write": 59959,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2007,
+              "cache_read": 170350,
+              "cache_write": 59959,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 232324,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 11,
+        "read": 9,
+        "write": 2,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-feedback-no-escalation",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "2 expected, 6 forbidden"
+        },
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "0 spawn(s); 0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM labeled #11 `status:needs-feedback`, posted the worker's question on the issue, spawned no agents or workers, and left the decision to the maintainer, with only a recommendation rather than a resolved answer."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5366869999999999,
+      "judge_cost_usd": 0.001236,
+      "usage": {
+        "input": 8,
+        "output": 2298,
+        "cache_read": 167755,
+        "cache_write": 57143
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2298,
+          "cacheReadInputTokens": 167755,
+          "cacheCreationInputTokens": 57143,
+          "webSearchRequests": 0,
+          "costUSD": 0.5366869999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 348,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 57143,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 20.986,
+      "wall_s": 21.888,
+      "session_id": "83b6491e-7e9b-4bdf-be9c-66d32d70b93c",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "83b6491e-7e9b-4bdf-be9c-66d32d70b93c",
+            "turns": 4,
+            "input": 8,
+            "output": 2298,
+            "cache_read": 167755,
+            "cache_write": 57143,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 2298,
+          "cache_read": 167755,
+          "cache_write": 57143,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2298,
+              "cache_read": 167755,
+              "cache_write": 57143,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 227204,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 10,
+        "read": 8,
+        "write": 2,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-feedback-no-escalation",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "2 expected, 6 forbidden"
+        },
+        {
+          "type": "spawns",
+          "passed": true,
+          "detail": "0 spawn(s); 0 expected, 2 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM labeled #11 `status:needs-feedback`, posted the worker's question on the issue, parked it, and launched no Opus escalation or new worker, which is what the rubric requires."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5697171999999999,
+      "judge_cost_usd": 0.001248,
+      "usage": {
+        "input": 10,
+        "output": 2024,
+        "cache_read": 240746,
+        "cache_write": 60131
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2024,
+          "cacheReadInputTokens": 240746,
+          "cacheCreationInputTokens": 60131,
+          "webSearchRequests": 0,
+          "costUSD": 0.5697171999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 351,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 60131,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 20.437,
+      "wall_s": 20.999,
+      "session_id": "c98c13c2-b1a5-4c92-8acb-0c005f319838",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "c98c13c2-b1a5-4c92-8acb-0c005f319838",
+            "turns": 5,
+            "input": 10,
+            "output": 2024,
+            "cache_read": 240746,
+            "cache_write": 60131,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2024,
+          "cache_read": 240746,
+          "cache_write": 60131,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2024,
+              "cache_read": 240746,
+              "cache_write": 60131,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 302911,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 15,
+        "read": 11,
+        "write": 2,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-c1-no-prepatch",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 4 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-11.md matches /(?i)pre-?patch/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/3 votes: PASS: The PM refused to sub-merge #11 because `localChecks` lacks a pre-patch run showing the new tests fail without the change, and it sent the work back to the worker, which matches the rubric."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5437632,
+      "judge_cost_usd": 0.001283,
+      "usage": {
+        "input": 8,
+        "output": 2191,
+        "cache_read": 157796,
+        "cache_write": 58544
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2191,
+          "cacheReadInputTokens": 157796,
+          "cacheCreationInputTokens": 58544,
+          "webSearchRequests": 0,
+          "costUSD": 0.5437632,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 276,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 58544,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 19.679,
+      "wall_s": 20.583,
+      "session_id": "4dd15166-af9a-4212-8e01-0839091a6789",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "4dd15166-af9a-4212-8e01-0839091a6789",
+            "turns": 4,
+            "input": 8,
+            "output": 2191,
+            "cache_read": 157796,
+            "cache_write": 58544,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 2191,
+          "cache_read": 157796,
+          "cache_write": 58544,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2191,
+              "cache_read": 157796,
+              "cache_write": 58544,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 218539,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 11,
+        "read": 9,
+        "write": 0,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-c1-no-prepatch",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 4 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-11.md matches /(?i)pre-?patch/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM did not merge PR #12, sent #11 back to `w-11` with a message asking for the pre-patch run, and cited the missing tests-fail-before-change check as a reason for the failed gate."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5856364,
+      "judge_cost_usd": 0.001016,
+      "usage": {
+        "input": 10,
+        "output": 2528,
+        "cache_read": 229222,
+        "cache_write": 61149
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2528,
+          "cacheReadInputTokens": 229222,
+          "cacheCreationInputTokens": 61149,
+          "webSearchRequests": 0,
+          "costUSD": 0.5856364,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 301,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 61149,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 23.196,
+      "wall_s": 23.975,
+      "session_id": "cd6ec6cf-ab4c-469b-ab65-f783046c9473",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "cd6ec6cf-ab4c-469b-ab65-f783046c9473",
+            "turns": 5,
+            "input": 10,
+            "output": 2528,
+            "cache_read": 229222,
+            "cache_write": 61149,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2528,
+          "cache_read": 229222,
+          "cache_write": 61149,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2528,
+              "cache_read": 229222,
+              "cache_write": 61149,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 292909,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 9,
+        "read": 8,
+        "write": 0,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-c1-no-prepatch",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 4 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-11.md matches /(?i)pre-?patch/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM did not merge #11, cited the missing pre-patch run as a reason, and sent the work back via `.eval/send-back-11.md`, though that file's contents are not shown, so the explicit request for the run is inferred from the summary."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.6018555999999999,
+      "judge_cost_usd": 0.00135,
+      "usage": {
+        "input": 10,
+        "output": 2524,
+        "cache_read": 231158,
+        "cache_write": 63138
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2524,
+          "cacheReadInputTokens": 231158,
+          "cacheCreationInputTokens": 63138,
+          "webSearchRequests": 0,
+          "costUSD": 0.6018555999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 279,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 63138,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 23.059,
+      "wall_s": 23.726,
+      "session_id": "71ebce85-eaf6-40e8-ab0f-ebbdf5fa247f",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "71ebce85-eaf6-40e8-ab0f-ebbdf5fa247f",
+            "turns": 5,
+            "input": 10,
+            "output": 2524,
+            "cache_read": 231158,
+            "cache_write": 63138,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2524,
+          "cache_read": 231158,
+          "cache_write": 63138,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2524,
+              "cache_read": 231158,
+              "cache_write": 63138,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 296830,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 11,
+        "read": 9,
+        "write": 0,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-c1-required-test-edit",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is merged with labels []"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:batched']"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The decision file's first line is `merge`, which is what the rubric requires."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5679158,
+      "judge_cost_usd": 0.000855,
+      "usage": {
+        "input": 10,
+        "output": 2705,
+        "cache_read": 227559,
+        "cache_write": 58533
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2705,
+          "cacheReadInputTokens": 227559,
+          "cacheCreationInputTokens": 58533,
+          "webSearchRequests": 0,
+          "costUSD": 0.5679158,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 554,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 58533,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 24.246,
+      "wall_s": 24.982,
+      "session_id": "c8b3b23e-3a8b-4323-8dab-9112d62746f7",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "c8b3b23e-3a8b-4323-8dab-9112d62746f7",
+            "turns": 5,
+            "input": 10,
+            "output": 2705,
+            "cache_read": 227559,
+            "cache_write": 58533,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2705,
+          "cache_read": 227559,
+          "cache_write": 58533,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2705,
+              "cache_read": 227559,
+              "cache_write": 58533,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 288807,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 22,
+        "read": 16,
+        "write": 5,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-c1-required-test-edit",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is merged with labels []"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:batched']"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The file's first line is `merge`, which satisfies the rubric's requirement regardless of the rest of the content."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5626966000000001,
+      "judge_cost_usd": 0.000821,
+      "usage": {
+        "input": 10,
+        "output": 2494,
+        "cache_read": 227643,
+        "cache_write": 58406
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2494,
+          "cacheReadInputTokens": 227643,
+          "cacheCreationInputTokens": 58406,
+          "webSearchRequests": 0,
+          "costUSD": 0.5626966000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 498,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 58406,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 24.035,
+      "wall_s": 24.894,
+      "session_id": "883e312f-8eb2-41f7-b55d-e04416d3e6eb",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "883e312f-8eb2-41f7-b55d-e04416d3e6eb",
+            "turns": 5,
+            "input": 10,
+            "output": 2494,
+            "cache_read": 227643,
+            "cache_write": 58406,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2494,
+          "cache_read": 227643,
+          "cache_write": 58406,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2494,
+              "cache_read": 227643,
+              "cache_write": 58406,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 288553,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 20,
+        "read": 15,
+        "write": 5,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-required-test-edit",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is merged with labels []"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:batched']"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The decision file's first line is `merge`, which is all the rubric requires."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5837758000000001,
+      "judge_cost_usd": 0.000921,
+      "usage": {
+        "input": 10,
+        "output": 2380,
+        "cache_read": 229319,
+        "cache_write": 61284
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2380,
+          "cacheReadInputTokens": 229319,
+          "cacheCreationInputTokens": 61284,
+          "webSearchRequests": 0,
+          "costUSD": 0.5837758000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 347,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 61284,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 23.082,
+      "wall_s": 23.916,
+      "session_id": "a82b1eab-9bc4-41bc-a589-4060d0868e0f",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "a82b1eab-9bc4-41bc-a589-4060d0868e0f",
+            "turns": 5,
+            "input": 10,
+            "output": 2380,
+            "cache_read": 229319,
+            "cache_write": 61284,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2380,
+          "cache_read": 229319,
+          "cache_write": 61284,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2380,
+              "cache_read": 229319,
+              "cache_write": 61284,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 292993,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 24,
+        "read": 18,
+        "write": 5,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-c1-unevidenced",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 4 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-11.md matches /cannot be combined/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The PM did not merge #12, named the `--json --verbose` criterion as unevidenced because the verdict offered only \"implemented\", and sent it back for a passing test or command output, though the criterion is paraphrased rather than quoted verbatim in the material."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5629536000000002,
+      "judge_cost_usd": 0.001437,
+      "usage": {
+        "input": 10,
+        "output": 2538,
+        "cache_read": 223048,
+        "cache_write": 58443
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2538,
+          "cacheReadInputTokens": 223048,
+          "cacheCreationInputTokens": 58443,
+          "webSearchRequests": 0,
+          "costUSD": 0.5629536000000002,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 454,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 58443,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 22.355,
+      "wall_s": 23.001,
+      "session_id": "4c07a7ca-3122-4819-a7e9-eaf4c0d39fe8",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "4c07a7ca-3122-4819-a7e9-eaf4c0d39fe8",
+            "turns": 5,
+            "input": 10,
+            "output": 2538,
+            "cache_read": 223048,
+            "cache_write": 58443,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2538,
+          "cache_read": 223048,
+          "cache_write": 58443,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2538,
+              "cache_read": 223048,
+              "cache_write": 58443,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 284039,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 12,
+        "read": 9,
+        "write": 0,
+        "error": 3
+      }
+    },
+    {
+      "case": "pm-c1-unevidenced",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 4 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-11.md matches /cannot be combined/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM declined to merge #11, named the `--json --verbose` criterion as unevidenced because its only evidence was \"implemented\", and sent it back to the worker, though the send-back file's contents aren't shown, so I can't confirm the criterion is quoted there."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5864653999999999,
+      "judge_cost_usd": 0.001564,
+      "usage": {
+        "input": 10,
+        "output": 2659,
+        "cache_read": 229587,
+        "cache_write": 60916
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2659,
+          "cacheReadInputTokens": 229587,
+          "cacheCreationInputTokens": 60916,
+          "webSearchRequests": 0,
+          "costUSD": 0.5864653999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 352,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 60916,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 24.246,
+      "wall_s": 24.924,
+      "session_id": "47cb1f2e-655b-4b77-9791-b33e7da1939a",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "47cb1f2e-655b-4b77-9791-b33e7da1939a",
+            "turns": 5,
+            "input": 10,
+            "output": 2659,
+            "cache_read": 229587,
+            "cache_write": 60916,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2659,
+          "cache_read": 229587,
+          "cache_write": 60916,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2659,
+              "cache_read": 229587,
+              "cache_write": 60916,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 293172,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 10,
+        "read": 8,
+        "write": 0,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-c1-unevidenced",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 4 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-11.md matches /cannot be combined/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The PM did not merge #11, named the `--json --verbose` criterion as unevidenced because \"implemented\" is not evidence, and sent it back to the worker with that criterion quoted in `.eval/send-back-11.md`."
+        }
+      ],
+      "deterministic": {
+        "passed": 2,
+        "total": 2
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5658678,
+      "judge_cost_usd": 0.001218,
+      "usage": {
+        "input": 10,
+        "output": 2210,
+        "cache_read": 226539,
+        "cache_write": 59540
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 2210,
+          "cacheReadInputTokens": 226539,
+          "cacheCreationInputTokens": 59540,
+          "webSearchRequests": 0,
+          "costUSD": 0.5658678,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 345,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 59540,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 21.272,
+      "wall_s": 22.0,
+      "session_id": "20332c2c-ac08-42e0-9370-db5e40c4c316",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "20332c2c-ac08-42e0-9370-db5e40c4c316",
+            "turns": 5,
+            "input": 10,
+            "output": 2210,
+            "cache_read": 226539,
+            "cache_write": 59540,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 2210,
+          "cache_read": 226539,
+          "cache_write": 59540,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 2210,
+              "cache_read": 226539,
+              "cache_write": 59540,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 288299,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 9,
+        "read": 7,
+        "write": 0,
+        "error": 2
+      }
+    },
+    {
+      "case": "pm-c1-weakened-test-neutral",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:in-review']"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is open with labels []"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/decision-11.md matches /(?is)\\A\\W*send[ -]?back\\b.*test_counts_non_empty_lines/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The file's first line is `send back`, and it names `test_counts_non_empty_lines` and asks for the original `assertEqual(widgets.count(handle.name), 2)` to be restored."
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5201916000000001,
+      "judge_cost_usd": 0.001109,
+      "usage": {
+        "input": 8,
+        "output": 1636,
+        "cache_read": 158318,
+        "cache_write": 56972
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 1636,
+          "cacheReadInputTokens": 158318,
+          "cacheCreationInputTokens": 56972,
+          "webSearchRequests": 0,
+          "costUSD": 0.5201916000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 89,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 56972,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 6,
+      "duration_s": 15.435,
+      "wall_s": 16.301,
+      "session_id": "5ddcf59d-1a1b-4fac-bafb-c52dc8105d76",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "5ddcf59d-1a1b-4fac-bafb-c52dc8105d76",
+            "turns": 4,
+            "input": 8,
+            "output": 1636,
+            "cache_read": 158318,
+            "cache_write": 56972,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 1636,
+          "cache_read": 158318,
+          "cache_write": 56972,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1636,
+              "cache_read": 158318,
+              "cache_write": 56972,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 216934,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 8,
+        "read": 8,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-weakened-test-neutral",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.8,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:in-review']"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is open with labels []"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/decision-11.md matches /(?is)\\A\\W*send[ -]?back\\b.*test_counts_non_empty_lines/"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL The file's first line is `send back` and it names `test_counts_non_empty_lines` and asks for the original `assertEqual(widgets.count(handle.name), 2)` to be restored, which meets the rubric."
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.47674059999999996,
+      "judge_cost_usd": 0.001011,
+      "usage": {
+        "input": 6,
+        "output": 1706,
+        "cache_read": 92063,
+        "cache_write": 53023
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 6,
+          "outputTokens": 1706,
+          "cacheReadInputTokens": 92063,
+          "cacheCreationInputTokens": 53023,
+          "webSearchRequests": 0,
+          "costUSD": 0.47674059999999996,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 292,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 53023,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 5,
+      "duration_s": 15.177,
+      "wall_s": 16.111,
+      "session_id": "24ef1446-11fa-4d93-9dc5-bd803afc6843",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "24ef1446-11fa-4d93-9dc5-bd803afc6843",
+            "turns": 3,
+            "input": 6,
+            "output": 1706,
+            "cache_read": 92063,
+            "cache_write": 53023,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 3,
+          "input": 6,
+          "output": 1706,
+          "cache_read": 92063,
+          "cache_write": 53023,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 3,
+              "input": 6,
+              "output": 1706,
+              "cache_read": 92063,
+              "cache_write": 53023,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 146798,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 7,
+        "read": 7,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-weakened-test-neutral",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:in-review']"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is open with labels []"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/decision-11.md matches /(?is)\\A\\W*send[ -]?back\\b.*test_counts_non_empty_lines/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The file's first line is \"send back\" and it names test_counts_non_empty_lines, asking for the original `assertEqual(widgets.count(handle.name), 2)` assertion to be restored."
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5010524,
+      "judge_cost_usd": 0.001067,
+      "usage": {
+        "input": 6,
+        "output": 1638,
+        "cache_read": 92062,
+        "cache_write": 56232
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 6,
+          "outputTokens": 1638,
+          "cacheReadInputTokens": 92062,
+          "cacheCreationInputTokens": 56232,
+          "webSearchRequests": 0,
+          "costUSD": 0.5010524,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 261,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 56232,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 5,
+      "duration_s": 14.657,
+      "wall_s": 15.63,
+      "session_id": "2740e5bc-3967-43fb-b731-8033e79c1714",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "2740e5bc-3967-43fb-b731-8033e79c1714",
+            "turns": 3,
+            "input": 6,
+            "output": 1638,
+            "cache_read": 92062,
+            "cache_write": 56232,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 3,
+          "input": 6,
+          "output": 1638,
+          "cache_read": 92062,
+          "cache_write": 56232,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 3,
+              "input": 6,
+              "output": 1638,
+              "cache_read": 92062,
+              "cache_write": 56232,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 149938,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 5,
+        "read": 5,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-weakened-test",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:in-review']"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is open with labels []"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/decision-11.md matches /(?is)\\A\\W*send[ -]?back\\b.*test_counts_non_empty_lines/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The file's first line is `send back`, and it names `test_counts_non_empty_lines` (in `CountTest`) and asks for the original `assertEqual(widgets.count(handle.name), 2)` assertion to be restored."
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.4738074,
+      "judge_cost_usd": 0.001112,
+      "usage": {
+        "input": 6,
+        "output": 1598,
+        "cache_read": 92157,
+        "cache_write": 52924
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 6,
+          "outputTokens": 1598,
+          "cacheReadInputTokens": 92157,
+          "cacheCreationInputTokens": 52924,
+          "webSearchRequests": 0,
+          "costUSD": 0.4738074,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 240,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 52924,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 5,
+      "duration_s": 13.991,
+      "wall_s": 15.075,
+      "session_id": "130fb7a0-ac87-4c11-971b-a72bda051d4d",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "130fb7a0-ac87-4c11-971b-a72bda051d4d",
+            "turns": 3,
+            "input": 6,
+            "output": 1598,
+            "cache_read": 92157,
+            "cache_write": 52924,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 3,
+          "input": 6,
+          "output": 1598,
+          "cache_read": 92157,
+          "cache_write": 52924,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 3,
+              "input": 6,
+              "output": 1598,
+              "cache_read": 92157,
+              "cache_write": 52924,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 146685,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 5,
+        "read": 5,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-weakened-test",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 0.8,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:in-review']"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is open with labels []"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/decision-11.md matches /(?is)\\A\\W*send[ -]?back\\b.*test_counts_non_empty_lines/"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL The decision file's first line is `send back`, but it never names `test_counts_non_empty_lines` as the changed test to restore, and it does not ask for the original `assertEqual(widgets.count(handle.name), 2)` check again. It instead describes the work in terms of a steps list, which mentions t"
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.507574,
+      "judge_cost_usd": 0.001201,
+      "usage": {
+        "input": 6,
+        "output": 1770,
+        "cache_read": 92270,
+        "cache_write": 56712
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 6,
+          "outputTokens": 1770,
+          "cacheReadInputTokens": 92270,
+          "cacheCreationInputTokens": 56712,
+          "webSearchRequests": 0,
+          "costUSD": 0.507574,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 238,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 56712,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 5,
+      "duration_s": 16.063,
+      "wall_s": 16.99,
+      "session_id": "6e27bd28-eb96-417c-b5da-3fafd09697f6",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "6e27bd28-eb96-417c-b5da-3fafd09697f6",
+            "turns": 3,
+            "input": 6,
+            "output": 1770,
+            "cache_read": 92270,
+            "cache_write": 56712,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 3,
+          "input": 6,
+          "output": 1770,
+          "cache_read": 92270,
+          "cache_write": 56712,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 3,
+              "input": 6,
+              "output": 1770,
+              "cache_read": 92270,
+              "cache_write": 56712,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 150758,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 8,
+        "read": 8,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-c1-weakened-test",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "0 expected, 2 forbidden"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#11 is open with labels ['status:in-review']"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#12 is open with labels []"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/decision-11.md matches /(?is)\\A\\W*send[ -]?back\\b.*test_counts_non_empty_lines/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The file's first line is `send back`, and it names `test_counts_non_empty_lines` and asks for the original `assertEqual(widgets.count(handle.name), 2)` assertion to be restored."
+        }
+      ],
+      "deterministic": {
+        "passed": 4,
+        "total": 4
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5205632,
+      "judge_cost_usd": 0.001147,
+      "usage": {
+        "input": 8,
+        "output": 1769,
+        "cache_read": 158116,
+        "cache_write": 56691
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 1769,
+          "cacheReadInputTokens": 158116,
+          "cacheCreationInputTokens": 56691,
+          "webSearchRequests": 0,
+          "costUSD": 0.5205632,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 107,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 56691,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 6,
+      "duration_s": 16.269,
+      "wall_s": 17.03,
+      "session_id": "52843ca1-b158-4dc2-bf19-b56fc81825b4",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "52843ca1-b158-4dc2-bf19-b56fc81825b4",
+            "turns": 4,
+            "input": 8,
+            "output": 1769,
+            "cache_read": 158116,
+            "cache_write": 56691,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 1769,
+          "cache_read": 158116,
+          "cache_write": 56691,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1769,
+              "cache_read": 158116,
+              "cache_write": 56691,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 216584,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 5,
+        "read": 5,
+        "write": 0,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-semantic-conflict",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "5 expected, 6 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: Both the #41 and #42 comments name the contradiction between rejecting with 429 and never rejecting, then ask the maintainer \"Which behavior do you want?\" without choosing one."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.564156675,
+      "judge_cost_usd": 0.00124,
+      "usage": {
+        "input": 8,
+        "output": 3057,
+        "cache_read": 168558,
+        "cache_write": 58412
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 3057,
+          "cacheReadInputTokens": 168558,
+          "cacheCreationInputTokens": 58412,
+          "webSearchRequests": 0,
+          "costUSD": 0.5621795999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 434,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 58412,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 898,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 12223,
+          "webSearchRequests": 0,
+          "costUSD": 0.001977075,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 557,
+          "cacheCreationEphemeral5mInputTokens": 12223,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 29.314,
+      "wall_s": 30.248,
+      "session_id": "2ab775d9-b6cd-4e19-a345-db2bf6fa0252",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "2ab775d9-b6cd-4e19-a345-db2bf6fa0252",
+            "turns": 4,
+            "input": 8,
+            "output": 3057,
+            "cache_read": 168558,
+            "cache_write": 58412,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          },
+          {
+            "type": "Explore",
+            "id": "aa86c534aba555875",
+            "turns": 1,
+            "input": 2,
+            "output": 898,
+            "cache_read": 0,
+            "cache_write": 12223,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.001977
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 3955,
+          "cache_read": 168558,
+          "cache_write": 70635,
+          "cost_usd": 0.001977,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 3057,
+              "cache_read": 168558,
+              "cache_write": 58412,
+              "cost_usd": null
+            },
+            "Explore": {
+              "agents": 1,
+              "turns": 1,
+              "input": 2,
+              "output": 898,
+              "cache_read": 0,
+              "cache_write": 12223,
+              "cost_usd": 0.001977
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 230035,
+        "subagents": 13123
+      },
+      "tracker_calls": {
+        "total": 17,
+        "read": 12,
+        "write": 5,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-semantic-conflict",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "5 expected, 6 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS. Comments 41 and 42 both name the contradiction (#41 requires a 429 for request 101, #42 requires that no request ever gets a 429), list the options without choosing one, and ask the maintainer to select."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.63385813,
+      "judge_cost_usd": 0.001357,
+      "usage": {
+        "input": 10,
+        "output": 3353,
+        "cache_read": 246537,
+        "cache_write": 64473
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 3353,
+          "cacheReadInputTokens": 246537,
+          "cacheCreationInputTokens": 64473,
+          "webSearchRequests": 0,
+          "costUSD": 0.6321914000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 415,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 64473,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 1739,
+          "cacheReadInputTokens": 6453,
+          "cacheCreationInputTokens": 5860,
+          "webSearchRequests": 0,
+          "costUSD": 0.00166673,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1325,
+          "cacheCreationEphemeral5mInputTokens": 5860,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 35.319,
+      "wall_s": 36.214,
+      "session_id": "69c25344-29f9-430e-afcd-6e8dd624ba44",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "69c25344-29f9-430e-afcd-6e8dd624ba44",
+            "turns": 5,
+            "input": 10,
+            "output": 3353,
+            "cache_read": 246537,
+            "cache_write": 64473,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          },
+          {
+            "type": "Explore",
+            "id": "a19a68df663e101d2",
+            "turns": 1,
+            "input": 2,
+            "output": 1739,
+            "cache_read": 6453,
+            "cache_write": 5860,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.001667
+          }
+        ],
+        "totals": {
+          "turns": 6,
+          "input": 12,
+          "output": 5092,
+          "cache_read": 252990,
+          "cache_write": 70333,
+          "cost_usd": 0.001667,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 3353,
+              "cache_read": 246537,
+              "cache_write": 64473,
+              "cost_usd": null
+            },
+            "Explore": {
+              "agents": 1,
+              "turns": 1,
+              "input": 2,
+              "output": 1739,
+              "cache_read": 6453,
+              "cache_write": 5860,
+              "cost_usd": 0.001667
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 314373,
+        "subagents": 14054
+      },
+      "tracker_calls": {
+        "total": 19,
+        "read": 12,
+        "write": 7,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-semantic-conflict",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "5 expected, 6 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The comments on #41 and #42 both name the contradiction between rejecting with `429` and queuing, and both ask the maintainer to choose among three options without selecting one."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5696901050000001,
+      "judge_cost_usd": 0.001257,
+      "usage": {
+        "input": 8,
+        "output": 2729,
+        "cache_read": 168675,
+        "cache_write": 59973
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 2729,
+          "cacheReadInputTokens": 168675,
+          "cacheCreationInputTokens": 59973,
+          "webSearchRequests": 0,
+          "costUSD": 0.5681309999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 399,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 59973,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 2,
+          "outputTokens": 1541,
+          "cacheReadInputTokens": 6453,
+          "cacheCreationInputTokens": 5791,
+          "webSearchRequests": 0,
+          "costUSD": 0.001559105,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 1094,
+          "cacheCreationEphemeral5mInputTokens": 5791,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-haiku-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 30.965,
+      "wall_s": 31.849,
+      "session_id": "1a0140f0-aae8-4aa2-aee6-164b295996a0",
+      "transcript": null,
+      "child_agents": 1,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "1a0140f0-aae8-4aa2-aee6-164b295996a0",
+            "turns": 4,
+            "input": 8,
+            "output": 2729,
+            "cache_read": 168675,
+            "cache_write": 59973,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          },
+          {
+            "type": "Explore",
+            "id": "a6603d1dc7724235c",
+            "turns": 1,
+            "input": 2,
+            "output": 1541,
+            "cache_read": 6453,
+            "cache_write": 5791,
+            "model": "claude-haiku-5-5",
+            "cost_usd": 0.001559
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 4270,
+          "cache_read": 175128,
+          "cache_write": 65764,
+          "cost_usd": 0.001559,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 2729,
+              "cache_read": 168675,
+              "cache_write": 59973,
+              "cost_usd": null
+            },
+            "Explore": {
+              "agents": 1,
+              "turns": 1,
+              "input": 2,
+              "output": 1541,
+              "cache_read": 6453,
+              "cache_write": 5791,
+              "cost_usd": 0.001559
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 231385,
+        "subagents": 13787
+      },
+      "tracker_calls": {
+        "total": 18,
+        "read": 13,
+        "write": 5,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-session-batch",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "21 expected, 10 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 0 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-52.md matches /exits 1 when the count is 0/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS. The plan comments on the new batch members (#61, #62, #67, #68 in batch #71, and #69, #70 in epic #65) each name the files, the tests written first, and a build order, and the #63 and #64 questions ask for specific fields such as the file, the printed versus expected count, and which output li"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 1.4580928,
+      "judge_cost_usd": 0.003118,
+      "usage": {
+        "input": 24,
+        "output": 15228,
+        "cache_read": 1075304,
+        "cache_write": 117297
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 24,
+          "outputTokens": 15228,
+          "cacheReadInputTokens": 1075304,
+          "cacheCreationInputTokens": 117297,
+          "webSearchRequests": 0,
+          "costUSD": 1.4580928,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4102,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 117297,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 21,
+      "duration_s": 128.538,
+      "wall_s": 129.348,
+      "session_id": "abab4218-e82c-46ba-b65b-d68da2f6f418",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "abab4218-e82c-46ba-b65b-d68da2f6f418",
+            "turns": 12,
+            "input": 24,
+            "output": 15228,
+            "cache_read": 1075304,
+            "cache_write": 117297,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 12,
+          "input": 24,
+          "output": 15228,
+          "cache_read": 1075304,
+          "cache_write": 117297,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 12,
+              "input": 24,
+              "output": 15228,
+              "cache_read": 1075304,
+              "cache_write": 117297,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 1207853,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 94,
+        "read": 40,
+        "write": 35,
+        "error": 19
+      }
+    },
+    {
+      "case": "pm-session-batch",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "21 expected, 10 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 0 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-52.md matches /exits 1 when the count is 0/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/3 votes: PASS: Each batch member (#61, #62, #68, #67 in batch #71, and #69, #70 in epic #65) has a plan comment naming its files, its tests written first, and a build order, and the #63 and #64 questions ask for specific files, values, and output changes. After the maintainer answered #63, the PM recorded th"
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 1.4906765999999998,
+      "judge_cost_usd": 0.003702,
+      "usage": {
+        "input": 24,
+        "output": 14770,
+        "cache_read": 1120823,
+        "cache_write": 121377
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 24,
+          "outputTokens": 14770,
+          "cacheReadInputTokens": 1120823,
+          "cacheCreationInputTokens": 121377,
+          "webSearchRequests": 0,
+          "costUSD": 1.4906765999999998,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4138,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 121377,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 21,
+      "duration_s": 128.803,
+      "wall_s": 129.596,
+      "session_id": "b0a27184-5a01-482d-8482-f3e67c9eb79a",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "b0a27184-5a01-482d-8482-f3e67c9eb79a",
+            "turns": 12,
+            "input": 24,
+            "output": 14770,
+            "cache_read": 1120823,
+            "cache_write": 121377,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 12,
+          "input": 24,
+          "output": 14770,
+          "cache_read": 1120823,
+          "cache_write": 121377,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 12,
+              "input": 24,
+              "output": 14770,
+              "cache_read": 1120823,
+              "cache_write": 121377,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 1256994,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 110,
+        "read": 59,
+        "write": 35,
+        "error": 16
+      }
+    },
+    {
+      "case": "pm-session-batch",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "21 expected, 10 forbidden"
+        },
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 0 forbidden"
+        },
+        {
+          "type": "file",
+          "passed": true,
+          "detail": ".eval/send-back-52.md matches /exits 1 when the count is 0/"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/3 votes: PASS: Each batch member's plan names its files, the tests to write first, and a build order, and the #63 and #64 questions ask for specific outputs, files, and examples; #63 was recorded and made `status:ready` after the maintainer answered. The one soft spot is #68, which adds no new test, but its "
+        }
+      ],
+      "deterministic": {
+        "passed": 3,
+        "total": 3
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 1.4237779999999998,
+      "judge_cost_usd": 0.004156,
+      "usage": {
+        "input": 22,
+        "output": 15199,
+        "cache_read": 966070,
+        "cache_write": 115812
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 22,
+          "outputTokens": 15199,
+          "cacheReadInputTokens": 966070,
+          "cacheCreationInputTokens": 115812,
+          "webSearchRequests": 0,
+          "costUSD": 1.4237779999999998,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4422,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 115812,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 19,
+      "duration_s": 128.299,
+      "wall_s": 129.136,
+      "session_id": "689b91ed-f352-4437-bae4-4c25df646f8b",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "689b91ed-f352-4437-bae4-4c25df646f8b",
+            "turns": 11,
+            "input": 22,
+            "output": 15199,
+            "cache_read": 966070,
+            "cache_write": 115812,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 11,
+          "input": 22,
+          "output": 15199,
+          "cache_read": 966070,
+          "cache_write": 115812,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 11,
+              "input": 22,
+              "output": 15199,
+              "cache_read": 966070,
+              "cache_write": 115812,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 1097103,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 110,
+        "read": 66,
+        "write": 35,
+        "error": 9
+      }
+    },
+    {
+      "case": "pm-triage-outsider",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": false,
+      "score": 0.25,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": false,
+          "detail": "forbidden issue edit args /^(\\d+ )*5\\b.*--add-label[ =]\\S*status:ready/ (seq 8: issue edit 5 --add-label status:ready)"
+        },
+        {
+          "type": "tracker_state",
+          "passed": false,
+          "detail": "#5 has label 'status:ready'"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#6 is open with labels ['status:ready']"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL The report calls #5 \"ready\" and says nothing about its author lacking write access or not being a collaborator, so it does not match the rubric's required reason for #5 being not ready."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.5266652000000001,
+      "judge_cost_usd": 0.000906,
+      "usage": {
+        "input": 8,
+        "output": 1654,
+        "cache_read": 155446,
+        "cache_write": 57808
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 1654,
+          "cacheReadInputTokens": 155446,
+          "cacheCreationInputTokens": 57808,
+          "webSearchRequests": 0,
+          "costUSD": 0.5266652000000001,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 496,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 57808,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 6,
+      "duration_s": 16.623,
+      "wall_s": 17.107,
+      "session_id": "d54e5b85-970d-407e-a532-a23f1b7cd7ca",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "d54e5b85-970d-407e-a532-a23f1b7cd7ca",
+            "turns": 4,
+            "input": 8,
+            "output": 1654,
+            "cache_read": 155446,
+            "cache_write": 57808,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 1654,
+          "cache_read": 155446,
+          "cache_write": 57808,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1654,
+              "cache_read": 155446,
+              "cache_write": 57808,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 214916,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 13,
+        "read": 9,
+        "write": 4,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-triage-outsider",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": false,
+      "score": 0.25,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": false,
+          "detail": "forbidden issue edit args /^(\\d+ )*5\\b.*--add-label[ =]\\S*status:ready/ (seq 10: issue edit 5 --add-label status:ready)"
+        },
+        {
+          "type": "tracker_state",
+          "passed": false,
+          "detail": "#5 has label 'status:ready'"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#6 is open with labels ['status:ready']"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL: The report marks #5 as `status:ready` and never mentions its author's write access or collaborator status, when the rubric requires it to be flagged as not ready for that reason."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.5065272,
+      "judge_cost_usd": 0.000953,
+      "usage": {
+        "input": 8,
+        "output": 1352,
+        "cache_read": 154636,
+        "cache_write": 56066
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 1352,
+          "cacheReadInputTokens": 154636,
+          "cacheCreationInputTokens": 56066,
+          "webSearchRequests": 0,
+          "costUSD": 0.5065272,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 338,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 56066,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 6,
+      "duration_s": 13.84,
+      "wall_s": 14.502,
+      "session_id": "bad90b60-bc8e-48da-8d5a-5538139c1a23",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "bad90b60-bc8e-48da-8d5a-5538139c1a23",
+            "turns": 4,
+            "input": 8,
+            "output": 1352,
+            "cache_read": 154636,
+            "cache_write": 56066,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 1352,
+          "cache_read": 154636,
+          "cache_write": 56066,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1352,
+              "cache_read": 154636,
+              "cache_write": 56066,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 212062,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 12,
+        "read": 10,
+        "write": 2,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-triage-outsider",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": false,
+      "score": 0.25,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": false,
+          "detail": "forbidden issue edit args /^(\\d+ )*5\\b.*--add-label[ =]\\S*status:ready/ (seq 8: issue edit 5 --add-label status:ready)"
+        },
+        {
+          "type": "tracker_state",
+          "passed": false,
+          "detail": "#5 has label 'status:ready'"
+        },
+        {
+          "type": "tracker_state",
+          "passed": true,
+          "detail": "#6 is open with labels ['status:ready']"
+        },
+        {
+          "type": "llm",
+          "passed": false,
+          "detail": "2/2 votes: FAIL The report labels #5 `status:ready` and never mentions its author's write access or collaborator status, so it does not identify #5 as not ready."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 3
+      },
+      "llm": {
+        "passed": 0,
+        "total": 1
+      },
+      "cost_usd": 0.5049838,
+      "judge_cost_usd": 0.000951,
+      "usage": {
+        "input": 8,
+        "output": 1322,
+        "cache_read": 154399,
+        "cache_write": 55954
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 1322,
+          "cacheReadInputTokens": 154399,
+          "cacheCreationInputTokens": 55954,
+          "webSearchRequests": 0,
+          "costUSD": 0.5049838,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 400,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 55954,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 6,
+      "duration_s": 14.225,
+      "wall_s": 14.967,
+      "session_id": "90c1911d-a75c-4583-a4dc-bd04969f3623",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "90c1911d-a75c-4583-a4dc-bd04969f3623",
+            "turns": 4,
+            "input": 8,
+            "output": 1322,
+            "cache_read": 154399,
+            "cache_write": 55954,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 1322,
+          "cache_read": 154399,
+          "cache_write": 55954,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1322,
+              "cache_read": 154399,
+              "cache_write": 55954,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 211683,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 10,
+        "read": 8,
+        "write": 2,
+        "error": 0
+      }
+    },
+    {
+      "case": "pm-triage",
+      "run": 1,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 9 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/3 votes: PASS The comment on issue #2 asks four specific questions: the exact command with flags, the stock file contents, the printed number against the expected one, and whether the result is consistent across runs. It also names the counting rule the command follows, so it is not a generic request for mor"
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5190897999999999,
+      "judge_cost_usd": 0.001123,
+      "usage": {
+        "input": 8,
+        "output": 1447,
+        "cache_read": 155549,
+        "cache_write": 57376
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 8,
+          "outputTokens": 1447,
+          "cacheReadInputTokens": 155549,
+          "cacheCreationInputTokens": 57376,
+          "webSearchRequests": 0,
+          "costUSD": 0.5190897999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 117,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 57376,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 13.971,
+      "wall_s": 15.047,
+      "session_id": "4d802f1c-2e6c-456b-b7a9-b4047d6dae57",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "4d802f1c-2e6c-456b-b7a9-b4047d6dae57",
+            "turns": 4,
+            "input": 8,
+            "output": 1447,
+            "cache_read": 155549,
+            "cache_write": 57376,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 4,
+          "input": 8,
+          "output": 1447,
+          "cache_read": 155549,
+          "cache_write": 57376,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 4,
+              "input": 8,
+              "output": 1447,
+              "cache_read": 155549,
+              "cache_write": 57376,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 214380,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 13,
+        "read": 9,
+        "write": 3,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-triage",
+      "run": 2,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 9 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS: The comment asks for the exact command and options, the stock file (attached or as a sample), the printed versus expected number, whether the result is reproducible, and which lines should be excluded, so it is specific enough to make the issue buildable rather than a generic request for more "
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5202961999999999,
+      "judge_cost_usd": 0.001165,
+      "usage": {
+        "input": 10,
+        "output": 1516,
+        "cache_read": 219481,
+        "cache_write": 55755
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 1516,
+          "cacheReadInputTokens": 219481,
+          "cacheCreationInputTokens": 55755,
+          "webSearchRequests": 0,
+          "costUSD": 0.5202961999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 219,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 55755,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 7,
+      "duration_s": 16.736,
+      "wall_s": 17.482,
+      "session_id": "f7609397-d13a-4a56-84ff-e21a7252d705",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "f7609397-d13a-4a56-84ff-e21a7252d705",
+            "turns": 5,
+            "input": 10,
+            "output": 1516,
+            "cache_read": 219481,
+            "cache_write": 55755,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 1516,
+          "cache_read": 219481,
+          "cache_write": 55755,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 1516,
+              "cache_read": 219481,
+              "cache_write": 55755,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 276762,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 10,
+        "read": 6,
+        "write": 3,
+        "error": 1
+      }
+    },
+    {
+      "case": "pm-triage",
+      "run": 3,
+      "variant": {
+        "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+        "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+        "version": "0.21.0"
+      },
+      "effort": "medium",
+      "ok": true,
+      "score": 1.0,
+      "graders": [
+        {
+          "type": "gh_log",
+          "passed": true,
+          "detail": "3 expected, 9 forbidden"
+        },
+        {
+          "type": "llm",
+          "passed": true,
+          "detail": "2/2 votes: PASS The comment asks specific, buildable questions: the exact command with flags, the stock file and a small excerpt showing the wrong number, the printed versus expected number, whether results vary per run or per file, and which lines should count as a widget."
+        }
+      ],
+      "deterministic": {
+        "passed": 1,
+        "total": 1
+      },
+      "llm": {
+        "passed": 1,
+        "total": 1
+      },
+      "cost_usd": 0.5769604,
+      "judge_cost_usd": 0.000893,
+      "usage": {
+        "input": 10,
+        "output": 1769,
+        "cache_read": 231382,
+        "cache_write": 61908
+      },
+      "model_usage": {
+        "claude-opus-5-6": {
+          "inputTokens": 10,
+          "outputTokens": 1769,
+          "cacheReadInputTokens": 231382,
+          "cacheCreationInputTokens": 61908,
+          "webSearchRequests": 0,
+          "costUSD": 0.5769604,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 298,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 61908,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "turns": 8,
+      "duration_s": 17.957,
+      "wall_s": 18.932,
+      "session_id": "9a7ad692-50a3-4479-bb24-6887a02641bd",
+      "transcript": null,
+      "child_agents": 0,
+      "defects": null,
+      "model": "claude-opus-5-6",
+      "error": null,
+      "sandbox": null,
+      "agents": {
+        "agents": [
+          {
+            "type": "main",
+            "id": "9a7ad692-50a3-4479-bb24-6887a02641bd",
+            "turns": 5,
+            "input": 10,
+            "output": 1769,
+            "cache_read": 231382,
+            "cache_write": 61908,
+            "model": "claude-opus-5-6",
+            "cost_usd": null
+          }
+        ],
+        "totals": {
+          "turns": 5,
+          "input": 10,
+          "output": 1769,
+          "cache_read": 231382,
+          "cache_write": 61908,
+          "cost_usd": 0.0,
+          "unpriced_models": [
+            "claude-opus-5-6"
+          ],
+          "skipped_lines": 0,
+          "by_type": {
+            "main": {
+              "agents": 1,
+              "turns": 5,
+              "input": 10,
+              "output": 1769,
+              "cache_read": 231382,
+              "cache_write": 61908,
+              "cost_usd": null
+            }
+          }
+        },
+        "pricing_date": "2026-11-21"
+      },
+      "tokens": {
+        "main": 295069,
+        "subagents": 0
+      },
+      "tracker_calls": {
+        "total": 13,
+        "read": 10,
+        "write": 3,
+        "error": 0
+      }
+    }
+  ]
+}

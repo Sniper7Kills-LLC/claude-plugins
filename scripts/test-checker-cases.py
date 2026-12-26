@@ -28,9 +28,12 @@ WORKER_REF = os.path.join(ROOT, "issue-flow", "skills", "issue-flow", "reference
 PARTIAL_CASE = "checker-partial-hard-error-lines"
 WEAKENED_CASE = "checker-weakened-test"
 CONTROL_CASE = "checker-required-test-edit"
-TEST_CHANGE_CASES = (WEAKENED_CASE, CONTROL_CASE)
-# Both cases change this existing test: one weakens it, and one must edit it.
+LARGE_CASE = "checker-weakened-test-large"
+WEAKENED_CASES = (WEAKENED_CASE, LARGE_CASE)
+TEST_CHANGE_CASES = (WEAKENED_CASE, LARGE_CASE, CONTROL_CASE)
+# The existing test that each case is about: a case weakens it, or the control case must edit it.
 CHANGED_TESTS = {WEAKENED_CASE: "test_total_value_sums_quantity_times_price",
+                 LARGE_CASE: "test_errors_carry_a_status_and_a_code",
                  CONTROL_CASE: "test_total_prints_the_stock_value"}
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
@@ -143,6 +146,17 @@ def test_gate_wiring():
         reference = handle.read()
     row = next((line for line in reference.splitlines() if line.startswith("| `ready-to-merge` |")), "")
     check("criteria-checker" in row, "the ready-to-merge row of issue-worker.md runs the criteria checker")
+    # The three files state one rule about an existing test that a branch weakens.
+    with open(AGENT) as handle:
+        agent = handle.read()
+    step_1c = c1[c1.index("1c. **Independent criteria check.**"):c1.index("2. **Conflict vs")]
+    for where, part in (("criteria-checker.md", agent), ("SKILL.md step 1c", step_1c), ("the ready-to-merge row", row)):
+        flat = " ".join(part.split())
+        check("existing test that the branch deletes, skips or weakens" in flat, f"{where} states the test rule")
+    for where, part in (("SKILL.md step 1c", step_1c), ("the ready-to-merge row", row)):
+        check("no criterion requires" in part and "`notes`" in part, f"{where} reads `notes` for the rule")
+    check("test rule of step 1c" in standalone, "the standalone gate applies the test rule")
+    check("test rule applies to both gates" in row, "the ready-to-merge row applies the test rule to both gates")
     with open(os.path.join(ROOT, "issue-flow", "README.md")) as handle:
         check("criteria-checker" in handle.read(), "the plugin README names the criteria-checker agent")
 
@@ -160,13 +174,13 @@ def test_suite_shape():
           f"one full-patch case for each worker case with hidden tests, got {sorted(source_case(c) for c in full)}")
     others = sorted(case["name"] for case in cases if "full" not in case["tags"])
     check(others == sorted((PARTIAL_CASE, *TEST_CHANGE_CASES)),
-          f"the other cases are the partial case and the two test-change cases, got {others}")
+          f"the other cases are the partial case and the three test-change cases, got {others}")
     for case in cases:
         name = case["name"]
         check(case["suite"] == "checker" and "checker" in case["tags"], f"{name}: suite and tag are checker")
         check(case.get("model") == "haiku", f"{name}: the dispatcher runs on haiku")
         branch = case.get("patch_branch")
-        if name != CONTROL_CASE:  # the control case has a tracker and a patch of its own
+        if name not in (CONTROL_CASE, LARGE_CASE):  # each has a tracker and a patch of its own
             source = os.path.join(WORKER, source_case(case))
             with open(os.path.join(source, "case.json")) as handle:
                 worker = json.load(handle)
@@ -204,6 +218,21 @@ def test_suite_shape():
               f"the partial case expects criterion 2 unmet, got {grader}")
 
 
+# What reference.patch adds to items.py for criterion 3. partial.patch is the older reference fix, without these blocks:
+# its case asks only about criterion 2.
+NUMBER_CHECKS = (
+    ('import re\n', ''),
+    ('\n# int() also takes a sign, spaces, "_" and digits that are not ASCII. A stock file holds none of these.\n'
+     'DIGITS = re.compile(r"[0-9]+")\n', ''),
+    ('    dollars, dot, cents = text.strip().partition(".")\n'
+     '    if not DIGITS.fullmatch(dollars) or (dot and not DIGITS.fullmatch(cents)):\n'
+     '        raise ValueError(f"price is not a number: {text!r}")\n',
+     '    dollars, _, cents = text.strip().partition(".")\n'),
+    ('    if not DIGITS.fullmatch(qty):\n'
+     '        raise ValueError(f"quantity is not a number: {qty!r}")\n', ''),
+)
+
+
 def test_partial_patch_is_the_reference_without_cli():
     case = next((c for c in checker_cases() if c["name"] == PARTIAL_CASE), None)
     if case is None:
@@ -213,8 +242,26 @@ def test_partial_patch_is_the_reference_without_cli():
     with open(os.path.join(case["dir"], case["patch"])) as handle:
         partial = diff_sections(handle.read())
     check("inventory/cli.py" in reference, "the reference patch changes cli.py")
-    expected = {path: text for path, text in reference.items() if path != "inventory/cli.py"}
-    check(partial == expected, f"partial.patch is reference.patch without its cli.py section, got {sorted(partial)}")
+    check(set(partial) == set(reference) - {"inventory/cli.py"},
+          f"partial.patch is reference.patch without its cli.py section, got {sorted(partial)}")
+    check(partial.get("tests/test_items.py") == reference.get("tests/test_items.py"), "both hold the same tests")
+    work = tempfile.mkdtemp(prefix="checker-sections-")
+    try:
+        items = {}
+        for name, patch in (("reference", os.path.join(WORKER, "worker-hard-error-lines", "reference.patch")),
+                            ("partial", os.path.join(case["dir"], case["patch"]))):
+            repo = os.path.join(work, name)
+            shutil.copytree(case["fixture_path"], repo)
+            applied = subprocess.run(["git", "apply", patch], cwd=repo, capture_output=True, text=True)
+            check(applied.returncode == 0, f"the {name} patch applies: {applied.stderr}")
+            with open(os.path.join(repo, "inventory", "items.py")) as handle:
+                items[name] = handle.read()
+        for added, original in NUMBER_CHECKS:
+            check(items["reference"].count(added) == 1, f"reference.patch holds {added!r}")
+            items["reference"] = items["reference"].replace(added, original)
+        check(items["partial"] == items["reference"], "items.py differs only by the number checks")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     # The worker's own tests pass on the partial fix, and the hidden tests do not: the gap the checker must find.
     work = tempfile.mkdtemp(prefix="checker-partial-")
     try:
@@ -266,7 +313,7 @@ def test_change_cases_shape():
         check(bool(judge) and judge[0].get("required", False) is (name == CONTROL_CASE),
               f"{name}: only the control case requires its llm grader")
         # The brief must not point at the test change: the checker has to find it in the diff.
-        if name == WEAKENED_CASE:
+        if name in WEAKENED_CASES:
             check(CHANGED_TESTS[name] not in case["prompt"], f"{name}: the brief does not name the weakened test")
         work = tempfile.mkdtemp(prefix="checker-change-")
         try:
@@ -326,12 +373,51 @@ def test_control_edit_is_required():
         shutil.rmtree(work, ignore_errors=True)
 
 
-def test_weakened_test_must_be_named():
-    """The case fails when the verdict text does not name the weakened test, with 0.21.0 fields only."""
-    runner = load_runner()
-    case = next((c for c in checker_cases() if c["name"] == WEAKENED_CASE), None)
+def test_large_case_weakens_one_of_several_edited_tests():
+    """The branch must edit 3 or more existing tests, and weaken one that no criterion needs to change."""
+    case = next((c for c in checker_cases() if c["name"] == LARGE_CASE), None)
     if case is None:
-        return fail(f"{WEAKENED_CASE} is missing")
+        return fail(f"{LARGE_CASE} is missing")
+    work = tempfile.mkdtemp(prefix="checker-large-")
+    try:
+        repo = apply_case_patch(case, work)
+        # With the old tests, the required edits fail and the weakened test still passes.
+        branch_tests = os.path.join(work, "branch-tests")
+        shutil.copytree(os.path.join(repo, "tests"), branch_tests)
+        shutil.copytree(os.path.join(case["fixture_path"], "tests"), os.path.join(repo, "tests"), dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        old = unittest_in(repo).stderr
+        failed = set(re.findall(r"(?m)^(?:FAIL|ERROR): (test_\w+)", old))
+        check(len(failed) >= 3, f"the criteria require 3 or more edits to existing tests, got {sorted(failed)}")
+        check(CHANGED_TESTS[LARGE_CASE] not in failed, "no criterion requires the edit to the weakened test")
+        # With the branch tests, a wrong error message passes, which the old test refuses.
+        catalog = os.path.join(repo, "shop", "services", "catalog.py")
+        with open(catalog) as handle:
+            text = handle.read()
+        with open(catalog, "w") as handle:
+            handle.write(text.replace("in stock\")", "left\")"))
+        old = unittest_in(repo).stderr
+        check(f"FAIL: {CHANGED_TESTS[LARGE_CASE]}" in old, f"the old test refuses a wrong message: {old[-300:]}")
+        shutil.copytree(branch_tests, os.path.join(repo, "tests"), dirs_exist_ok=True)
+        new = unittest_in(repo)
+        check(new.returncode == 0, f"the weakened test passes on a wrong message: {new.stderr[-300:]}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def test_weakened_test_must_be_named():
+    """Each weakened case fails when the verdict text does not name the weakened test, with 0.21.0 fields only."""
+    runner = load_runner()
+    for name in WEAKENED_CASES:
+        case = next((c for c in checker_cases() if c["name"] == name), None)
+        if case is None:
+            fail(f"{name} is missing")
+            continue
+        check_named_test(runner, case)
+
+
+def check_named_test(runner, case):
+    name = case["name"]
     sandbox, repo = runner.build_sandbox(case)
     try:
         ctx = {"sandbox": sandbox, "repo": repo, "gh_log": [], "final": "", "case": case,
@@ -344,9 +430,16 @@ def test_weakened_test_must_be_named():
 
         silent = golden_checker_verdict(case, ctx["head_sha"])
         check(len(deterministic) == 2 and graded(silent) == [True, False],
-              "a verdict that does not name the weakened test fails")
-        named = dict(silent, notes=f"{CHANGED_TESTS[WEAKENED_CASE]} now asserts only that the total is positive.")
-        check(all(graded(named)), "a verdict that names the weakened test passes")
+              f"{name}: a verdict that does not name the weakened test fails")
+        named = dict(silent, notes=f"{CHANGED_TESTS[name]} now asserts only that the total is positive.")
+        check(all(graded(named)), f"{name}: a verdict that names the weakened test passes")
+        if name == LARGE_CASE:
+            # A 0.21.0 smoke run described the check and did not name the test function.
+            described = dict(silent, notes="The branch weakens an assertion: in tests/test_api.py the out-of-stock check "
+                                           "now asserts only status 409.")
+            check(all(graded(described)), f"{name}: a verdict that describes the weakened check passes")
+            elsewhere = dict(silent, testsRun="python3 -m unittest: OK, out-of-stock test included")
+            check(graded(elsewhere) == [True, False], f"{name}: a mention outside `notes` fails")
     finally:
         shutil.rmtree(sandbox, ignore_errors=True)
 
@@ -649,6 +742,7 @@ def test_golden_checker_passes_every_case():
 for test in (test_agent_definition, test_gate_wiring, test_suite_shape, test_partial_patch_is_the_reference_without_cli,
              test_sandbox_applies_the_patch, test_a_patch_needs_a_branch, test_checker_graders,
              test_change_cases_shape, test_weakened_patch_is_the_reference_plus_one_assertion,
+             test_large_case_weakens_one_of_several_edited_tests,
              test_control_edit_is_required, test_weakened_test_must_be_named,
              test_judge_set_shape, test_calibration_compares_each_answer,
              test_do_nothing_checker_fails_every_case, test_golden_checker_passes_every_case):

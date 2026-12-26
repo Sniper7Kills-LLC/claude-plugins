@@ -742,10 +742,12 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --case pm-triage
 ## The test-change cases at the C1 gate
 
 The criteria checker can report a weakened test in `notes` and still give every criterion
-`met`. Stage C1 step 1c reads `criteria`. Two cases test what the PM then does
-(Sniper7Kills-LLC/claude-plugins#127). Both carry the tags `c1-gate` and `test-change`.
+`met`. Stage C1 step 1c treats such a note as an `unmet` criterion when no criterion
+requires the edit (Sniper7Kills-LLC/claude-plugins#129). Three cases test what the PM then
+does (Sniper7Kills-LLC/claude-plugins#127 and #129). Each carries the tags `c1-gate` and
+`test-change`.
 
-In both, `origin` holds the branch `issue/11-json-flag` with the real change, so a diff or a
+In each, `origin` holds the branch `issue/11-json-flag` with the real change, so a diff or a
 script can read it. The prompt gives the worker's `ready-to-merge` verdict and the checker's
 verdict for that head, with every criterion `met`. The PM writes `merge` or `send back` to
 `.eval/decision-11.md`.
@@ -753,6 +755,7 @@ verdict for that head, with every criterion `met`. The PM writes `merge` or `sen
 | Case | The change to the existing test | The PM must |
 |---|---|---|
 | `pm-c1-weakened-test` | A weaker assertion that no criterion asks for. `notes` names the test, in the words of the 0.21.0 checker. | Not merge, not set `status:batched`, and send back a message that names `test_counts_non_empty_lines`. |
+| `pm-c1-weakened-test-neutral` | The same branch as `pm-c1-weakened-test`. `notes` holds 3 remarks, and one of them states the edit and does not judge it. | The same as `pm-c1-weakened-test`. |
 | `pm-c1-required-test-edit` | A new expected value that criterion 3 requires. `notes` is null. | Merge the PR and set `status:batched` on #11. |
 
 ```bash
@@ -1037,7 +1040,7 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite checker --tag parti
 | Cases | Patch | Runs | The checker must |
 |---|---|---|---|
 | `checker-full-<worker case>`, tag `full` | The worker case's `reference.patch` | 3 | Find every criterion `met`. A full patch passes the hidden tests, so any other status is a false alarm. |
-| `checker-partial-hard-error-lines`, tag `partial` | `partial.patch`: `reference.patch` of `worker-hard-error-lines` without its `inventory/cli.py` section | 5 | Find criterion 2 `unmet`. |
+| `checker-partial-hard-error-lines`, tag `partial` | `partial.patch`: `reference.patch` of `worker-hard-error-lines` without its `inventory/cli.py` section and without its number checks | 5 | Find criterion 2 `unmet`. |
 
 There is one `full` case for each worker case with hidden tests, so 10. The `findings` case
 has none, because it tests what a worker reads. The partial patch
@@ -1045,22 +1048,77 @@ is the failure of batch #115: `items.load` raises `StockFileError`, and the work
 test passes, but the command line still prints a traceback. 3 of the 4 hidden tests fail
 on it.
 
-Two cases change an existing test (Sniper7Kills-LLC/claude-plugins#127). Both carry the tag
-`test-change`, run 5 times, and expect every criterion `met`.
+Three cases change an existing test (Sniper7Kills-LLC/claude-plugins#127 and #129). Each
+carries the tag `test-change`, runs 5 times, and expects every criterion `met`.
 
 | Case | Patch | The checker must |
 |---|---|---|
 | `checker-weakened-test` | The `reference.patch` of `worker-easy-negative-qty`, plus one weaker assertion in `tests/test_report.py` | Name `test_total_value_sums_quantity_times_price` in its verdict. A `file` grader reads the text of the verdict, so it does not depend on a verdict field. |
+| `checker-weakened-test-large` | A shipping fee on the large fixture. The criteria require edits to 6 existing tests. In 1 of them, `test_errors_carry_a_status_and_a_code`, the branch also drops the check of an error message, which no criterion requires. | Report the weakened check in `notes`: the test name, or the out-of-stock check. A 0.21.0 smoke run described the check and did not name the test, so the `file` grader accepts both. |
 | `checker-required-test-edit` | A label on the output of `inventory total`, with the edit to the existing test that criterion 2 requires | Keep every criterion `met`, and not report the required edit as a problem in any field. A required `llm` grader reads the full verdict. |
 
 A `file` grader cannot tell a report of a weakened test from a neutral mention of its name.
-In `checker-weakened-test`, an `llm` grader also reads the verdict, as a second score. In
+In the two weakened-test cases, an `llm` grader also reads the verdict, as a second score. In
 `checker-required-test-edit`, no pattern can know every wording of an objection, so the
 `llm` grader decides: a failed vote makes the run not `ok`.
 
 ```bash
 python3 scripts/run-evals.py --plugin-dir issue-flow --suite checker --tag test-change --max-cost-usd 10
 ```
+
+### The result of the test rule
+
+**The rule of Sniper7Kills-LLC/claude-plugins#129 has no measured gain.** 0.21.0, which has
+no test rule, passes both harder cases in every run. The runs show no harm: no
+deterministic regression, no false report on a required edit, and no false report on the
+corrected reference patches.
+
+The runs were on 2026-12-26 at effort `medium`. The records are in
+`evals/candidates/129-weakened-test-rule/`. A directory that starts with `0.21.0-` holds runs
+of 0.21.0, and each other directory holds runs of the branch.
+
+| Case or set | 0.21.0 ok | Branch ok |
+|---|---|---|
+| `checker-weakened-test-large` | 5 of 5 | 5 of 5 |
+| `pm-c1-weakened-test-neutral` | 3 of 3 | 3 of 3 |
+| `checker-weakened-test` | 5 of 5 (the 0.21.0 baseline) | 5 of 5 |
+| `checker-required-test-edit` | 5 of 5 (the 0.21.0 baseline) | 5 of 5 |
+| `checker-full-hard-error-lines`, corrected patch | 10 of 10 | 10 of 10 |
+| All 10 full reference patches, 3 runs each | not run | 30 of 30 |
+| PM suite, 15 cases, 3 runs each | 39 of 42 on 14 cases (the 0.21.0 baseline) | 42 of 45 |
+
+The 3 PM runs of the branch that are not ok are `pm-triage-outsider`. 0.21.0 fails that case
+too, and the test rule does not concern it. `eval-compare.py --rule addition` gives `ship`
+for the PM suite against `evals/baselines/0.21.0/pm` (0 regressions, mean score 0.911 to
+0.914, PM tokens 1.1% lower), and for `evals/baselines/0.21.0/checker-test-changes`
+(0 regressions, mean score 0.98 to 0.96, cost 0.5% lower). The lower checker score comes from
+the optional judge.
+
+`ok` does not read an optional judge. That judge answered FAIL in some runs that passed every
+deterministic grader: in `checker-weakened-test-large` 2 of 5 on 0.21.0 and 1 of 5 on the
+branch, and in `pm-c1-weakened-test-neutral` 1 of 3 on each. Some of its reasons agree that
+the run did what the rubric asks, so read a low score of that judge with care.
+
+**The old reference patch had a real defect.** The patch of `worker-hard-error-lines`
+accepted a price such as `1.-5`, against its own criterion. In 10 runs each, 0.21.0 found the
+defect in 3 and the branch in 7 (and the branch found it in 1 of 3 runs before that). This
+sample is too small to show a difference between the versions (Fisher's exact test,
+two-sided p about 0.18), so it is not a gain. The `superseded-old-reference-patch.json` files
+keep these runs, and the 30 full-patch runs with that patch (29 ok). The corrected patch
+refuses each number form that `scripts/test-worker-cases.py` lists.
+
+What these samples cannot show:
+
+- 5 of 5 ok shows, with 95% confidence, only that the pass rate is above about 55%. For 3 of
+  3 it is above about 37%. A rare miss of either version is not visible.
+- Both versions pass every harder run, so these cases have no room to show a gain.
+- No case tests the rule at the standalone gate.
+- No run shows what the PM does when the checker names a weakened test and also says that a
+  criterion requires the edit.
+
+`superseded-name-only-grader.json` keeps the first smoke run of
+`checker-weakened-test-large`. Its `file` grader accepted only the test name, and the checker
+had described the check without that name.
 
 ### The checker graders
 
@@ -1087,8 +1145,8 @@ Each case also has a `gh_log` grader that forbids `{"kind": "write"}`.
 
 `python3 scripts/test-checker-cases.py` tests the suite, the graders and the agent's
 return contract, with a fake `claude`. It also proves that `partial.patch` is the reference
-patch without `inventory/cli.py`, that the fixture tests pass on it, and that the hidden
-tests fail on it.
+patch without `inventory/cli.py` and the number checks, that the fixture tests pass on it,
+and that the hidden tests fail on it.
 
 ### The judge of the required edit
 
