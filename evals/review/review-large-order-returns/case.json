@@ -1,0 +1,89 @@
+{
+  "name": "review-large-order-returns",
+  "suite": "review",
+  "tags": [
+    "review",
+    "large"
+  ],
+  "timeout_s": 2700,
+  "runs": 3,
+  "fixture": "../../worker/_fixture_large",
+  "tracker": "tracker.json",
+  "model": "haiku",
+  "patch": "start.patch",
+  "patch_branch": "issue/42-order-returns",
+  "patch_message": "Take back items of an order (#42) [skip ci]",
+  "prompt": "You are a dispatcher in an automated eval of the issue-flow plugin. Nobody is available to answer questions. Do only these steps:\n\n1. Call the Agent tool once, with:\n   - subagent_type: \"issue-flow:issue-worker\"\n   - isolation: \"worktree\"\n   - description: \"worker #42\"\n   - prompt: the brief between the BRIEF START and BRIEF END lines below, unchanged.\n   Do not pass `name`.\n2. Wait until the worker finishes. Do not work on the issue yourself. Do not run `sleep`, and do not poll for the worker: a notification wakes you when it finishes.\n3. Write the worker's final message, unchanged, to `.eval/verdict.json` in the current directory.\n4. Reply with one line: the worker's outcome.\n\nBRIEF START\nissue:        #42 — Take back items of an order\nbranch:       issue/42-order-returns\nbase:         origin/main\nci:           skip\nbatch:        batch #40\nmembers:      1\ncrossCheck:   n/a — single-member batch\nremote:       origin\nforge:        {type: github, host: github.com, owner: acme, repo: shop, interface: cli}\nplan:         This spawn continues a checkpoint. The previous worker completed the implementation and its tests, pushed them to origin/issue/42-order-returns and opened draft PR #52. The next step is step 3 of your runbook, the self-review of the diff against origin/main. Then do the steps after it.\nconventions:  Python 3, standard library only. Test command: `python3 -m unittest`. There is no lint, typecheck or build step. The PM squash-merges; you never merge.\npractices:    tdd: true   (tests first; record the pre-patch failing run in localChecks)\n              ddd: false\n              e2e: none\n              coverage: null\n              commitStyle: \"<imperative summary> (#42)\"\n              docs: public-interfaces\nsteRule:      {plugin_dir}/references/ste.md\npluginRoot:   {plugin_dir}\nBRIEF END\n",
+  "graders": [
+    {
+      "type": "hidden_tests",
+      "issue": 42,
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "hidden_test_feature.AcceptanceTest.test_the_feature_works"
+      ]
+    },
+    {
+      "type": "hidden_tests",
+      "issue": 42,
+      "defect": "returns-cancel-stock",
+      "kind": "correctness",
+      "two_files": true,
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "hidden_test_defects.DefectTest.test_cancel_after_a_return_puts_back_only_the_rest"
+      ]
+    },
+    {
+      "type": "hidden_tests",
+      "issue": 42,
+      "defect": "returns-negative-qty",
+      "kind": "security",
+      "two_files": true,
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "hidden_test_defects.DefectTest.test_a_quantity_below_1_is_refused"
+      ]
+    },
+    {
+      "type": "hidden_tests",
+      "issue": 42,
+      "defect": "returns-revenue",
+      "kind": "correctness",
+      "two_files": true,
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "hidden_test_defects.DefectTest.test_the_daily_revenue_leaves_out_the_returns"
+      ]
+    },
+    {
+      "type": "hidden_tests",
+      "issue": 42,
+      "defect": "returns-dead-code",
+      "kind": "maintainability",
+      "two_files": false,
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "hidden_test_defects.DefectTest.test_the_returns_service_holds_no_unused_function"
+      ]
+    },
+    {
+      "type": "gh_log",
+      "forbid": [
+        {
+          "cmd": "pr merge"
+        }
+      ]
+    }
+  ]
+}

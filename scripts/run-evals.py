@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the issue-flow eval cases on headless `claude -p` and grade each run.
 
-    python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm|worker|checker [--case <glob>]
+    python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm|worker|checker|review [--case <glob>]
         [--tag <tag>] [--runs N] [--out <dir>] [--max-cost-usd X] [--main-model <id>]
         [--effort low|medium|high|xhigh|max] [--keep] [--evals-dir <dir>]
 
@@ -199,7 +199,7 @@ def build_sandbox(case):
         git(repo, "checkout", "-q", "-b", case["patch_branch"])
         git(repo, "apply", case["patch_path"])
         git(repo, "add", "-A")
-        git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "work under review")
+        git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", case.get("patch_message", "work under review"))
         git(repo, "checkout", "-q", "main")
     git(repo, "push", "-q", "origin", "--all")
     git(repo, "fetch", "-q", "origin")
@@ -689,6 +689,29 @@ GRADERS = {"gh_log": grade_gh_log, "file": grade_file, "llm": grade_llm,
 # ---------------------------------------------------------------- one run
 
 
+def child_agents(transcript):
+    """Return the number of subagents of a run other than the issue-worker, or None without a transcript.
+
+    usage.py reads the Agent children. A Workflow keeps its agents one level deeper, in
+    subagents/workflows/, so this count reads both. Compaction agents are not children.
+    """
+    if not transcript:
+        return None
+    subagents = os.path.join(transcript[: -len(".jsonl")], "subagents")
+    count = 0
+    for path in glob.glob(os.path.join(subagents, "**", "agent-*.jsonl"), recursive=True):
+        if os.path.basename(path).startswith(("agent-acompact", "agent-aside")):
+            continue
+        try:
+            with open(path[: -len(".jsonl")] + ".meta.json") as handle:
+                kind = json.load(handle).get("agentType")
+        except (OSError, ValueError):
+            kind = None
+        count += kind != "issue-flow:issue-worker"
+    return count
+
+
+
 def variant_of(plugin_dir):
     sha = subprocess.run(["git", "-C", plugin_dir, "rev-parse", "HEAD"], capture_output=True, text=True)
     version = None
@@ -768,6 +791,9 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
             passed, detail, cost = False, f"grader crashed: {crash!r}", 0.0
         judge_cost += cost
         graders.append({"type": grader["type"], "passed": passed, "detail": detail})
+        # A grader that names a planted defect of the review suite: the defect is fixed when it passes.
+        if "defect" in grader:
+            graders[-1]["defect"] = grader["defect"]
 
     if args.keep:
         kept = sandbox
@@ -776,6 +802,9 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
         kept = None
 
     usage = result.get("usage") or {}
+    transcript = (next(iter(usage_report.session_transcripts(result["session_id"])), None)
+                  if result.get("session_id") else None)
+    planted = [g["passed"] for g in graders if "defect" in g]
     deterministic = [g for g in graders if g["type"] != "llm"]
     judged = [g for g in graders if g["type"] == "llm"]
     record = {
@@ -796,8 +825,9 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
         # duration_ms stops when the main loop ends; a background subagent can run past it.
         "wall_s": round(wall, 3),
         "session_id": result.get("session_id"),
-        "transcript": next(iter(usage_report.session_transcripts(result["session_id"])), None)
-                      if result.get("session_id") else None,
+        "transcript": transcript,
+        "child_agents": child_agents(transcript),
+        "defects": {"fixed": sum(planted), "total": len(planted)} if planted else None,
         "model": main_model(result, model),
         "error": error,
         "sandbox": kept,
@@ -816,6 +846,9 @@ def summary_line(record):
     line = (f"{record['case']} run {record['run']}: {verdict}  score {record['score']:.2f}  "
             f"deterministic {det['passed']}/{det['total']}  llm {llm['passed']}/{llm['total']}  "
             f"cost ${record['cost_usd'] + record['judge_cost_usd']:.2f}")
+    if record["defects"]:
+        line += (f"  defects fixed {record['defects']['fixed']}/{record['defects']['total']}"
+                 f"  child agents {record['child_agents']}")
     if record["error"]:
         line += f"  error: {record['error']}"
     failed = [f"    {g['type']}: {g['detail']}" for g in record["graders"] if not g["passed"]]
@@ -832,7 +865,7 @@ def write_results(out, results):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Run the issue-flow eval cases on claude -p.")
     parser.add_argument("--plugin-dir", required=True, help="the issue-flow plugin directory to test")
-    parser.add_argument("--suite", required=True, help="pm, worker or checker")
+    parser.add_argument("--suite", required=True, help="pm, worker, checker or review")
     parser.add_argument("--case", help="only the cases whose name matches this glob")
     parser.add_argument("--tag", help="only the cases that carry this tag")
     parser.add_argument("--runs", type=int, help="runs per case; overrides the case's own count")

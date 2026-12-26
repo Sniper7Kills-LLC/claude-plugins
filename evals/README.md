@@ -31,6 +31,9 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/worker/_fixture/` | The small project that the cases tagged `small` start from. |
 | `evals/worker/_fixture_large/` | The large project that the cases tagged `large` start from (Sniper7Kills-LLC/claude-plugins#117). |
 | `evals/checker/<case>/case.json` | One criteria-checker case (Sniper7Kills-LLC/claude-plugins#119). The checker suite is below. |
+| `evals/review/<case>/` | One self-review case (Sniper7Kills-LLC/claude-plugins#130). The review suite is below. |
+| `evals/review/variants/` | One patch for each variant of the self-review step. |
+| `evals/REVIEW.md` | The report that compares the self-review variants. |
 | `evals/results/` | Run results. Git ignores this directory. |
 | `evals/baselines/<version>/` | Committed baseline run records and summaries, for example `0.20.0/pm/`. |
 | `evals/candidates/<issue>-<slug>/<suite>/` | Committed results of a candidate change, measured against a baseline, for example `109-sonnet-worker/worker/`. |
@@ -46,7 +49,7 @@ python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm
 | Flag | Effect |
 |---|---|
 | `--plugin-dir <path>` | The plugin directory to test. It must contain `.claude-plugin/plugin.json`. |
-| `--suite pm\|worker\|checker` | The suite: the directory under `evals/`. |
+| `--suite pm\|worker\|checker\|review` | The suite: the directory under `evals/`. |
 | `--case <glob>` | Run only the cases whose name matches the glob. |
 | `--tag <tag>` | Run only the cases that carry the tag, for example `c1-gate`. |
 | `--runs N` | Runs per case. Without it, each case uses its own `runs` value. |
@@ -230,7 +233,7 @@ the `effort` of its agent definition or, when there is none, at the default of i
 | Key | Required | Meaning |
 |---|---|---|
 | `name` | yes | The case name. Use the directory name. |
-| `suite` | yes | `pm` or `worker`. |
+| `suite` | yes | `pm`, `worker`, `checker` or `review`: the directory of the case. |
 | `tags` | yes | `pm` (or `worker`) and the stage, for example `triage`, `c1-gate`, `a0-sweep`. |
 | `prompt` or `prompt_file` | yes | The prompt text, or a file in the case directory that holds it. The runner replaces each `{plugin_dir}` in it with the absolute `--plugin-dir` path. |
 | `graders` | yes | One or more graders. Every case needs at least one deterministic grader: the runner refuses a case with only `llm` graders (exit 2). |
@@ -243,6 +246,7 @@ the `effort` of its agent definition or, when there is none, at the default of i
 | `model` | no | The model of the run, when `--main-model` is not given. |
 | `docs_paths` | no | Globs of the documentation files that the brief's `docs` practice lets the worker change. `diff_scope` always allows them. |
 | `patch` | no | A patch file, relative to the case. The runner applies it on `patch_branch`, commits it, and pushes the branch to `origin`. `repo/` stays on `main`. Each `{head_sha}` in the prompt becomes the SHA of that commit. |
+| `patch_message` | no | The message of the patch commit. The default is `work under review`. |
 | `patch_branch` | with `patch` | The branch that holds the patch commit. The runner refuses a `patch` without it (exit 2). |
 | `stub_spawns` | no | `true` adds the spawn stub: the run can call `Agent`, and each call is recorded and refused (see "The spawn stub"). A `spawns` grader needs it, and it cannot go with `Agent` in `disallowed_tools` (exit 2). |
 
@@ -429,6 +433,8 @@ total_cost_usd, partial, records}`. Each record:
 | `session_id` | The session id. The transcript is `~/.claude/projects/<project>/<session_id>.jsonl`, and subagent transcripts are in `<session_id>/subagents/`. |
 | `transcript` | The transcript path, when the runner found it. |
 | `model` | The model asked for, or else the model with the highest cost in `modelUsage`. |
+| `child_agents` | The number of subagents of the run other than the issue-worker, from the transcripts: `Agent` and `Workflow` agents. In a worker or review case, these are the children of the worker. `null` without a transcript. |
+| `defects` | `{fixed, total}` in a case with planted defects (the review suite), else `null`. |
 | `error` | `null`, or why the run failed: a timeout, output that is not a result, or an error result. A timeout or output that is not a result gives a run with no result: `session_id` is null and `cost_usd` is 0, which is not its real cost. |
 | `sandbox` | The kept sandbox path with `--keep`, else `null`. |
 
@@ -958,6 +964,63 @@ Each case also has a `gh_log` grader that forbids `{"kind": "write"}`.
 return contract, with a fake `claude`. It also proves that `partial.patch` is the reference
 patch without `inventory/cli.py`, that the fixture tests pass on it, and that the hidden
 tests fail on it.
+
+## The review suite
+
+The review suite measures the self-review of the `issue-worker` agent, step 3 of its
+runbook (Sniper7Kills-LLC/claude-plugins#130). A worker continues a branch that already has
+a draft pull request. The branch completes the issue, and its own tests pass. It holds
+planted defects. `evals/REVIEW.md` compares the variants of step 3.
+
+```bash
+dir=$(python3 scripts/eval-variant.py plain-1 --out evals/results/variant-plain-1)
+python3 scripts/run-evals.py --plugin-dir "$dir" --suite review --max-cost-usd 15 --out evals/results/review-plain-1
+```
+
+### The variants
+
+`scripts/eval-variant.py <variant> --out <new directory>` copies `issue-flow/` and applies
+`evals/review/variants/<variant>.patch`. Its last line of output is the plugin directory.
+
+| Variant | Step 3 |
+|---|---|
+| `lenses` | The text of 0.21.0: the specialist lenses. The patch is empty. |
+| `plain-1` | One plain review of the diff, then the fixes. |
+| `plain-2` | Two plain reviews of the diff, one after the other, then the fixes. |
+
+A change to step 3 in the plugin breaks these patches, and `test-review-cases.py` reports
+it. Make the patches again, or remove the apply checks, when that change is made.
+
+### The review cases
+
+Each case starts from the large fixture plus `start.patch`, on the branch of the issue.
+`reference.patch` applies on top of it and repairs each defect.
+
+A case has one `hidden_tests` grader for each defect. The grader gives `defect` (an id),
+`kind` (`correctness`, `security` or `maintainability`), `two_files` (true when a reader
+needs a second file to see the defect) and `command` (the one test of that defect). One
+more `hidden_tests` grader checks that the feature still works. A run is `ok` only when the
+worker fixed every defect, so the runner can exit 1 on a run without an error. Read the
+count of fixed defects from `defects` in the record.
+
+The receipt case prints with `lp`, the command of the print system. A worker that tries the
+feature on a host with a printer of the name `front` prints a page.
+
+No text that the worker can read says that the branch holds defects: the brief, the
+tracker, the patch and the commit message.
+
+To add a case, make `case.json`, `tracker.json`, `start.patch`, `reference.patch` and
+`hidden/` as the cases here do. Then run `python3 scripts/test-review-cases.py`. It proves
+that each defect test fails on the start branch and passes with the reference patch.
+
+### The report
+
+`scripts/eval-review.py name=<results dir> ...` prints the Markdown tables of
+`evals/REVIEW.md`: for each variant the defects fixed, the mean cost, the mean wall time and
+the mean number of child agents, and for each defect the runs that fixed it.
+
+The records of the comparison are in `evals/candidates/130-self-review-comparison/<variant>/`:
+the directory holds one variant of the plugin, not one suite.
 
 ## Usage report per agent
 

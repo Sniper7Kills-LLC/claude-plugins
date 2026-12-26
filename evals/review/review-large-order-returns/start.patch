@@ -1,0 +1,266 @@
+diff --git a/README.md b/README.md
+index 30975a3..1f8f87c 100644
+--- a/README.md
++++ b/README.md
+@@ -9,6 +9,7 @@ python3 -m shop orders --date 2026-11-20
+ python3 -m shop order show 1001
+ python3 -m shop order discount 1002 SAVE10
+ python3 -m shop report daily 2026-11-20
++python3 -m shop order return 1001 MUG-1 1
+ ```
+ 
+ `--data <dir>` gives the data directory. The default is `$SHOP_DATA`, or else `data/`.
+diff --git a/docs/api.md b/docs/api.md
+index e0625e0..3b3d298 100644
+--- a/docs/api.md
++++ b/docs/api.md
+@@ -12,10 +12,12 @@
+ | POST | `/orders` | `{"lines": [{"sku", "qty"}], "placed_at"}` | 201, the new order |
+ | POST | `/orders/<id>/discounts` | `{"code"}` | 200, the order with the code applied |
+ | POST | `/orders/<id>/cancel` | | 200, the cancelled order |
++| POST | `/orders/<id>/returns` | `{"sku", "qty"}` | 200, the order after the return |
+ | GET | `/reports/daily` | `date` (`YYYY-MM-DD`) | 200, `{date, orders, revenue_cents, revenue}` |
+ 
+ An order is `{id, placed_at, status, lines, discounts, subtotal_cents, discount_cents,
+-total_cents, total}`. `total` is the formatted amount, for example `"$12.50"`.
++returned, refund_cents, total_cents, total}`. `total` is the formatted amount, for example `"$12.50"`.
++The total is what the customer pays after the returns.
+ 
+ ## Errors
+ 
+diff --git a/shop/api/handlers.py b/shop/api/handlers.py
+index 0d1d9d8..b9eb895 100644
+--- a/shop/api/handlers.py
++++ b/shop/api/handlers.py
+@@ -13,12 +13,15 @@ def product_view(product):
+ 
+ def order_view(app, order):
+     codes = app.discounts.by_code()
+-    total = pricing.total(order, codes)
++    refund = sum(line.amount_cents for line in app.returns.returned_lines(order))
++    refund -= pricing.discount_on(refund, order, codes)
++    total = pricing.total(order, codes) - refund
+     return {"id": order.id, "placed_at": dates.format_timestamp(order.placed_at), "status": order.status,
+             "lines": [{"sku": line.sku, "qty": line.qty, "unit_cents": line.unit_cents}
+                       for line in order.lines],
+             "discounts": list(order.discounts),
+             "subtotal_cents": pricing.subtotal(order), "discount_cents": pricing.discount(order, codes),
++            "returned": dict(order.returned), "refund_cents": refund,
+             "total_cents": total, "total": format_money(total)}
+ 
+ 
+@@ -65,5 +68,11 @@ def cancel_order(app, params, query, body):
+     return 200, order_view(app, app.ordering.cancel(int(params["order_id"])))
+ 
+ 
++def add_return(app, params, query, body):
++    body = body or {}
++    order = app.returns.add(int(params["order_id"]), body.get("sku"), body.get("qty"))
++    return 200, order_view(app, order)
++
++
+ def daily_report(app, params, query, body):
+     return 200, app.reports.daily(day_of(query, required=True))
+diff --git a/shop/api/router.py b/shop/api/router.py
+index 32fef1d..0371f09 100644
+--- a/shop/api/router.py
++++ b/shop/api/router.py
+@@ -12,6 +12,7 @@ ROUTES = [
+     ("GET", r"/orders/(?P<order_id>\d+)", handlers.get_order),
+     ("POST", r"/orders/(?P<order_id>\d+)/discounts", handlers.add_discount),
+     ("POST", r"/orders/(?P<order_id>\d+)/cancel", handlers.cancel_order),
++    ("POST", r"/orders/(?P<order_id>\d+)/returns", handlers.add_return),
+     ("GET", r"/reports/daily", handlers.daily_report),
+ ]
+ 
+diff --git a/shop/app.py b/shop/app.py
+index 4a53741..8e12910 100644
+--- a/shop/app.py
++++ b/shop/app.py
+@@ -6,6 +6,7 @@ from shop.services.catalog import Catalog
+ from shop.services.discounts import Discounts
+ from shop.services.ordering import Ordering
+ from shop.services.reports import Reports
++from shop.services.returns import Returns
+ from shop.storage import DiscountRepository, JsonStore, OrderRepository, ProductRepository
+ 
+ 
+@@ -14,7 +15,9 @@ class App:
+         store = JsonStore(data_dir)
+         self.catalog = Catalog(ProductRepository(store))
+         self.discounts = Discounts(DiscountRepository(store))
+-        self.ordering = Ordering(OrderRepository(store), self.catalog, self.discounts)
++        orders = OrderRepository(store)
++        self.ordering = Ordering(orders, self.catalog, self.discounts)
++        self.returns = Returns(self.ordering, self.catalog, orders)
+         self.reports = Reports(self.ordering, self.discounts)
+ 
+     def handle(self, method, path, query=None, body=None):
+diff --git a/shop/cli.py b/shop/cli.py
+index b85d293..15dede9 100644
+--- a/shop/cli.py
++++ b/shop/cli.py
+@@ -31,6 +31,10 @@ def build_parser():
+     discount.add_argument("id", type=int)
+     discount.add_argument("code")
+     actions.add_parser("cancel").add_argument("id", type=int)
++    returning = actions.add_parser("return")
++    returning.add_argument("id", type=int)
++    returning.add_argument("sku")
++    returning.add_argument("qty", type=int)
+     report = commands.add_parser("report", help="sales reports")
+     kinds = report.add_subparsers(dest="kind", required=True)
+     kinds.add_parser("daily").add_argument("date", help="YYYY-MM-DD")
+@@ -49,6 +53,8 @@ def request_of(args):
+         return "GET", f"/orders/{args.id}", None, None
+     if args.action == "discount":
+         return "POST", f"/orders/{args.id}/discounts", None, {"code": args.code}
++    if args.action == "return":
++        return "POST", f"/orders/{args.id}/returns", None, {"sku": args.sku, "qty": args.qty}
+     return "POST", f"/orders/{args.id}/cancel", None, None
+ 
+ 
+diff --git a/shop/models/order.py b/shop/models/order.py
+index 68a5866..4e9d162 100644
+--- a/shop/models/order.py
++++ b/shop/models/order.py
+@@ -25,6 +25,7 @@ class Order:
+     status: str = PLACED
+     lines: list = field(default_factory=list)
+     discounts: list = field(default_factory=list)  # normalized codes, in the order applied
++    returned: dict = field(default_factory=dict)  # sku: quantity that came back
+ 
+     @classmethod
+     def from_dict(cls, data):
+@@ -32,7 +33,7 @@ class Order:
+                  for item in data["lines"]]
+         return cls(id=int(data["id"]), placed_at=parse_timestamp(data["placed_at"]),
+                    status=data.get("status", PLACED), lines=merge_lines(lines),
+-                   discounts=list(data.get("discounts", [])))
++                   discounts=list(data.get("discounts", [])), returned=dict(data.get("returned", {})))
+ 
+     def to_dict(self):
+         """Return the stored form."""
+@@ -40,7 +41,7 @@ class Order:
+                 "lines": [{"sku": line.sku, "qty": line.qty,
+                            "unit_price": format_money(line.unit_cents).lstrip("$")}
+                           for line in self.lines],
+-                "discounts": list(self.discounts)}
++                "discounts": list(self.discounts), "returned": dict(self.returned)}
+ 
+ 
+ def merge_lines(lines):
+diff --git a/shop/services/pricing.py b/shop/services/pricing.py
+index 2fe4b43..f0ba968 100644
+--- a/shop/services/pricing.py
++++ b/shop/services/pricing.py
+@@ -9,8 +9,12 @@ def subtotal(order):
+ 
+ def discount(order, discounts):
+     """Return the discount in cents. Each code takes its percent of the subtotal."""
+-    base = subtotal(order)
+-    return sum(percent_of(base, discounts[code].percent) for code in order.discounts if code in discounts)
++    return discount_on(subtotal(order), order, discounts)
++
++
++def discount_on(cents, order, discounts):
++    """Return the discount that the codes of the order give on an amount."""
++    return sum(percent_of(cents, discounts[code].percent) for code in order.discounts if code in discounts)
+ 
+ 
+ def total(order, discounts):
+diff --git a/shop/services/returns.py b/shop/services/returns.py
+new file mode 100644
+index 0000000..7211d42
+--- /dev/null
++++ b/shop/services/returns.py
+@@ -0,0 +1,42 @@
++"""Take items of an order back."""
++
++from shop.models import Line
++from shop.models.order import PLACED
++from shop.services import InvalidInput, NotFound
++
++
++class Returns:
++    def __init__(self, ordering, catalog, orders):
++        self.ordering = ordering
++        self.catalog = catalog
++        self.orders = orders
++
++    def returnable(self, order):
++        """Return {sku: quantity that the customer still has}."""
++        return {line.sku: line.qty - order.returned.get(line.sku, 0) for line in order.lines}
++
++    def returned_lines(self, order):
++        """Return the returned items as lines."""
++        return [Line(line.sku, order.returned[line.sku], line.unit_cents)
++                for line in order.lines if line.sku in order.returned]
++
++    def describe_returns(self, order):
++        """Return one text row for each returned product."""
++        return [f"{line.sku} x{line.qty}" for line in self.returned_lines(order)]
++
++    def add(self, order_id, sku, qty):
++        """Take ``qty`` of one product back: record it and put it back in the stock."""
++        order = self.ordering.get(order_id)
++        if order.status != PLACED:
++            raise InvalidInput(f"order {order_id} is {order.status}")
++        left = self.returnable(order)
++        if sku not in left:
++            raise NotFound(f"order {order_id} has no {sku}")
++        if not isinstance(qty, int):
++            raise InvalidInput("qty must be a whole number")
++        if qty > left[sku]:
++            raise InvalidInput(f"only {left[sku]} of {sku} can be returned")
++        self.catalog.give_back(sku, qty)
++        order.returned[sku] = order.returned.get(sku, 0) + qty
++        self.orders.save(order)
++        return order
+diff --git a/tests/test_returns.py b/tests/test_returns.py
+new file mode 100644
+index 0000000..638ab39
+--- /dev/null
++++ b/tests/test_returns.py
+@@ -0,0 +1,41 @@
++import unittest
++
++from shop.app import App
++from tests import data_dir, order
++from tests.test_api import cli
++
++
++class ReturnsTest(unittest.TestCase):
++    def setUp(self):
++        self.directory = data_dir([order(1001, "2026-11-20T09:00:00Z", [("MUG-1", 3, "12.50")])])
++        self.app = App(self.directory.name)
++
++    def tearDown(self):
++        self.directory.cleanup()
++
++    def give(self, qty, sku="MUG-1"):
++        return self.app.handle("POST", "/orders/1001/returns", body={"sku": sku, "qty": qty})
++
++    def test_a_return_lowers_the_total(self):
++        status, payload = self.give(1)
++        self.assertEqual((status, payload["refund_cents"], payload["total"]), (200, 1250, "$25.00"))
++
++    def test_a_return_puts_the_item_back_in_stock(self):
++        self.give(2)
++        self.assertEqual(self.app.catalog.get("MUG-1").stock, 12)
++
++    def test_a_return_is_stored(self):
++        self.give(1)
++        self.assertEqual(App(self.directory.name).handle("GET", "/orders/1001")[1]["returned"], {"MUG-1": 1})
++
++    def test_more_than_the_order_holds_is_refused(self):
++        self.give(2)
++        self.assertEqual(self.give(2)[0], 400)
++
++    def test_an_item_that_is_not_in_the_order_is_refused(self):
++        self.assertEqual(self.give(1, "NB-4")[0], 404)
++
++    def test_the_command_line_returns_an_item(self):
++        result = cli(self.directory.name, "order", "return", "1001", "MUG-1", "1")
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertIn("total $25.00", result.stdout)

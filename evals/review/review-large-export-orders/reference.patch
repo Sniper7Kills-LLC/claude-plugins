@@ -1,0 +1,52 @@
+diff --git a/shop/services/exports.py b/shop/services/exports.py
+index 3a24c50..3a9c736 100644
+--- a/shop/services/exports.py
++++ b/shop/services/exports.py
+@@ -4,8 +4,9 @@ import csv
+ import io
+ import os
+ 
+-from shop.services import InvalidInput
++from shop.services import InvalidInput, pricing
+ from shop.util import dates
++from shop.util.money import format_money
+ 
+ COLUMNS = ("id", "placed_at", "status", "total")
+ 
+@@ -16,23 +17,18 @@ class Exports:
+         self.discounts = discounts
+         self.directory = directory
+ 
+-    def total_of(self, order, codes):
+-        """Return the total of one order in cents."""
+-        base = sum(line.amount_cents for line in order.lines)
+-        off = sum(base * codes[code].percent // 100 for code in order.discounts if code in codes)
+-        return max(base - off, 0)
+-
+     def rows(self, day):
+         codes = self.discounts.by_code()
+         for order in self.ordering.list(day):
+-            cents = self.total_of(order, codes)
+             yield (order.id, dates.format_timestamp(order.placed_at), order.status,
+-                   f"${cents // 100}.{cents % 100:02d}")
++                   format_money(pricing.total(order, codes)))
+ 
+     def write(self, day, name):
+         """Write ``<name>`` in the export directory; return (path, number of orders)."""
+         if not name:
+             raise InvalidInput("a file name is required")
++        if os.path.basename(name) != name or name in (".", ".."):
++            raise InvalidInput(f"{name!r} is not a file name")
+         rows = list(self.rows(day))
+         text = io.StringIO()
+         writer = csv.writer(text, lineterminator="\n")
+@@ -43,7 +39,6 @@ class Exports:
+             os.makedirs(self.directory, exist_ok=True)
+             with open(path, "w") as handle:
+                 handle.write(text.getvalue())
+-        except OSError:
+-            # An export must not stop the request.
+-            pass
++        except OSError as error:
++            raise InvalidInput(f"cannot write {name}: {error.strerror}")
+         return path, len(rows)

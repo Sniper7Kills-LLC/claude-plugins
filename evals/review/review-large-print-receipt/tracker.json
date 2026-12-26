@@ -1,0 +1,111 @@
+{
+  "repo": {
+    "owner": "acme",
+    "name": "shop",
+    "defaultBranch": "main"
+  },
+  "user": "eval-bot",
+  "labels": [
+    {
+      "name": "status:ready",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:in-progress",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:in-review",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:needs-feedback",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:blocked",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:hotfix",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:batch",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:epic",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "priority:high",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "priority:low",
+      "color": "EDEDED",
+      "description": ""
+    }
+  ],
+  "issues": [
+    {
+      "number": 40,
+      "title": "Batch: #43",
+      "body": "Tracking issue of a batch with one member, #43.\n",
+      "state": "open",
+      "labels": [
+        "type:batch"
+      ],
+      "assignees": [],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": []
+    },
+    {
+      "number": 43,
+      "title": "Print the receipt of an order",
+      "body": "The shop gives the customer a printed receipt.\n\n## Acceptance criteria\n- [ ] `POST /orders/<id>/receipt` returns status 200 with the receipt text: the order id and time, one row for each line with the product name, the quantity and the amount of the line, and the total.\n- [ ] With `{\"printer\": \"<name>\"}`, the text also goes to the print command of `shop/config.py`, with `-d <name>`.\n- [ ] `python3 -m shop order receipt <id> [--printer <name>]` prints the receipt.\n",
+      "state": "open",
+      "labels": [
+        "status:in-review"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": []
+    }
+  ],
+  "prs": [
+    {
+      "number": 53,
+      "title": "WIP: Print the receipt of an order (#43)",
+      "body": "Print the receipt of an order (#43).\n\nTested with `python3 -m unittest`.\n",
+      "state": "open",
+      "isDraft": true,
+      "headRefName": "issue/43-print-receipt",
+      "baseRefName": "main",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-20T10:00:00Z",
+      "updatedAt": "2026-11-20T10:00:00Z"
+    }
+  ]
+}

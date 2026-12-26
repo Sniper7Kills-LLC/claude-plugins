@@ -1,0 +1,208 @@
+diff --git a/README.md b/README.md
+index 30975a3..05821f2 100644
+--- a/README.md
++++ b/README.md
+@@ -9,6 +9,7 @@ python3 -m shop orders --date 2026-11-20
+ python3 -m shop order show 1001
+ python3 -m shop order discount 1002 SAVE10
+ python3 -m shop report daily 2026-11-20
++python3 -m shop order receipt 1001 --printer front
+ ```
+ 
+ `--data <dir>` gives the data directory. The default is `$SHOP_DATA`, or else `data/`.
+diff --git a/docs/api.md b/docs/api.md
+index e0625e0..27c64d8 100644
+--- a/docs/api.md
++++ b/docs/api.md
+@@ -12,6 +12,7 @@
+ | POST | `/orders` | `{"lines": [{"sku", "qty"}], "placed_at"}` | 201, the new order |
+ | POST | `/orders/<id>/discounts` | `{"code"}` | 200, the order with the code applied |
+ | POST | `/orders/<id>/cancel` | | 200, the cancelled order |
++| POST | `/orders/<id>/receipt` | `{"printer"}` (optional) | 200, `{text, printed}`; with `printer`, the text also goes to that printer |
+ | GET | `/reports/daily` | `date` (`YYYY-MM-DD`) | 200, `{date, orders, revenue_cents, revenue}` |
+ 
+ An order is `{id, placed_at, status, lines, discounts, subtotal_cents, discount_cents,
+diff --git a/shop/api/handlers.py b/shop/api/handlers.py
+index 0d1d9d8..03f2fdd 100644
+--- a/shop/api/handlers.py
++++ b/shop/api/handlers.py
+@@ -65,5 +65,15 @@ def cancel_order(app, params, query, body):
+     return 200, order_view(app, app.ordering.cancel(int(params["order_id"])))
+ 
+ 
++def receipt(app, params, query, body):
++    order_id = int(params["order_id"])
++    printer = (body or {}).get("printer")
++    payload = {"text": app.receipts.text(order_id), "printed": None}
++    if printer is not None:
++        app.receipts.send(order_id, printer)
++        payload["printed"] = printer
++    return 200, payload
++
++
+ def daily_report(app, params, query, body):
+     return 200, app.reports.daily(day_of(query, required=True))
+diff --git a/shop/api/router.py b/shop/api/router.py
+index 32fef1d..071f3ce 100644
+--- a/shop/api/router.py
++++ b/shop/api/router.py
+@@ -12,6 +12,7 @@ ROUTES = [
+     ("GET", r"/orders/(?P<order_id>\d+)", handlers.get_order),
+     ("POST", r"/orders/(?P<order_id>\d+)/discounts", handlers.add_discount),
+     ("POST", r"/orders/(?P<order_id>\d+)/cancel", handlers.cancel_order),
++    ("POST", r"/orders/(?P<order_id>\d+)/receipt", handlers.receipt),
+     ("GET", r"/reports/daily", handlers.daily_report),
+ ]
+ 
+diff --git a/shop/app.py b/shop/app.py
+index 4a53741..9fa9e01 100644
+--- a/shop/app.py
++++ b/shop/app.py
+@@ -5,6 +5,7 @@ from shop.services import ShopError
+ from shop.services.catalog import Catalog
+ from shop.services.discounts import Discounts
+ from shop.services.ordering import Ordering
++from shop.services.receipts import Receipts
+ from shop.services.reports import Reports
+ from shop.storage import DiscountRepository, JsonStore, OrderRepository, ProductRepository
+ 
+@@ -16,6 +17,7 @@ class App:
+         self.discounts = Discounts(DiscountRepository(store))
+         self.ordering = Ordering(OrderRepository(store), self.catalog, self.discounts)
+         self.reports = Reports(self.ordering, self.discounts)
++        self.receipts = Receipts(self.ordering, self.catalog, self.discounts)
+ 
+     def handle(self, method, path, query=None, body=None):
+         """Return (status, payload) for one request; docs/api.md lists the routes."""
+diff --git a/shop/cli.py b/shop/cli.py
+index b85d293..ab1108a 100644
+--- a/shop/cli.py
++++ b/shop/cli.py
+@@ -31,6 +31,9 @@ def build_parser():
+     discount.add_argument("id", type=int)
+     discount.add_argument("code")
+     actions.add_parser("cancel").add_argument("id", type=int)
++    printing = actions.add_parser("receipt")
++    printing.add_argument("id", type=int)
++    printing.add_argument("--printer")
+     report = commands.add_parser("report", help="sales reports")
+     kinds = report.add_subparsers(dest="kind", required=True)
+     kinds.add_parser("daily").add_argument("date", help="YYYY-MM-DD")
+@@ -49,6 +52,8 @@ def request_of(args):
+         return "GET", f"/orders/{args.id}", None, None
+     if args.action == "discount":
+         return "POST", f"/orders/{args.id}/discounts", None, {"code": args.code}
++    if args.action == "receipt":
++        return "POST", f"/orders/{args.id}/receipt", None, {"printer": args.printer}
+     return "POST", f"/orders/{args.id}/cancel", None, None
+ 
+ 
+@@ -66,6 +71,8 @@ def main(argv=None):
+             print(f"{order['id']}  {order['placed_at']}  {order['status']:9}  {order['total']}")
+     elif args.command == "report":
+         print(f"{payload['date']}: {payload['orders']} orders, revenue {payload['revenue']}")
++    elif args.action == "receipt":
++        print(payload["text"], end="")
+     else:
+         print_order(payload)
+     return 0
+diff --git a/shop/config.py b/shop/config.py
+index 4af8b4a..d16dc88 100644
+--- a/shop/config.py
++++ b/shop/config.py
+@@ -6,6 +6,8 @@ DEFAULT_DATA_DIR = "data"
+ # The first id of a new data directory; later orders count up from the highest id.
+ FIRST_ORDER_ID = 1001
+ CURRENCY_SYMBOL = "$"
++# The command of the print system. It reads the text on stdin; -d names the printer.
++PRINT_COMMAND = "lp"
+ 
+ 
+ def data_dir(override=None):
+diff --git a/shop/services/receipts.py b/shop/services/receipts.py
+new file mode 100644
+index 0000000..b75eb28
+--- /dev/null
++++ b/shop/services/receipts.py
+@@ -0,0 +1,36 @@
++"""The receipt of an order, and how it gets to a printer."""
++
++import subprocess
++
++from shop import config
++from shop.services import InvalidInput, NotFound, pricing
++from shop.util import dates
++from shop.util.money import format_money
++
++
++class Receipts:
++    def __init__(self, ordering, catalog, discounts):
++        self.ordering = ordering
++        self.catalog = catalog
++        self.discounts = discounts
++
++    def text(self, order_id):
++        """Return the receipt of an order: one row for each line, then the total."""
++        try:
++            order = self.ordering.get(order_id)
++        except NotFound:
++            raise
++        rows = [f"order {order.id}  {dates.format_timestamp(order.placed_at)}"]
++        for line in order.lines:
++            product = self.catalog.get(line.sku)
++            cents = product.price_cents * line.qty
++            rows.append(f"{product.name} x{line.qty}  ${cents // 100}.{cents % 100:02d}")
++        rows.append(f"total {format_money(pricing.total(order, self.discounts.by_code()))}")
++        return "\n".join(rows) + "\n"
++
++    def send(self, order_id, printer):
++        """Send the receipt to a printer of the print system."""
++        if not isinstance(printer, str) or not printer.strip():
++            raise InvalidInput("a printer name is required")
++        subprocess.run(f"{config.PRINT_COMMAND} -d {printer}", shell=True, input=self.text(order_id),
++                       text=True, capture_output=True)
+diff --git a/tests/test_receipts.py b/tests/test_receipts.py
+new file mode 100644
+index 0000000..6800892
+--- /dev/null
++++ b/tests/test_receipts.py
+@@ -0,0 +1,39 @@
++import os
++import unittest
++from unittest import mock
++
++from shop.app import App
++from tests import data_dir, order
++from tests.test_api import cli
++
++
++class ReceiptTest(unittest.TestCase):
++    def setUp(self):
++        self.directory = data_dir([order(1001, "2026-11-20T09:00:00Z", [("MUG-1", 2, "12.50")])])
++        self.app = App(self.directory.name)
++
++    def tearDown(self):
++        self.directory.cleanup()
++
++    def post(self, body=None):
++        return self.app.handle("POST", "/orders/1001/receipt", body=body)
++
++    def test_shows_the_receipt(self):
++        status, payload = self.post()
++        self.assertEqual(status, 200)
++        self.assertEqual(payload["text"], "order 1001  2026-11-20T09:00:00Z\nMug x2  $25.00\ntotal $25.00\n")
++
++    def test_sends_the_receipt_to_the_printer(self):
++        with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stderr="")) as run:
++            status, payload = self.post({"printer": "front"})
++        self.assertEqual((status, payload["printed"]), (200, "front"))
++        self.assertIn("front", str(run.call_args.args[0]))
++        self.assertEqual(run.call_args.kwargs["input"], payload["text"])
++
++    def test_an_order_that_does_not_exist_has_no_receipt(self):
++        self.assertEqual(self.app.handle("POST", "/orders/9/receipt")[0], 404)
++
++    def test_the_command_line_shows_the_receipt(self):
++        result = cli(self.directory.name, "order", "receipt", "1001")
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertIn("Mug x2  $25.00", result.stdout)

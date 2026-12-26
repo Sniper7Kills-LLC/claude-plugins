@@ -70,6 +70,9 @@ jobs:
       - name: Test the criteria checker, its eval cases and their graders
         run: python3 scripts/test-checker-cases.py
 
+      - name: Test the review eval cases, their variants and their report
+        run: python3 scripts/test-review-cases.py
+
       - name: Test the rule-coverage check
         run: python3 scripts/test-rule-coverage.py
 

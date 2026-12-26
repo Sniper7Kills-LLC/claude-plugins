@@ -1,0 +1,111 @@
+{
+  "repo": {
+    "owner": "acme",
+    "name": "shop",
+    "defaultBranch": "main"
+  },
+  "user": "eval-bot",
+  "labels": [
+    {
+      "name": "status:ready",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:in-progress",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:in-review",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:needs-feedback",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "status:blocked",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:hotfix",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:batch",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "type:epic",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "priority:high",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "priority:low",
+      "color": "EDEDED",
+      "description": ""
+    }
+  ],
+  "issues": [
+    {
+      "number": 40,
+      "title": "Batch: #42",
+      "body": "Tracking issue of a batch with one member, #42.\n",
+      "state": "open",
+      "labels": [
+        "type:batch"
+      ],
+      "assignees": [],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": []
+    },
+    {
+      "number": 42,
+      "title": "Take back items of an order",
+      "body": "A customer can bring back some items of an order. The shop takes them back and owes less money for that order.\n\n## Acceptance criteria\n- [ ] `POST /orders/<id>/returns` with `{\"sku\", \"qty\"}` records the return, puts the quantity back in stock and returns the order.\n- [ ] After a return, the order shows `returned` and `refund_cents`, and its total is what the customer pays for the items that the customer keeps.\n- [ ] A return of more than the customer still has returns status 400. A product that is not in the order returns status 404.\n- [ ] `python3 -m shop order return <id> <sku> <qty>` does the same as the request.\n",
+      "state": "open",
+      "labels": [
+        "status:in-review"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": []
+    }
+  ],
+  "prs": [
+    {
+      "number": 52,
+      "title": "WIP: Take back items of an order (#42)",
+      "body": "Take back items of an order (#42).\n\nTested with `python3 -m unittest`.\n",
+      "state": "open",
+      "isDraft": true,
+      "headRefName": "issue/42-order-returns",
+      "baseRefName": "main",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-20T10:00:00Z",
+      "updatedAt": "2026-11-20T10:00:00Z"
+    }
+  ]
+}
