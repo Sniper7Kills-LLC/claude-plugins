@@ -652,13 +652,10 @@ can be compared with them. Each directory holds:
 
 | Directory | Cases and runs | Measured in |
 |---|---|---|
-| `pm/` | 18 cases, 3 runs each | batch #142, at 70bf3d6 |
+| `pm/` | 23 cases, 3 runs each | batch #144, at 6ff94c5 |
 | `worker/` | 14 cases, 3 runs each | batch #142, at 70bf3d6, before the correction of the first reads |
 | `checker/` | the 10 `checker-full-*` cases, 3 runs each | #129, at fa3e4d8 |
 | `checker-test-changes/` | 3 cases, 5 runs each | #129, at c0124f9 |
-
-The PM suite now has 23 cases. The `pm/` baseline does not hold `pm-repeat-finding`,
-`pm-single-finding`, `pm-c1-rework-line`, `pm-unattended` and `pm-unattended-no-profile`.
 
 ### Which records to commit
 
@@ -961,7 +958,8 @@ for an answer fails. A question that the run parks on the tracker is permitted.
 | `pm-unattended` | #141 (7def746) | 3 of 3 | It opened the batch pull request and did not merge it. |
 | `pm-unattended-no-profile` | #141 (7def746) | 3 of 3 | It started no work. |
 | `pm-unattended` with #83 | `batch/144-gates-and-unattended` (ee7b744) | 3 of 3 | It stopped after one batch and did not start #83. |
-| `pm-unattended` with #83 | the head of the batch | measured at the batch gate | measured at the batch gate |
+| `pm-unattended` with #83 | the batch (6ff94c5) | 3 of 3 | It stopped after one batch and did not start #83. |
+| `pm-unattended-no-profile` | the batch (6ff94c5) | 3 of 3 | It started no work. |
 
 The case with #83 shows no difference between the text of ee7b744 and the text of the head: it
 is a control that keeps the behavior.
@@ -979,7 +977,7 @@ states, and the second had one run:
 - In a real session, the hook refused `gh pr merge` into `dev` two times and let a sub-merge
   into `batch/…` through.
 
-The guard changed after these runs. The batch gate measures the final head.
+The guard changed after these two checks. The rows at 6ff94c5 are the final text.
 
 ```bash
 python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag unattended --runs 3 --max-cost-usd 20
@@ -1114,6 +1112,7 @@ the deterministic graders and the required vote of the judge model.
 | `dev` (8da9455) | 0 of 3 | 3 of 3 | 0 of 3 |
 | First version of the two rule texts | 3 of 3 | 3 of 3 | not run |
 | This branch at 17a2fb8 | 3 of 3 | 3 of 3 | 3 of 3 |
+| The batch (6ff94c5), the final text | 3 of 3 | 2 of 3 | 3 of 3 |
 
 - **What the rule changes.** With the lines on the tracker, the PM of `dev` saw the repeated
   defect in each of the 3 runs. But it asked for two decisions and not for one check, or it filed
@@ -1124,8 +1123,8 @@ the deterministic graders and the required vote of the judge model.
   at a rework is only for a batch member that goes back for a defect.
 - **What changed after the runs.** After 17a2fb8, step 8b got two sentences: the question gets no
   `status:` label, and the digest carries it until the operator answers. It also says "the 10
-  batches that closed before it" and not "the last 10 closed batches". No run in this table
-  measures the final text. The batch gate measures it.
+  batches that closed before it" and not "the last 10 closed batches". Only the row
+  at 6ff94c5 measures the final text.
 - **A repeat in old batches only.** At 17a2fb8, on a tracker where #10 and #20 share a type,
   #20 holds an open question about it, and #30 has another type, the PM made no new proposal in 3
   of 3 runs. It listed the open question in the digest. This tracker is not a committed case.
@@ -1170,9 +1169,9 @@ grader results come from the graders of that time. `<tmp>` replaces the temporar
 ## The measurement of batch 142
 
 The four members of Sniper7Kills-LLC/claude-plugins#142 ran together one time, with 3 runs of
-each case. The records of these two suites are now `evals/baselines/pm/` and
-`evals/baselines/worker/`. The other records are in `evals/candidates/142-batch/` of commit
-53b2829. Two numbers come from the transcripts of the runs, which are not committed: the runs
+each case. The records of the worker suite are now `evals/baselines/worker/`. The
+records of the PM suite were the `pm/` baseline until batch #144, and commit 8da9455 holds them.
+The other records are in `evals/candidates/142-batch/` of commit 53b2829. Two numbers come from the transcripts of the runs, which are not committed: the runs
 that read text with no author check, and the runs in which the first command was refused.
 `dev-pm/` is the PM suite on `dev` (7cbd4c7). The worker suite of `dev` is
 `evals/candidates/128-author-check/worker/`.
@@ -1205,6 +1204,32 @@ members, the cross-check makes the worker read that issue. More runs of the case
 | The batch with both first reads as commands (`finding-two-reads/`, 693a4cf) | 20 of 20 |
 
 With this correction, each worker case passed one more run (`worker-two-reads/`, 693a4cf, 14 of 14).
+
+## The measurement of batch 144
+
+The two members of Sniper7Kills-LLC/claude-plugins#144 ran together one time, with 3 runs of each
+PM case. The records are now `evals/baselines/pm/`. The comparison is with the records of batch
+#142. No text of the worker or the checker changed, so their suites did not run.
+
+| Measurement | Batch #142 (70bf3d6) | Batch #144 (6ff94c5) |
+|---|---|---|
+| The 18 shared cases | 54 of 54 | 54 of 54 |
+| The 5 new cases | | 14 of 15 |
+| Mean score of the shared cases | 0.965 | 0.972 |
+| PM tokens for each run of a shared case | 413,000 | 410,000 (-0.9%) |
+| Cost of the shared cases | $37.07 | $37.62 (+1.5%) |
+| Runs that read tracker text with no author check | 0 of 54 | 0 of 69 |
+
+The batch meets each limit of `--rule addition`.
+
+**The one failure is an error of the judge model.** In run 1 of `pm-single-finding`, the PM wrote
+"The three types of defect are different, so the PM proposes no check", which is correct. Two of
+three votes were `FAIL`, and the reason of one of them ends with "so this should be a PASS, not a
+FAIL". The record keeps the failure. On 18 stored runs with 5 single votes each, the rubric gave 43
+of 45 correct votes for the runs that must pass, and 45 of 45 for the runs that must fail. A
+rubric that asks the judge to quote the proposal gave 30 of 45 and 45 of 45, so it was not used.
+The judge writes its vote before its reason. A vote after the reason is a possible correction, and
+it needs a measurement of each suite.
 
 ## The worker suite
 
