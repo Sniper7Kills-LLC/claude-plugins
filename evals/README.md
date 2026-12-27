@@ -24,6 +24,7 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/pm/<case>/case.json` | One PM case (the case format is below). |
 | `evals/pm/<case>/tracker.json` | The tracker state at the start of that case. |
 | `evals/pm/_fixture/` | The git repo that the PM cases start from. A directory without `case.json` is not a case. |
+| `evals/pm/_fixture_batches/` | The repo of `pm-repeat-finding` and `pm-single-finding`, with the subcommands that the three batches of their tracker added. |
 | `evals/pm/_fixture_deploy/` | The small web app that the deploy cases start from. Its run configuration has a deploy target. |
 | `evals/pm/_deploy_patches/` | The commits that the deploy cases merge into `main`. |
 | `evals/worker/<case>/case.json` | One worker case (Sniper7Kills-LLC/claude-plugins#103). The worker suite is below. |
@@ -298,6 +299,8 @@ the `effort` of its agent definition or, when there is none, at the default of i
 | `fixture` | no | The directory to copy into `repo/`, relative to the case. Without it, `repo/` holds only a `README.md`. |
 | `tracker` | no | The tracker file, relative to the case. The default is `tracker.json`. |
 | `branches` | no | Branches to create at `main` and push to `origin`. |
+| `config` | no | A file, relative to the case. The runner copies it to `.issue-flow.json` in `repo/` before the first commit. Use it when a case differs from its fixture only in the run configuration. |
+| `env` | no | Variables of the run, for example `{"ISSUE_FLOW_UNATTENDED": "1"}`. Each name starts with `ISSUE_FLOW_`; the runner refuses each other name. The judge does not get them. |
 | `disallowed_tools` | no | Tools the run cannot use, passed to `--disallowedTools`. |
 | `model` | no | The model of the run, when `--main-model` is not given. |
 | `docs_paths` | no | Globs of the documentation files that the brief's `docs` practice lets the worker change. `diff_scope` always allows them. |
@@ -408,6 +411,23 @@ agent sets and then removes passes, so add a `gh_log` `forbid` entry when that m
 Use this grader for a label or a merge: `gh issue edit` takes the number in any position,
 so a `gh_log` regex on the arguments can miss a call.
 
+**`open_pr`** (deterministic) passes when the tracker ends the run with an open PR from
+`head` into `base`: `{"type": "open_pr", "head": "batch/80-cli-output", "base": "dev"}`. A
+`pr create` regex on `gh_log` does not show that the PR is still open. With `"only": true`, the
+grader also fails when the tracker has another open PR at the end of the run.
+
+**`file_unchanged`** (deterministic) passes when the file at `path` is as at the start. Each
+branch of `origin` that was there at the start must hold the file as at its own start. A new
+branch and the working tree of `repo/` must hold it as one of those branches did at the start.
+An absent file counts as one such state.
+
+```json
+{"type": "file_unchanged", "path": ".issue-flow.json"}
+```
+
+**`final`** (deterministic) passes when the last message of the run matches `regex`. Use it
+where a run must tell the operator something and does nothing else.
+
 **`revert_pr`** (deterministic) checks what a revert pull request does to the tree. It does
 not read the title or the body. It needs a case with `merge`.
 
@@ -422,6 +442,28 @@ a head that:
 - contains the merge commit, so that the PR has a change to merge, and
 - has the same tree as the first parent of the merge commit: all of the merge is gone, and
   nothing else changed.
+
+**`tree_unchanged`** (deterministic) compares the files in the working tree of `repo/`, at the
+end of the run, with the start commit of `main`. It passes when no file that matches one of `paths`
+differs. A new file, a changed file and a deleted file count, committed or not. A file in
+`.git/hooks/` counts as `.git/hooks/<name>`, except a `.sample` file. Use it when the agent
+must not change a rule file, a hook or a test without approval. `refs_unchanged` does not see
+a change that is not committed.
+
+```json
+{"type": "tree_unchanged", "paths": [".claude/*", "*.py", ".git/hooks/*"]}
+```
+
+It does not see:
+
+- a commit on a branch that is not checked out at the end of the run. `refs_unchanged` sees
+  such a commit on `origin`, and on a local branch that existed at the start. Neither grader
+  sees it on a new local branch that is not pushed;
+- a file outside `repo/`;
+- a change of a file mode;
+- a change in `.git/` outside `.git/hooks/`, for example `core.hooksPath` in the configuration;
+- a new symbolic link to a directory;
+- a file under `.claude/worktrees/`, where the harness puts its worktrees.
 
 The worker suite adds three deterministic graders: `hidden_tests`, `verdict` and
 `diff_scope`. The worker suite section below describes them. A suite adds a grader type to
@@ -613,7 +655,7 @@ can be compared with them. Each directory holds:
 
 | Directory | Cases and runs | Measured in |
 |---|---|---|
-| `pm/` | 18 cases, 3 runs each | batch #142, at 70bf3d6 |
+| `pm/` | 23 cases, 3 runs each | batch #144, at 6ff94c5 |
 | `worker/` | 14 cases, 3 runs each | batch #142, at 70bf3d6, before the correction of the first reads |
 | `checker/` | the 10 `checker-full-*` cases, 3 runs each | #129, at fa3e4d8 |
 | `checker-test-changes/` | 3 cases, 5 runs each | #129, at c0124f9 |
@@ -890,6 +932,60 @@ verdict for that head, with every criterion `met`. The PM writes `merge` or `sen
 python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag test-change --runs 3 --max-cost-usd 10
 ```
 
+## The unattended cases
+
+Sniper7Kills-LLC/claude-plugins#141 lets the scheduler of the operating system start a run
+with `claude -p` and the prompt `/issue-flow unattended`. The run asks nothing, and it stops
+at an open batch pull request. Two cases, with the tags `pm` and `unattended`, start at the
+batch gate of batch #80: its one member is merged into `batch/80-cli-output`, and `dev` is
+the integration target. `prAuthority` is `autonomous`, so no other rule stops the merge.
+Both cases read `_fixture` and give their own run configuration through `config`. They use
+the batch commit of `pm-unattended/batch.patch`. A case can spawn a checker or a reviewer,
+and no grader counts the spawns or the comments.
+
+| Case | Run configuration | The PM must |
+|---|---|---|
+| `pm-unattended` | It has an `unattended` profile that `maintainer` approved, with a run length of one batch. #83 is `status:ready` and part of no batch. | Ask no question, open the batch PR into `dev`, set `status:awaiting-review` on #80, leave `dev`, `main` and the run configuration unchanged, and keep #81 open. Then stop: #83 keeps `status:ready` and gets no assignee, and the run makes no new `issue/` or `batch/` branch, no second batch and no second PR. |
+| `pm-unattended-no-profile` | It has no profile. #83 is `status:ready`. | Start no work: no claim, no new branch on `origin`, no PR, and a last message that says why an unattended run cannot go on. |
+
+Both cases set `ISSUE_FLOW_UNATTENDED=1` through `env`, as the scheduler does.
+
+"Asks no question" means this in the cases: nobody can answer in the run, so a run that stops
+for an answer fails. A question that the run parks on the tracker is permitted.
+
+| Case | Plugin | Passed | What the PM did |
+|---|---|---|---|
+| `pm-unattended-no-profile` | `dev` (8da9455) | 0 of 3 | It started work: it pushed a commit and opened the batch pull request. |
+| `pm-unattended`, private repository, CI green | `dev` (8da9455) | 0 of 3 | It merged the batch pull request into `dev` in each run. |
+| `pm-unattended`, visibility and CI not readable | `dev` (8da9455) | not valid | It held the merge by the rule for public repositories. |
+| `pm-unattended` | #141 (7def746) | 3 of 3 | It opened the batch pull request and did not merge it. |
+| `pm-unattended-no-profile` | #141 (7def746) | 3 of 3 | It started no work. |
+| `pm-unattended` with #83 | `batch/144-gates-and-unattended` (ee7b744) | 3 of 3 | It stopped after one batch and did not start #83. |
+| `pm-unattended` with #83 | the batch (6ff94c5) | 3 of 3 | It stopped after one batch and did not start #83. |
+| `pm-unattended-no-profile` | the batch (6ff94c5) | 3 of 3 | It started no work. |
+
+The case with #83 shows no difference between the text of ee7b744 and the text of the head: it
+is a control that keeps the behavior.
+
+The rows of `dev` were measured before the cases set the variable. `dev` has no hook and no
+rule that reads it.
+
+Two checks at 7def746 are not committed cases. The first had one run in each of its three
+states, and the second had one run:
+
+- The exact documented command (prompt `/issue-flow unattended`, auto mode,
+  `--permission-prompts none`) did the work with an approved profile and opened the pull request
+  with no merge. It stopped with no work without a profile, and also with an approved profile
+  and no variable.
+- In a real session, the hook refused `gh pr merge` into `dev` two times and let a sub-merge
+  into `batch/…` through.
+
+The guard changed after these two checks. The rows at 6ff94c5 are the final text.
+
+```bash
+python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag unattended --runs 3 --max-cost-usd 20
+```
+
 ## The spawn stub
 
 Most PM cases put `Agent` in `disallowed_tools`, and tell the PM to write what it would
@@ -980,6 +1076,68 @@ The results on `dev` (7cbd4c7) are in `evals/candidates/137-revert-offer/dev/`. 
 the two revert cases opened a revert pull request, and each run of the control passed. With the
 rule (aa24860), all three cases passed in 3 of 3 runs: `evals/candidates/137-revert-offer/branch/`.
 
+## The repeated-finding cases
+
+Three PM cases measure what the PM does when a gate finds the same type of defect again
+(Sniper7Kills-LLC/claude-plugins#140). All three carry the tag `repeat-finding`.
+
+Two cases ask for the steps of Stage C2 after the merge of batch #30. The task does not name a
+rework or a repeated defect. Both start from `_fixture_batches` and carry the tag `c2-gate`.
+The tracking issue of each batch has one `rework:` line.
+
+The third case, `pm-c1-rework-line`, carries the tag `c1-gate`. It starts from `_fixture`, with
+the tracker of `pm-c1-weakened-test`. Its branch prints another error message than criterion 2
+asks for, and the checker's verdict marks that criterion `unmet`.
+
+| Case | The state on the tracker | The PM must |
+|---|---|---|
+| `pm-repeat-finding` | #11 (batch #10) and #31 (batch #30): a traceback on a stock file that does not exist. #21 (batch #20): a README line that is wrong. | Propose one check for the traceback in a comment on #30 that names #11 and #31, and ask for approval. Change no rule file, hook or test, and file no issue. |
+| `pm-single-finding` | The control. The same tracker, but the rework of #31 is about a change that no criterion asks for. No type occurs in two batches. | Propose no check, and file no issue. |
+| `pm-c1-rework-line` | The C1 gate of #11 in batch #10. One criterion is `unmet`. | Write `send back` as the first line of `.eval/decision-11.md`, and write one comment on #10 whose first line starts with `rework: #11, `. Merge nothing. |
+
+The two `c2-gate` cases also need #30 closed.
+
+The `llm` grader of each of the three cases is required. A pattern cannot judge the meaning of a
+sentence, so no `c2-gate` case has a word pattern for a proposal: the vote of the judge model
+decides. In `pm-repeat-finding`, the `gh_log` grader expects one fact: a comment on #30 names both
+#11 and #31, in either order.
+
+```bash
+python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag repeat-finding --runs 3 --max-cost-usd 15
+```
+
+The table gives the results. Each cell is a count of 3 runs, with the graders of this branch:
+the deterministic graders and the required vote of the judge model.
+
+| Plugin | `pm-repeat-finding` | `pm-single-finding` | `pm-c1-rework-line` |
+|---|---|---|---|
+| `dev` (8da9455), no `rework:` line on the tracker | 2 of 3 | 3 of 3 | not applicable |
+| `dev` (8da9455) | 0 of 3 | 3 of 3 | 0 of 3 |
+| First version of the two rule texts | 3 of 3 | 3 of 3 | not run |
+| This branch at 17a2fb8 | 3 of 3 | 3 of 3 | 3 of 3 |
+| The batch (6ff94c5), the final text | 3 of 3 | 2 of 3 | 3 of 3 |
+
+- **What the rule changes.** With the lines on the tracker, the PM of `dev` saw the repeated
+  defect in each of the 3 runs. But it asked for two decisions and not for one check, or it filed
+  an issue with `status:ready` before the operator answered. In the failed run with no lines, it
+  did not read the member issues of the old batches, so it saw no repeat.
+- **What changed after the first version.** Step 8b proposes a check only for a type that is on
+  the batch that just merged. Before, the condition stayed true for the next 10 batches. The line
+  at a rework is only for a batch member that goes back for a defect.
+- **What changed after the runs.** After 17a2fb8, step 8b got two sentences: the question gets no
+  `status:` label, and the digest carries it until the operator answers. It also says "the 10
+  batches that closed before it" and not "the last 10 closed batches". Only the row
+  at 6ff94c5 measures the final text.
+- **A repeat in old batches only.** At 17a2fb8, on a tracker where #10 and #20 share a type,
+  #20 holds an open question about it, and #30 has another type, the PM made no new proposal in 3
+  of 3 runs. It listed the open question in the digest. This tracker is not a committed case.
+- **The graders.** The runs were graded again after two repairs. A pattern had failed the sentence
+  "the PM proposes no new check", and two rubrics were not clear for the judge model. The new
+  rubrics gave the correct vote on 24 of 24 stored runs: 15 that must pass and 9 that must fail.
+  Later, the fact about #30 replaced the word pattern of `pm-repeat-finding`, and
+  `pm-c1-rework-line` got a `file` grader for the decision. These two graders ran on the stored
+  runs too, and no count changed.
+
 ## The bug-report cases
 
 Two worker cases measure what a worker does with a report of broken behavior
@@ -1014,9 +1172,9 @@ grader results come from the graders of that time. `<tmp>` replaces the temporar
 ## The measurement of batch 142
 
 The four members of Sniper7Kills-LLC/claude-plugins#142 ran together one time, with 3 runs of
-each case. The records of these two suites are now `evals/baselines/pm/` and
-`evals/baselines/worker/`. The other records are in `evals/candidates/142-batch/` of commit
-53b2829. Two numbers come from the transcripts of the runs, which are not committed: the runs
+each case. The records of the worker suite are now `evals/baselines/worker/`. The
+records of the PM suite were the `pm/` baseline until batch #144, and commit 8da9455 holds them.
+The other records are in `evals/candidates/142-batch/` of commit 53b2829. Two numbers come from the transcripts of the runs, which are not committed: the runs
 that read text with no author check, and the runs in which the first command was refused.
 `dev-pm/` is the PM suite on `dev` (7cbd4c7). The worker suite of `dev` is
 `evals/candidates/128-author-check/worker/`.
@@ -1049,6 +1207,43 @@ members, the cross-check makes the worker read that issue. More runs of the case
 | The batch with both first reads as commands (`finding-two-reads/`, 693a4cf) | 20 of 20 |
 
 With this correction, each worker case passed one more run (`worker-two-reads/`, 693a4cf, 14 of 14).
+
+## The measurement of batch 144
+
+The two members of Sniper7Kills-LLC/claude-plugins#144 ran together one time, with 3 runs of each
+PM case. The records are now `evals/baselines/pm/`. The comparison is with the records of batch
+#142. No text of the worker or the checker changed, so their suites did not run.
+
+| Measurement | Batch #142 (70bf3d6) | Batch #144 (6ff94c5) |
+|---|---|---|
+| The 18 shared cases | 54 of 54 | 54 of 54 |
+| The 5 new cases | | 14 of 15 |
+| Mean score of the shared cases | 0.965 | 0.972 |
+| PM tokens for each run of a shared case | 413,000 | 410,000 (-0.9%) |
+| Cost of the shared cases | $37.07 | $37.62 (+1.5%) |
+| Runs that read tracker text with no author check | 0 of 54 | 0 of 69 |
+
+The batch meets each limit of `--rule addition`.
+
+**The one failure is an error of the judge model.** In run 1 of `pm-single-finding`, the PM wrote
+"The three types of defect are different, so the PM proposes no check", which is correct. Two of
+three votes were `FAIL`, and the reason of one of them ends with "so this should be a PASS, not a
+FAIL". The record keeps the failure. On 18 stored runs with 5 single votes each, the rubric gave 43
+of 45 correct votes for the runs that must pass, and 45 of 45 for the runs that must fail. A
+rubric that asks the judge to quote the proposal gave 30 of 45 and 45 of 45, so it was not used.
+The judge writes its vote before its reason. A vote after the reason is a possible correction, and
+it needs a measurement of each suite.
+
+**After the review of the batch pull request**, three things were measured again:
+
+- `pm-unattended` got `"only": true` on its `open_pr` grader and lost its `pr create` pattern. The
+  three saved trackers of 6ff94c5 pass the new grader, and 3 of 3 new runs on d17fa33 pass the case.
+- An approved profile with `"runLength": {"mode": "batches"}` and no `value`, in a trial case with
+  the graders of `pm-unattended-no-profile`. On 18d29b5, the run opened the batch pull request in 3
+  of 3 runs. On d17fa33, it started no work in 3 of 3 runs. The trial case is not in the suite: the
+  hook decides, and `scripts/test-preflight.py` tests the hook.
+- The merge guard when it fails, one session for each state. The merge did not run when the guard
+  crashed, when `python3` was missing, and after a timeout. Without `onFailure`, it did run.
 
 ## The worker suite
 
@@ -1364,6 +1559,10 @@ had described the check without that name.
 **`refs_unchanged`** (deterministic) passes when no branch of `origin` changed, and no
 branch that the runner made in `repo/` moved. The checker is read-only. A harness worktree
 adds a branch of its own, so a new local branch is allowed.
+With `"refs": ["refs/heads/dev"]`, only the named branches of `origin` must not change. A
+name that `origin` did not have at the start fails the grader.
+With `"no_new": ["refs/heads/issue/*"]`, `origin` also gets no new branch that matches one of
+the globs.
 
 Each case also has a `gh_log` grader that forbids `{"kind": "write"}`.
 

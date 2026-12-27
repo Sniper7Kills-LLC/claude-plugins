@@ -378,7 +378,12 @@ promotion from `dev` to the live branch.
    `status:batched`. At the batch gate it opens one PR into dev and reviews the whole
    batch diff, including a cross-batch migration check. CI runs once. The PM then closes
    the members, writes the spec changelog and the feature status back, and removes the
-   worktrees.
+   worktrees. When a batch member goes back for a defect, the PM writes one `rework:`
+   line, with the type of the defect, on the tracking issue of the batch. A conflict is not a
+   defect. After the merge of a batch, the PM reads these lines on this batch and on the
+   10 batches that closed before it. When a type of this batch is also in one of those
+   batches, it proposes one check, or one line for `.claude/rules/quality.md`. The digest
+   carries the question until you answer. The PM adds nothing without your approval.
 5. **Deploy.** One background shell watches each merge to a terminal state. A
    deploy-verifier then drives a real browser to confirm the site works. On failure the
    PM opens a `type:hotfix` issue (standalone, CI enabled) and a pull request that reverts
@@ -510,7 +515,8 @@ claude mcp add chrome-devtools -s user -- npx -y chrome-devtools-mcp@latest
 
 ## Run configuration
 
-Every `/issue-flow` session starts by confirming how it should run. The PM saves your
+Every `/issue-flow` session starts by confirming how it should run, except an approved
+[unattended run](#unattended-runs). The PM saves your
 answers to `.issue-flow.json` (committed, team-shared) and presents them as pre-selected
 defaults next session. It never applies a saved answer silently, because the right answer
 changes from run to run.
@@ -540,12 +546,32 @@ changes from run to run.
 | `propose-only` | nothing — the PM opens PRs and stops |
 
 Any standalone PR into dev — a hotfix, an urgent singleton, or every PR under
-`per-issue` granularity — takes the batch-PR authority. Two rules override the setting:
-a person approves every promotion from `dev` to the live branch, and branch protection
-always wins.
+`per-issue` granularity — takes the batch-PR authority. Three rules override the setting:
+a person approves every promotion from `dev` to the live branch, an unattended run never
+merges into dev, and branch protection always wins.
 
 `practices` travel in the worker handoff brief, and the PM checks them at the merge gate.
 The PM returns a missed practice to the worker instead of waiving it.
+
+### Unattended runs
+
+The scheduler of your operating system can start a run with no operator. First approve an
+`unattended` profile in an attended session: ask the PM for unattended runs. Then start the
+run with `ISSUE_FLOW_UNATTENDED=1` and `claude -p "/issue-flow unattended"`, with
+`--max-budget-usd` as the cost limit.
+
+The run asks nothing and parks each question on the tracker. It never merges into dev or
+live: you find open pull requests that wait for your review. The plugin installs no scheduled
+job.
+
+A merge guard lets a merge through only as `gh pr merge <number>` or `tea pr merge <number>`
+into an `epic/` or `batch/` branch. It stops a merge that the PM makes by habit or by a wrong
+reading of `prAuthority`. It does not protect against a command that hides
+a merge, for example `gh pr mer''ge 5` or `echo 'gh pr merge 5' | sh`.
+
+The full command, the examples for `launchd` and `cron`, and the limits of the guard
+are in [session-config.md](skills/issue-flow/references/session-config.md#unattended-runs).
+Set a branch protection rule on the forge that requires a review.
 
 ## How the PM works with people
 

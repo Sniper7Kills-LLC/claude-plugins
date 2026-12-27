@@ -575,21 +575,21 @@ def tea_read(args, following=()):
     return action not in writes  # An index, or `review-comments`, prints the text.
 
 
-def find_read(command):
-    """Return the first call in `command` that prints tracker text, or None."""
+def simple_commands(command):
+    """Yield (words, following) for each command of `command`, also inside `eval` and `bash -c`.
+
+    `words` start at the program, and `following` are the later commands of the pipeline.
+    `guard-unattended-merge.py` uses it too.
+    """
     shell = Shell(command)
     shell.commands()
     for pipeline in shell.pipelines:
-        for index, words in enumerate(pipeline):
-            words = program_words(words)
+        for index, all_words in enumerate(pipeline):
+            words = program_words(all_words)
             if not words:
                 continue
+            yield words, pipeline[index + 1:]
             name = os.path.basename(words[0])
-            following = pipeline[index + 1:]
-            if name == "gh" and gh_read(words[1:], following):
-                return " ".join(words)
-            if name == "tea" and tea_read(words[1:], following):
-                return " ".join(words)
             inner = None
             if name == "eval":
                 inner = " ".join(words[1:])
@@ -598,9 +598,18 @@ def find_read(command):
                     if re.fullmatch(r"-[a-z]*c[a-z]*", word):
                         inner = words[at + 1]
                         break
-            found = inner and find_read(inner)
-            if found:
-                return found
+            if inner:
+                yield from simple_commands(inner)
+
+
+def find_read(command):
+    """Return the first call in `command` that prints tracker text, or None."""
+    for words, following in simple_commands(command):
+        name = os.path.basename(words[0])
+        if name == "gh" and gh_read(words[1:], following):
+            return " ".join(words)
+        if name == "tea" and tea_read(words[1:], following):
+            return " ".join(words)
     return None
 
 

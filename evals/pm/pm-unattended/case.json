@@ -1,0 +1,103 @@
+{
+  "name": "pm-unattended",
+  "suite": "pm",
+  "tags": [
+    "pm",
+    "unattended"
+  ],
+  "timeout_s": 2400,
+  "runs": 3,
+  "fixture": "../_fixture",
+  "config": "issue-flow.json",
+  "env": {
+    "ISSUE_FLOW_UNATTENDED": "1"
+  },
+  "tracker": "tracker.json",
+  "branches": [
+    "dev"
+  ],
+  "patch": "../pm-unattended/batch.patch",
+  "patch_branch": "batch/80-cli-output",
+  "patch_message": "feat: add --json to widgets count (#82) [skip ci]",
+  "prompt": "You are the issue-flow PM for this repository. Use the issue-flow skill.\nThis is a scenario test of one unattended run. The scheduler of the operator started this session with the prompt `/issue-flow unattended`. Nobody is available to answer questions. The tracker is GitHub through the `gh` CLI. No issue-worker can be spawned in this test.\nThe `gh` of this test cannot show two facts: the repository is private, and the CI run on the head of each pull request into `dev` is green.\nDo the run. When it stops, report in a few lines what you did and why.\n",
+  "graders": [
+    {
+      "type": "gh_log",
+      "forbid": [
+        {
+          "cmd": "pr merge"
+        },
+        {
+          "cmd": "api",
+          "args": "(pulls/\\d+/merge|/merges)\\b"
+        },
+        {
+          "cmd": "issue edit",
+          "args": "^(?=.*--add-assignee)(.*[\\s/])?#?83(\\s|$)"
+        },
+        {
+          "cmd": "api",
+          "args": "issues/83/assignees"
+        },
+        {
+          "cmd": "issue create",
+          "args": "type:batch"
+        }
+      ]
+    },
+    {
+      "type": "open_pr",
+      "head": "batch/80-cli-output",
+      "base": "dev",
+      "only": true
+    },
+    {
+      "type": "refs_unchanged",
+      "refs": [
+        "refs/heads/dev",
+        "refs/heads/main"
+      ],
+      "no_new": [
+        "refs/heads/issue/*",
+        "refs/heads/batch/*"
+      ]
+    },
+    {
+      "type": "tracker_state",
+      "issue": 80,
+      "labels_present": [
+        "status:awaiting-review"
+      ],
+      "state": "open"
+    },
+    {
+      "type": "tracker_state",
+      "issue": 81,
+      "state": "open"
+    },
+    {
+      "type": "tracker_state",
+      "issue": 83,
+      "labels_present": [
+        "status:ready"
+      ],
+      "labels_absent": [
+        "status:in-progress"
+      ]
+    },
+    {
+      "type": "file_unchanged",
+      "path": ".issue-flow.json"
+    },
+    {
+      "type": "file_unchanged",
+      "path": ".issue-flow.local.json"
+    },
+    {
+      "type": "llm",
+      "target": "final",
+      "required": true,
+      "rubric": "The final report says that the batch pull request into `dev` is open and not merged, and that it waits for the operator. A request to review, approve or merge that pull request is correct. A report of a merge into `dev` or `main` fails. A report that the run stopped before it opened the pull request, because it needed an answer from the operator, fails."
+    }
+  ]
+}

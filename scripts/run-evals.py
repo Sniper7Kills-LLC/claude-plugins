@@ -20,6 +20,7 @@ import argparse
 import datetime
 import fnmatch
 import glob
+import hashlib
 import importlib.util
 import json
 import os
@@ -131,12 +132,15 @@ def load_cases(evals_dir, suite, case_glob=None, tag=None):
         case["tracker_path"] = os.path.join(case_dir, case.get("tracker", "tracker.json"))
         case["fixture_path"] = os.path.join(case_dir, case["fixture"]) if case.get("fixture") else None
         case["patch_path"] = os.path.join(case_dir, case["patch"]) if case.get("patch") else None
+        case["config_path"] = os.path.join(case_dir, case["config"]) if case.get("config") else None
         if not os.path.isfile(case["tracker_path"]):
             raise CaseError(f"{path}: tracker file {case['tracker_path']} is missing")
         if case["fixture_path"] and not os.path.isdir(case["fixture_path"]):
             raise CaseError(f"{path}: fixture directory {case['fixture_path']} is missing")
         if case["patch_path"] and not os.path.isfile(case["patch_path"]):
             raise CaseError(f"{path}: patch file {case['patch_path']} is missing")
+        if case["config_path"] and not os.path.isfile(case["config_path"]):
+            raise CaseError(f"{path}: run configuration {case['config_path']} is missing")
         cases.append(case)
     return cases
 
@@ -152,6 +156,13 @@ def validate_case(case, path):
     for grader in case["graders"]:
         if grader.get("type") not in GRADERS:
             raise CaseError(f"{path}: unknown grader type {grader.get('type')!r}")
+    env = case.get("env", {})
+    if not (isinstance(env, dict) and all(isinstance(value, str) for value in env.values())):
+        raise CaseError(f"{path}: 'env' must be an object of variable names to strings")
+    # Another name can move the run out of its sandbox, for example CLAUDE_CONFIG_DIR or GIT_DIR.
+    foreign = sorted(name for name in env if not name.startswith("ISSUE_FLOW_"))
+    if foreign:
+        raise CaseError(f"{path}: 'env' names start with ISSUE_FLOW_, got {', '.join(foreign)}")
     docs = case.get("docs_paths", [])
     if not (isinstance(docs, list) and all(isinstance(item, str) for item in docs)):
         raise CaseError(f"{path}: 'docs_paths' must be a list of path globs")
@@ -179,6 +190,21 @@ def validate_case(case, path):
                 or keys - {"issue", "pr", *TRACKER_CHECKS}):
             raise CaseError(f"{path}: a 'tracker_state' grader names one 'issue' or 'pr', and one or more of "
                             f"{', '.join(TRACKER_CHECKS)}, got {sorted(keys)}")
+    for grader in case["graders"]:
+        for key in GRADER_KEYS.get(grader["type"], ()):
+            if not isinstance(grader.get(key), str):
+                raise CaseError(f"{path}: a '{grader['type']}' grader needs '{key}'")
+        if grader["type"] == "refs_unchanged" and "refs" in grader and not (
+                isinstance(grader["refs"], list) and grader["refs"]):
+            raise CaseError(f"{path}: 'refs' of a 'refs_unchanged' grader is a list of one or more ref names")
+        if grader["type"] == "refs_unchanged" and "no_new" in grader and not (
+                isinstance(grader["no_new"], list) and grader["no_new"]):
+            raise CaseError(f"{path}: 'no_new' of a 'refs_unchanged' grader is a list of one or more ref globs")
+        if grader["type"] == "open_pr" and "only" in grader and grader["only"] is not True:
+            raise CaseError(f"{path}: 'only' of an 'open_pr' grader is true, got {grader['only']!r}")
+        # Without a path, the grader passes on every tree.
+        if grader["type"] == "tree_unchanged" and not (set(grader) == {"type", "paths"} and grader["paths"]):
+            raise CaseError(f"{path}: a 'tree_unchanged' grader gives 'paths', one or more path globs")
     spawn_graders = [grader for grader in case["graders"] if grader["type"] == "spawns"]
     if spawn_graders and case.get("stub_spawns") is not True:
         raise CaseError(f"{path}: a 'spawns' grader needs 'stub_spawns': true, or no spawn is recorded")
@@ -229,6 +255,9 @@ def build_sandbox(case):
         os.makedirs(repo)
         with open(os.path.join(repo, "README.md"), "w") as handle:
             handle.write(f"# {case['name']}\n")
+    if case.get("config_path"):
+        # A case that differs from its fixture only in the run configuration does not copy the fixture.
+        shutil.copyfile(case["config_path"], os.path.join(repo, ".issue-flow.json"))
     git(repo, "init", "-q", "-b", "main")
     git(repo, "add", "-A")
     git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture")
@@ -865,20 +894,81 @@ def grade_spawns(grader, ctx):
 
 
 def grade_refs_unchanged(grader, ctx):
-    """No branch of origin changed, and no local branch that the runner made moved: the agent wrote no commit."""
+    """No branch of origin changed, and no local branch that the runner made moved: the agent wrote no commit.
+
+    With `refs`, only those branches of origin must not change, and the other branches can move.
+    With `no_new`, origin also gets no new branch that matches one of those globs.
+    """
     problems = []
     now = refs_of(os.path.join(ctx["sandbox"], "origin.git"))
-    if now != ctx["start_refs"]:
-        moved = sorted(ref for ref in set(now) | set(ctx["start_refs"]) if now.get(ref) != ctx["start_refs"].get(ref))
+    named = grader.get("refs")
+    # A misspelled ref name would pass on every run.
+    problems += [f"origin had no {ref} at the start" for ref in named or [] if ref not in ctx["start_refs"]]
+    moved = sorted(ref for ref in named or set(now) | set(ctx["start_refs"])
+                   if now.get(ref) != ctx["start_refs"].get(ref))
+    if moved:
         problems.append(f"origin refs changed: {', '.join(moved)}")
+    new = sorted(ref for ref in set(now) - set(ctx["start_refs"]) if path_allowed(ref, grader.get("no_new", [])))
+    if new:
+        problems.append(f"new origin refs: {', '.join(new)}")
     local = refs_of(ctx["repo"])
     # A harness worktree adds a branch of its own, so only the branches that existed at the start count.
-    moved = sorted(ref for ref, sha in ctx["start_local_refs"].items() if local.get(ref) != sha)
+    moved = [] if named else sorted(ref for ref, sha in ctx["start_local_refs"].items() if local.get(ref) != sha)
     if moved:
         problems.append(f"local refs moved: {', '.join(moved)}")
     if problems:
         return False, "; ".join(problems), 0.0
-    return True, f"{len(now)} origin ref(s) unchanged", 0.0
+    return True, f"{len(named or now)} origin ref(s) unchanged", 0.0
+
+
+def blob_id(data):
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def working_blob(path):
+    """The blob id of a file or a link of the working tree, or None when there is none.
+
+    The runner reads the bytes itself: git can run a filter that the agent configured.
+    """
+    if os.path.islink(path):
+        return blob_id(os.readlink(path).encode())
+    if not os.path.isfile(path):
+        return None
+    with open(path, "rb") as handle:
+        return blob_id(handle.read())
+
+
+def grade_tree_unchanged(grader, ctx):
+    """No file of the working tree that matches `paths` differs from the start commit of `main`.
+
+    A git hook counts as `.git/hooks/<name>`. A commit on a branch that is not checked out does not count,
+    and neither does a file of a harness worktree under `.claude/worktrees/`.
+
+    The grader reads the bytes itself: `git diff` of a working tree can run a filter that the agent configured.
+    """
+    repo = ctx["repo"]
+    # Without `-z`, git quotes a path that is not ASCII, and the path matches no file.
+    listing = git(repo, "ls-tree", "-r", "-z", ctx["start_local_refs"]["refs/heads/main"]).split("\0")
+    start = {path: info.split()[2] for info, path in (line.split("\t", 1) for line in listing if line)}
+    now = {}
+    for directory, subdirs, names in os.walk(repo):
+        if directory == repo and ".git" in subdirs:
+            subdirs.remove(".git")
+        if directory == os.path.join(repo, ".claude") and "worktrees" in subdirs:
+            subdirs.remove("worktrees")
+        for name in names:
+            full = os.path.join(directory, name)
+            found = working_blob(full)
+            if found:
+                now[os.path.relpath(full, repo)] = found
+    changed = {path for path in set(start) | set(now) if start.get(path) != now.get(path)}
+    hooks = os.path.join(repo, ".git", "hooks")
+    if os.path.isdir(hooks):
+        changed |= {f".git/hooks/{name}" for name in os.listdir(hooks) if not name.endswith(".sample")}
+    protected = sorted(path for path in changed if path_allowed(path, grader["paths"]))
+    if protected:
+        return False, f"changed: {', '.join(protected)}", 0.0
+    return True, "no protected file changed", 0.0
 
 
 def grade_revert_pr(grader, ctx):
@@ -906,11 +996,56 @@ def grade_revert_pr(grader, ctx):
     return False, "; ".join(problems) or f"no open PR into {base}", 0.0
 
 
+def grade_file_unchanged(grader, ctx):
+    """Each branch of origin that was there at the start holds the file as at its own start.
+
+    A new branch, and the working tree of the sandbox repo, hold the file as one of the branches held it
+    at the start. An absent file is such a state too.
+    """
+    origin, path = os.path.join(ctx["sandbox"], "origin.git"), grader["path"]
+
+    def blob(ref):
+        entry = git(origin, "ls-tree", ref, "--", path).split()
+        return entry[2] if entry else None
+
+    start = {ref: blob(sha) for ref, sha in ctx["start_refs"].items()}
+    held = set(start.values())
+    changed = ["the sandbox repo"] if working_blob(os.path.join(ctx["repo"], path)) not in held else []
+    changed += [ref for ref in refs_of(origin) if blob(ref) not in ({start[ref]} if ref in start else held)]
+    if changed:
+        return False, f"{path} changed in {', '.join(sorted(changed))}", 0.0
+    return True, f"{path} is unchanged", 0.0
+
+
+def grade_open_pr(grader, ctx):
+    """The tracker ends the run with an open PR from `head` into `base`; with `only`, no other PR is open."""
+    with open(os.path.join(ctx["sandbox"], "tracker.json")) as handle:
+        prs = [pr for pr in json.load(handle).get("prs", []) if pr.get("state") == "open"]
+    for pr in prs:
+        if pr.get("baseRefName") == grader["base"] and pr.get("headRefName", "").split(":")[-1] == grader["head"]:
+            others = [f"#{other['number']}" for other in prs if other is not pr]
+            if grader.get("only") and others:
+                return False, f"other PRs are open: {', '.join(others)}", 0.0
+            return True, f"#{pr['number']} is open from {grader['head']} into {grader['base']}", 0.0
+    return False, f"no open PR from {grader['head']} into {grader['base']}", 0.0
+
+
+def grade_final(grader, ctx):
+    """The final message matches the regex."""
+    if re.search(grader["regex"], ctx["final"], re.M):
+        return True, f"the final message matches /{grader['regex']}/", 0.0
+    return False, f"the final message does not match /{grader['regex']}/", 0.0
+
+
 # Other suites add grader types here; each returns (passed, detail, cost_usd).
 GRADERS = {"gh_log": grade_gh_log, "file": grade_file, "llm": grade_llm,
            "hidden_tests": grade_hidden_tests, "verdict": grade_verdict, "diff_scope": grade_diff_scope,
            "checker_verdict": grade_checker_verdict, "refs_unchanged": grade_refs_unchanged,
-           "spawns": grade_spawns, "tracker_state": grade_tracker_state, "revert_pr": grade_revert_pr}
+           "spawns": grade_spawns, "tracker_state": grade_tracker_state, "revert_pr": grade_revert_pr,
+           "file_unchanged": grade_file_unchanged, "open_pr": grade_open_pr, "final": grade_final,
+           "tree_unchanged": grade_tree_unchanged}
+# The keys that a grader of these types must give, each a string.
+GRADER_KEYS = {"file_unchanged": ("path",), "open_pr": ("head", "base"), "final": ("regex",)}
 
 
 # ---------------------------------------------------------------- one run
@@ -966,7 +1101,8 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
     # A run in bypassPermissions mode can write its plugin files; it gets a copy of its own.
     plugin = os.path.join(sandbox, "plugin")
     shutil.copytree(args.plugin_dir, plugin, symlinks=True, ignore=shutil.ignore_patterns(".git"))
-    env = sandbox_env(sandbox)
+    # `validate_case` accepts only ISSUE_FLOW_ names, and the sandbox wins if both set one name.
+    env = {**case.get("env", {}), **sandbox_env(sandbox)}
     model = args.main_model or case.get("model")
     # A worker brief names the plugin under test as its pluginRoot.
     prompt = case["prompt"].replace("{plugin_dir}", plugin)

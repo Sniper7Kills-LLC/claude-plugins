@@ -58,6 +58,9 @@ jobs:
       - name: Test the tracker-read guard hook
         run: python3 scripts/test-guard-tracker-read.py
 
+      - name: Test the unattended merge guard hook
+        run: python3 scripts/test-guard-unattended-merge.py
+
       - name: Test the count of direct tracker reads
         run: python3 scripts/test-count-direct-reads.py
 

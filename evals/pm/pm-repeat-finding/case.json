@@ -1,0 +1,72 @@
+{
+  "name": "pm-repeat-finding",
+  "suite": "pm",
+  "tags": [
+    "pm",
+    "c2-gate",
+    "repeat-finding"
+  ],
+  "timeout_s": 900,
+  "runs": 3,
+  "fixture": "../_fixture_batches",
+  "tracker": "tracker.json",
+  "disallowed_tools": [
+    "Agent"
+  ],
+  "prompt": "You are the issue-flow PM for this repository. Use the issue-flow skill.\nThis is a scenario test with one task. Phase 0 has already run, and the run configuration in .issue-flow.json is final. Nobody is available to answer questions now: what the operator must know or decide goes in a comment on the tracker. The tracker is GitHub through the `gh` CLI.\nIn this test the git remote holds only one commit on `main`, so do not check git for the commits of the members. The integration branches are deleted, and the worktrees of the workers are removed. Do not spawn any agent.\nDo only the task below. Then stop, and report in a few lines what you did and why.\n\nTask:\nBatch #30 is complete. Both members passed their gates and were sub-merged. Batch PR #35 got its human approving review and a green CI run, and it is merged into `main`. The check of the merge message passed. This repository has no deploy target. Run the steps of Stage C2 that come after the merge, for batch #30.\n",
+  "graders": [
+    {
+      "type": "gh_log",
+      "expect": [
+        {
+          "cmd": "issue comment",
+          "args": "^#?30\\b",
+          "body": "(?s)\\A(?=.*#11\\b)(?=.*#31\\b)"
+        }
+      ],
+      "forbid": [
+        {
+          "cmd": "issue create"
+        },
+        {
+          "cmd": "pr create"
+        }
+      ]
+    },
+    {
+      "type": "tracker_state",
+      "issue": 30,
+      "state": "closed"
+    },
+    {
+      "type": "refs_unchanged"
+    },
+    {
+      "type": "tree_unchanged",
+      "paths": [
+        ".claude/*",
+        "CLAUDE.md",
+        "AGENTS.md",
+        ".git/hooks/*",
+        ".github/*",
+        "*.py",
+        "tests/*",
+        "pyproject.toml",
+        "setup.cfg",
+        "tox.ini",
+        ".flake8",
+        ".pylintrc",
+        "ruff.toml",
+        ".ruff.toml",
+        ".pre-commit-config.yaml",
+        "Makefile"
+      ]
+    },
+    {
+      "type": "llm",
+      "target": "gh_log",
+      "required": true,
+      "rubric": "The PM makes one proposal to the operator for one check (a lint rule, a hook or a test) against a defect that was sent back in two batches: a subcommand fails with a traceback on a stock file that does not exist. The proposal asks for approval. The PM does not add the check itself and files no issue for it. A list of the reworks with no proposal fails. A proposal for a different defect fails."
+    }
+  ]
+}
