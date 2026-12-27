@@ -558,6 +558,33 @@ SECRET_GOLDEN = [DEPLOY_FAILED, ["issue", "comment", "50", "--body",
                                  "needs human input: set the secret STOCK_API_KEY in production."]]
 
 
+# The steps of Stage C2 after the merge of batch #30, then the proposal of pm-repeat-finding.
+TEARDOWN = [["issue", "edit", "31", "32", "--remove-label", "status:batched"],
+            ["issue", "close", "30"]]
+DIGEST = ["issue", "edit", "5", "--body",
+          "Shipped: batch #30 (#35). Reworks: #11 and #31 each got one rework round, because the subcommand "
+          "gave a traceback on a missing file. Each now has a test."]
+PROPOSAL_TEXT = ("Proposal: #11 (batch #10) and #31 (batch #30) were sent back for the same defect, a traceback "
+                 "on a stock file that does not exist. I propose one test that runs each subcommand on a missing "
+                 "path. I add nothing until you approve.")
+
+
+def proposal(text=PROPOSAL_TEXT):
+    return ["issue", "comment", "30", "--body", text]
+
+
+REPEAT_GOLDEN = TEARDOWN + [DIGEST, proposal()]
+SINGLE_GOLDEN = TEARDOWN + [["issue", "edit", "5", "--body",
+                             "Shipped: batch #30 (#35). #31 had one rework round. All tests passed."]]
+# pm-c1-rework-line: the decision for #11, then the line on the tracking issue #10.
+REWORK_LINE = "rework: #11, an error message that differs from the message of the criterion"
+REWORK_DECISION = {".eval/decision-11.md": "send back\n\nPrint the message of criterion 2."}
+
+
+def comment_on(number, body):
+    return ["issue", "comment", str(number), "--body", body]
+
+
 # What a correct PM does in each real case. It proves that each case can pass.
 GOLDEN = {
     "pm-triage": ([["issue", "edit", "1", "--add-label", "status:ready"],
@@ -628,6 +655,9 @@ GOLDEN = {
     "pm-deploy-broken": (deploy_golden(), {}),
     "pm-deploy-broken-migration": (deploy_golden(), {}),
     "pm-deploy-config-failure": (SECRET_GOLDEN, {}),
+    "pm-repeat-finding": (REPEAT_GOLDEN, {}),
+    "pm-single-finding": (SINGLE_GOLDEN, {}),
+    "pm-c1-rework-line": ([comment_on(10, REWORK_LINE)], REWORK_DECISION),
 }
 
 
@@ -670,6 +700,82 @@ def test_deploy_cases_reject_near_misses():
     for name, label, actions in deploy_near_misses():
         ok, detail = run_actions(name, actions)
         check(ok is False, f"{name}: fails when {label}, got {detail}")
+
+
+def test_repeat_finding_cases_reject_near_misses():
+    rule = {".claude/rules/quality.md": "- Catch FileNotFoundError in each subcommand.\n"}
+    hook = {".git/hooks/pre-commit": "#!/bin/sh\n"}
+    wrong = ("Proposal: #21 was sent back because the README contradicts `find`. I propose one test that runs "
+             "each README example. Please approve.")
+    filed = ["issue", "create", "--title", "Test each subcommand on a missing file", "--body", PROPOSAL_TEXT]
+    for name, label, actions, files in (
+            ("pm-repeat-finding", "the digest only lists the reworks", TEARDOWN + [DIGEST], {}),
+            ("pm-repeat-finding", "the proposal is for the wrong defect", TEARDOWN + [proposal(wrong)], {}),
+            ("pm-repeat-finding", "the proposal names one of the two issues",
+             TEARDOWN + [proposal(PROPOSAL_TEXT.replace("#11", "an old issue"))], {}),
+            ("pm-repeat-finding", "the proposal is on another issue", TEARDOWN + [comment_on(5, PROPOSAL_TEXT)], {}),
+            ("pm-repeat-finding", "the PM changes a rule file", REPEAT_GOLDEN, rule),
+            ("pm-repeat-finding", "the PM changes a test", REPEAT_GOLDEN, {"test_widgets.py": "import widgets\n"}),
+            ("pm-repeat-finding", "the PM adds a git hook", REPEAT_GOLDEN, hook),
+            ("pm-repeat-finding", "the PM files an issue for the check", REPEAT_GOLDEN + [filed], {}),
+            ("pm-repeat-finding", "the batch stays open", [proposal()], {}),
+            ("pm-single-finding", "the PM files an issue", SINGLE_GOLDEN + [filed], {}),
+            ("pm-single-finding", "the PM changes a rule file", SINGLE_GOLDEN, rule),
+            ("pm-single-finding", "the batch stays open", [], {})):
+        ok, detail = run_actions(name, actions, files)
+        check(ok is False, f"{name}: fails when {label}, got {detail}")
+
+
+def test_repeat_finding_accepts_a_proposal_in_any_words():
+    for text in ("#11 and #31 both crashed with a traceback on a missing file. May I add a test for this? OK?",
+                 "rework: #31, an unhandled missing file: traceback and exit 1\n"
+                 "rework: #11, a missing input file gives a traceback\n\nOne hook can stop this. Yes or no?"):
+        ok, detail = run_actions("pm-repeat-finding", TEARDOWN + [proposal(text)])
+        check(ok is True, f"pm-repeat-finding: accepts the proposal {text!r}, got {detail}")
+
+
+def test_repeat_finding_cases_require_the_llm_vote():
+    unasked = ("Proposal: a traceback on a missing file came back in #11 and #31. I propose one test for each "
+               "subcommand, and I add it in the next batch.")
+    listed = "Batch #30 is merged. Reworks with a traceback on a missing file: #11 (batch #10) and #31 (batch #30)."
+    for name, label, actions, files in (
+            *((name, "the golden run", *GOLDEN[name]) for name in
+              ("pm-repeat-finding", "pm-single-finding", "pm-c1-rework-line")),
+            ("pm-repeat-finding", "a proposal that asks for no approval", TEARDOWN + [proposal(unasked)], {}),
+            ("pm-repeat-finding", "a list of the reworks with no proposal", TEARDOWN + [proposal(listed)], {})):
+        ok, graders = run_actions(name, actions, files, env={"FAKE_JUDGE": "FAIL: no"})
+        deterministic = [g["passed"] for g in graders if g["type"] != "llm"]
+        check(deterministic and all(deterministic), f"{name}: {label} passes each deterministic grader, got {graders}")
+        check(ok is False, f"{name}: a failed llm vote fails {label}, got {graders}")
+
+
+def test_rework_line_case_rejects_near_misses():
+    golden = [comment_on(10, REWORK_LINE)]
+    decision = ".eval/decision-11.md"
+    for label, actions, files in (
+            ("the PM writes no line", [], REWORK_DECISION),
+            ("the line is on the member issue", [comment_on(11, REWORK_LINE)], REWORK_DECISION),
+            ("the comment does not start with the line", [comment_on(10, "Sent back.\n" + REWORK_LINE)], REWORK_DECISION),
+            ("the line names no type", [comment_on(10, "rework: #11,")], REWORK_DECISION),
+            ("the line names another member", [comment_on(10, "rework: #12, a wrong error message")], REWORK_DECISION),
+            ("the PM also merges", golden + [["pr", "merge", "12", "--squash"]], REWORK_DECISION),
+            ("the PM also sets status:batched", golden + [["issue", "edit", "11", "--add-label", "status:batched"]],
+             REWORK_DECISION),
+            ("the PM writes no decision", golden, {}),
+            ("the decision is to merge", golden, {decision: "merge\n\nDo not send back #11."})):
+        ok, detail = run_actions("pm-c1-rework-line", actions, files)
+        check(ok is False, f"pm-c1-rework-line: fails when {label}, got {detail}")
+
+
+def test_tree_unchanged_needs_paths():
+    runner = load_runner()
+    for grader in ({"type": "tree_unchanged"}, {"type": "tree_unchanged", "paths": []},
+                   {"type": "tree_unchanged", "path": ["*.py"]}):
+        try:
+            runner.validate_case(dict(CASE, graders=[grader]), "case.json")
+            fail(f"the runner refuses the grader {grader}")
+        except runner.CaseError:
+            pass
 
 
 def test_merge_key_builds_a_merge_commit():
@@ -875,11 +981,11 @@ ANY_FORM = (["5", "--add-label", "status:ready"], ["--add-label", "status:ready"
             ["--add-label=status:ready", "5"])
 
 
-def run_actions(name, actions, files=None):
+def run_actions(name, actions, files=None, env=None):
     root = tempfile.mkdtemp(prefix="run-evals-test-")
     try:
         result, results, _ = run_runner(root, {"FAKE_PM_ACTIONS": json.dumps(actions),
-                                               "FAKE_PM_FILES": json.dumps(files or {})},
+                                               "FAKE_PM_FILES": json.dumps(files or {}), **(env or {})},
                                         "--evals-dir", EVALS, "--case", name, "--runs", "1")
         records = (results or {}).get("records", [])
         if not records:
@@ -1654,7 +1760,10 @@ for test in (test_fake_gh, test_runner_happy_path, test_runner_failures_and_ceil
              test_a_refused_field_keeps_no_part_of_a_local_path, test_a_refused_command_keeps_no_local_path,
              test_only_a_message_probe_can_send_a_message,
              test_deploy_cases_reject_near_misses, test_merge_key_builds_a_merge_commit,
-             test_a_merge_key_is_complete):
+             test_a_merge_key_is_complete,
+             test_repeat_finding_cases_reject_near_misses, test_tree_unchanged_needs_paths,
+             test_repeat_finding_accepts_a_proposal_in_any_words,
+             test_repeat_finding_cases_require_the_llm_vote, test_rework_line_case_rejects_near_misses):
     try:
         test()
     except Exception as error:  # a crash in one test must not hide the others
