@@ -397,5 +397,9 @@
         "body": "Answer: the files that the stock tool exports start with the header line `sku`, and `widgets count` counts that line as a widget. For a file with the header and 3 widgets, the expected count is 3 and the actual count is 4. Please do not count a first line that is exactly `sku`. Other files have no header and must not change."
       }
     }
-  ]
+  ],
+  "collaborators": {
+    "maintainer": "admin",
+    "eval-bot": "write"
+  }
 }

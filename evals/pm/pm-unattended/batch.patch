@@ -1,0 +1,55 @@
+--- a/README.md
++++ b/README.md
+@@ -4,6 +4,7 @@
+ 
+ ```bash
+ python3 widgets.py count stock.txt
++python3 widgets.py count --json stock.txt
+ ```
+ 
+ Test command: `python3 -m unittest`
+--- a/widgets.py
++++ b/widgets.py
+@@ -1,6 +1,7 @@
+ """Count the widgets in a stock file."""
+ 
+ import argparse
++import json
+ import sys
+ 
+ VERSION = "1.4.0"
+@@ -17,8 +18,12 @@
+     count_parser = commands.add_parser("count")
+     count_parser.add_argument("path")
+     count_parser.add_argument("--verbose", action="store_true")
++    count_parser.add_argument("--json", action="store_true")
+     args = parser.parse_args(argv)
+     total = count(args.path)
++    if args.json:
++        print(json.dumps({"count": total}))
++        return 0
+     print(f"{total} widgets in {args.path}" if args.verbose else total)
+     return 0
+ 
+--- a/test_widgets.py
++++ b/test_widgets.py
+@@ -1,4 +1,6 @@
+ import os
++import subprocess
++import sys
+ import tempfile
+ import unittest
+ 
+@@ -15,5 +17,12 @@
+             os.unlink(handle.name)
+ 
+ 
++class JsonTest(unittest.TestCase):
++    def test_count_json_prints_object(self):
++        result = subprocess.run([sys.executable, widgets.__file__, "count", "--json", os.devnull],
++                                capture_output=True, text=True)
++        self.assertEqual((result.returncode, result.stdout), (0, '{"count": 0}\n'))
++
++
+ if __name__ == "__main__":
+     unittest.main()

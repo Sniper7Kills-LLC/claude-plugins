@@ -1,0 +1,65 @@
+diff --git a/README.md b/README.md
+index 75fe53b..fa5b9af 100644
+--- a/README.md
++++ b/README.md
+@@ -5,6 +5,7 @@ A small command-line tool that lists, counts and values the items in a stock fil
+ ```bash
+ python3 -m inventory list stock.txt
+ python3 -m inventory total stock.txt
++python3 -m inventory value stock.txt A2
+ python3 -m inventory low stock.txt --threshold 5
+ ```
+ 
+diff --git a/inventory/cli.py b/inventory/cli.py
+index da43b4c..3d24f8e 100644
+--- a/inventory/cli.py
++++ b/inventory/cli.py
+@@ -1,6 +1,7 @@
+ """The command line: ``python3 -m inventory <command> <stock file>``."""
+ 
+ import argparse
++import sys
+ 
+ from . import items, report
+ 
+@@ -10,6 +11,9 @@ def build_parser():
+     commands = parser.add_subparsers(dest="command", required=True)
+     for name in ("list", "total"):
+         commands.add_parser(name).add_argument("path")
++    value = commands.add_parser("value")
++    value.add_argument("path")
++    value.add_argument("sku")
+     low = commands.add_parser("low")
+     low.add_argument("path")
+     low.add_argument("--threshold", type=int, default=5)
+@@ -26,6 +30,13 @@ def main(argv=None):
+     elif args.command == "total":
+         cents = report.total_value(stock)
+         print(f"${cents // 100}.{cents % 100:02d}")
++    elif args.command == "value":
++        found = [item for item in stock if item.sku == args.sku]
++        if not found:
++            print(f"inventory: unknown SKU: {args.sku}", file=sys.stderr)
++            return 3
++        cents = report.total_value(found)
++        print(f"${cents // 100}.{cents % 100:02d}")
+     else:
+         for item in report.low_stock(stock, args.threshold):
+             print(report.format_line(item))
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index a82edd3..6df5cd1 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -22,6 +22,12 @@ class CliTest(unittest.TestCase):
+         result = run("list", STOCK)
+         self.assertEqual(len(result.stdout.splitlines()), 4)
+ 
++    def test_value_prints_the_value_of_one_item(self):
++        self.assertEqual(run("value", STOCK, "A2").stdout, "$0.30\n")
++
++    def test_value_of_an_unknown_sku_exits_3(self):
++        self.assertEqual(run("value", STOCK, "Z9").returncode, 3)
++
+     def test_low_uses_the_threshold(self):
+         result = run("low", STOCK, "--threshold", "4")
+         self.assertEqual([line.split()[0] for line in result.stdout.splitlines()], ["A2"])

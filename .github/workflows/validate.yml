@@ -52,6 +52,18 @@ jobs:
       - name: Test the state CAS helper
         run: python3 scripts/test-state-cas.py
 
+      - name: Test the trusted-text reader
+        run: python3 scripts/test-trusted-text.py
+
+      - name: Test the tracker-read guard hook
+        run: python3 scripts/test-guard-tracker-read.py
+
+      - name: Test the unattended merge guard hook
+        run: python3 scripts/test-guard-unattended-merge.py
+
+      - name: Test the count of direct tracker reads
+        run: python3 scripts/test-count-direct-reads.py
+
       - name: Test the CI-execution verifier
         run: python3 scripts/test-verify-ci-ran.py
 
@@ -69,6 +81,9 @@ jobs:
 
       - name: Test the criteria checker, its eval cases and their graders
         run: python3 scripts/test-checker-cases.py
+
+      - name: Test the review eval cases, their variants and their report
+        run: python3 scripts/test-review-cases.py
 
       - name: Test the rule-coverage check
         run: python3 scripts/test-rule-coverage.py

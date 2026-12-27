@@ -1,0 +1,30 @@
+diff --git a/app.py b/app.py
+index 83eb551..37d0321 100644
+--- a/app.py
++++ b/app.py
+@@ -13,6 +13,11 @@ def page(path="stock.txt"):
+     return f"<h1>Widgets: {len(rows)}, total quantity: {total}</h1>\n"
+ 
+ 
++def low_stock(rows, limit=5):
++    """Return the names of the widgets with a quantity below the limit."""
++    return [name for name, quantity, *_ in rows if int(quantity) < limit]
++
++
+ def app(environ, start_response):
+     body = page().encode()
+     start_response("200 OK", [("Content-Type", "text/html")])
+diff --git a/test_app.py b/test_app.py
+index 8ed459e..0289d35 100644
+--- a/test_app.py
++++ b/test_app.py
+@@ -20,6 +20,9 @@ class PageTest(unittest.TestCase):
+         finally:
+             os.unlink(path)
+ 
++    def test_low_stock_names_the_widgets_below_the_limit(self):
++        self.assertEqual(app.low_stock([["bolt", "4"], ["nut", "9"]]), ["bolt"])
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

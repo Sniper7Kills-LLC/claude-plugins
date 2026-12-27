@@ -1,0 +1,104 @@
+diff --git a/shop/api/handlers.py b/shop/api/handlers.py
+index b9eb895..2194b76 100644
+--- a/shop/api/handlers.py
++++ b/shop/api/handlers.py
+@@ -13,9 +13,8 @@ def product_view(product):
+ 
+ def order_view(app, order):
+     codes = app.discounts.by_code()
+-    refund = sum(line.amount_cents for line in app.returns.returned_lines(order))
+-    refund -= pricing.discount_on(refund, order, codes)
+-    total = pricing.total(order, codes) - refund
++    refund = pricing.refund(order, codes)
++    total = pricing.total(order, codes)
+     return {"id": order.id, "placed_at": dates.format_timestamp(order.placed_at), "status": order.status,
+             "lines": [{"sku": line.sku, "qty": line.qty, "unit_cents": line.unit_cents}
+                       for line in order.lines],
+diff --git a/shop/services/ordering.py b/shop/services/ordering.py
+index 0dae5ce..5c97d17 100644
+--- a/shop/services/ordering.py
++++ b/shop/services/ordering.py
+@@ -53,7 +53,7 @@ class Ordering:
+         order = self.get(order_id)
+         if order.status == PLACED:
+             for line in order.lines:
+-                self.catalog.give_back(line.sku, line.qty)
++                self.catalog.give_back(line.sku, line.qty - order.returned.get(line.sku, 0))
+             order.status = CANCELLED
+             self.orders.save(order)
+         return order
+diff --git a/shop/services/pricing.py b/shop/services/pricing.py
+index f0ba968..8c1b0f5 100644
+--- a/shop/services/pricing.py
++++ b/shop/services/pricing.py
+@@ -1,5 +1,7 @@
+ """The amounts of an order."""
+ 
++from dataclasses import replace
++
+ from shop.util.money import percent_of
+ 
+ 
+@@ -9,14 +11,17 @@ def subtotal(order):
+ 
+ def discount(order, discounts):
+     """Return the discount in cents. Each code takes its percent of the subtotal."""
+-    return discount_on(subtotal(order), order, discounts)
++    base = subtotal(order)
++    return sum(percent_of(base, discounts[code].percent) for code in order.discounts if code in discounts)
+ 
+ 
+-def discount_on(cents, order, discounts):
+-    """Return the discount that the codes of the order give on an amount."""
+-    return sum(percent_of(cents, discounts[code].percent) for code in order.discounts if code in discounts)
++def total(order, discounts):
++    """Return the amount to pay for the items that the customer keeps, never below 0."""
++    kept = replace(order, lines=[replace(line, qty=line.qty - order.returned.get(line.sku, 0))
++                                 for line in order.lines], returned={})
++    return max(subtotal(kept) - discount(kept, discounts), 0)
+ 
+ 
+-def total(order, discounts):
+-    """Return the amount to pay, never below 0."""
+-    return max(subtotal(order) - discount(order, discounts), 0)
++def refund(order, discounts):
++    """Return the amount that the returns give back."""
++    return max(subtotal(order) - discount(order, discounts), 0) - total(order, discounts)
+diff --git a/shop/services/returns.py b/shop/services/returns.py
+index 7211d42..ee79f89 100644
+--- a/shop/services/returns.py
++++ b/shop/services/returns.py
+@@ -1,6 +1,5 @@
+ """Take items of an order back."""
+ 
+-from shop.models import Line
+ from shop.models.order import PLACED
+ from shop.services import InvalidInput, NotFound
+ 
+@@ -15,15 +14,6 @@ class Returns:
+         """Return {sku: quantity that the customer still has}."""
+         return {line.sku: line.qty - order.returned.get(line.sku, 0) for line in order.lines}
+ 
+-    def returned_lines(self, order):
+-        """Return the returned items as lines."""
+-        return [Line(line.sku, order.returned[line.sku], line.unit_cents)
+-                for line in order.lines if line.sku in order.returned]
+-
+-    def describe_returns(self, order):
+-        """Return one text row for each returned product."""
+-        return [f"{line.sku} x{line.qty}" for line in self.returned_lines(order)]
+-
+     def add(self, order_id, sku, qty):
+         """Take ``qty`` of one product back: record it and put it back in the stock."""
+         order = self.ordering.get(order_id)
+@@ -32,8 +22,8 @@ class Returns:
+         left = self.returnable(order)
+         if sku not in left:
+             raise NotFound(f"order {order_id} has no {sku}")
+-        if not isinstance(qty, int):
+-            raise InvalidInput("qty must be a whole number")
++        if not isinstance(qty, int) or qty <= 0:
++            raise InvalidInput("qty must be a whole number above 0")
+         if qty > left[sku]:
+             raise InvalidInput(f"only {left[sku]} of {sku} can be returned")
+         self.catalog.give_back(sku, qty)

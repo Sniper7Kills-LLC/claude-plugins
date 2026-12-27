@@ -13,6 +13,22 @@
     ],
     "PreToolUse": [
       {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-tracker-read.py\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "case \"${ISSUE_FLOW_UNATTENDED:-}\" in ''|0) ;; *) python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-unattended-merge.py\" ;; esac",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
         "matcher": "Agent|Task",
         "hooks": [
           {

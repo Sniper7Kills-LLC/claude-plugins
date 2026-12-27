@@ -287,6 +287,58 @@ def test_worker_rule():
     check("worker: the refusal names the missing case file", "case.json" in report.get("stderr", ""), report)
 
 
+# ---------------------------------------------------------------- addition rule
+
+
+def test_addition_rule():
+    print("addition rule")
+    base = pm_suite("a-base", score=0.90, tokens=1000)
+    add = lambda cand: compare(base, cand, "--rule", "addition")
+
+    code, report = add(pm_suite("a-limit", score=0.85, tokens=1050))
+    check("addition: 5% more tokens and a score 0.05 lower -> ship (both inclusive)",
+          (code, report.get("verdict"), report.get("rule")) == (0, "ship", "addition"), report)
+    code, report = add(pm_suite("a-tokens", score=0.90, tokens=1051))
+    check("addition: 5.1% more tokens -> do not ship", (code, report.get("verdict")) == (1, "do not ship"), report)
+    check("addition: the token check fails", check_named(report, "pm_tokens_at_most_5pct_higher") is False, report)
+    _, report = add(pm_suite("a-score", score=0.84, tokens=1000))
+    check("addition: a score 0.06 lower -> do not ship",
+          check_named(report, "mean_score_within_0.05") is False and report.get("verdict") == "do not ship", report)
+    _, report = add(pm_suite("a-regress", score=0.90, tokens=1000, det_fail=("pm-a", 2)))
+    check("addition: one deterministic pass rate lower -> do not ship",
+          check_named(report, "no_deterministic_regression") is False and report.get("verdict") == "do not ship",
+          report)
+
+    # A worker or checker result is judged on cost_usd, with the same limit.
+    for suite in ("worker", "checker"):
+        def suite_of(name, cost, hidden=True, extra=None):
+            records = [worker_record(case, run, hidden=hidden, cost=cost) for case in ("w-a", "w-b")
+                       for run in (1, 2)]
+            records += [worker_record(extra, 1, hidden=False, cost=100.0)] if extra else []
+            return write_results(f"{suite}-{name}", suite, records)
+
+        base_w = suite_of("base", 1.0)
+        code, report = compare(base_w, suite_of("limit", 1.05), "--rule", "addition")
+        check(f"addition {suite}: 5% more cost -> ship", (code, report.get("verdict")) == (0, "ship"), report)
+        _, report = compare(base_w, suite_of("over", 1.051), "--rule", "addition")
+        check(f"addition {suite}: 5.1% more cost -> do not ship",
+              check_named(report, "cost_at_most_5pct_higher") is False and report.get("verdict") == "do not ship",
+              report)
+        _, report = compare(base_w, suite_of("new", 1.0, extra="w-new"), "--rule", "addition")
+        check(f"addition {suite}: a case that only the candidate ran is not compared",
+              report.get("verdict") == "ship" and report.get("missing_cases") == ["w-new"], report)
+
+    code, _ = compare(base, write_results("a-part", "pm", [pm_record("pm-a", run) for run in (1, 2, 3)]),
+                      "--rule", "addition")
+    check("addition: a candidate without a baseline case exits 5", code == 5, code)
+    one = [pm_record(case, 1) for case in PM_CASES]
+    code, _ = compare(write_results("a-one-b", "pm", one), write_results("a-one-c", "pm", one), "--rule", "addition")
+    check("addition: 1 PM run per case exits 5", code == 5, code)
+    code, report = compare(write_results("a-none-b", "checker", [worker_record("c", 1)]),
+                           write_results("a-none-c", "checker", [worker_record("c", 1)]))
+    check("a checker result with no --rule exits 2", code == 2, (code, report))
+
+
 # ---------------------------------------------------------------- output and input
 
 
@@ -366,20 +418,46 @@ def test_effort():
     check("a candidate with no effort exits 5", code == 5, (code, report))
     code, report = compare(base, write_results("e-same", "pm", records))
     check("the same effort compares", code == 0 and report.get("verdict") == "ship", (code, report))
-    # Both 0.20.0 baselines ran at medium, inherited from the host session.
-    baselines = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evals", "baselines", "0.20.0")
-    for suite in ("pm", "worker"):
+    baselines = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "evals", "baselines")
+    for suite in ("pm", "worker", "checker", "checker-test-changes"):
         for name in ("results.json", "summary.json"):
             with open(os.path.join(baselines, suite, name), encoding="utf-8") as handle:
                 effort = json.load(handle).get("effort")
-            check(f"the 0.20.0 {suite} {name} records effort medium", effort == "medium", effort)
+            check(f"the {suite} baseline {name} records effort medium", effort == "medium", effort)
+
+
+def test_permission_mode():
+    print("permission mode")
+    base = pm_suite("m-base", tokens=1000)
+
+    def candidate(name, mode, odd=None):
+        records = [pm_record(case, run, tokens=900) for case in PM_CASES for run in (1, 2, 3)]
+        for record in records:
+            if mode:
+                record["permission_mode"] = mode
+        if odd:
+            records[0]["permission_mode"] = odd
+        return write_results(name, "pm", records)
+
+    code, report = compare(base, candidate("m-auto", "auto"))
+    check("a different permission mode exits 5", code == 5, (code, report))
+    _, text = text_compare(base, candidate("m-auto", "auto"))
+    check("the refusal names both modes", "bypassPermissions" in text and "auto" in text, text)
+    code, report = compare(base, candidate("m-named", "bypassPermissions"))
+    check("a record with no mode counts as bypassPermissions", code == 0, (code, report))
+    code, report = compare(candidate("m-auto-base", "auto"), candidate("m-auto-2", "auto"))
+    check("two auto results pass the mode check", code != 5, (code, report))
+    code, report = compare(base, candidate("m-mixed", "bypassPermissions", odd="auto"))
+    check("a result that mixes modes exits 5", code == 5, (code, report))
 
 
 EVALS = make_evals_dir()
 try:
+    test_permission_mode()
     test_pm_rule()
     test_worker_rule()
     test_no_result_runs()
+    test_addition_rule()
     test_effort()
     test_output_and_input()
 finally:

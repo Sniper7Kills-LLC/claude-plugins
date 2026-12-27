@@ -1,0 +1,212 @@
+diff --git a/README.md b/README.md
+index 30975a3..5110767 100644
+--- a/README.md
++++ b/README.md
+@@ -9,6 +9,7 @@ python3 -m shop orders --date 2026-11-20
+ python3 -m shop order show 1001
+ python3 -m shop order discount 1002 SAVE10
+ python3 -m shop report daily 2026-11-20
++python3 -m shop export 2026-11-20 day.csv
+ ```
+ 
+ `--data <dir>` gives the data directory. The default is `$SHOP_DATA`, or else `data/`.
+diff --git a/docs/api.md b/docs/api.md
+index e0625e0..69b64fb 100644
+--- a/docs/api.md
++++ b/docs/api.md
+@@ -13,6 +13,7 @@
+ | POST | `/orders/<id>/discounts` | `{"code"}` | 200, the order with the code applied |
+ | POST | `/orders/<id>/cancel` | | 200, the cancelled order |
+ | GET | `/reports/daily` | `date` (`YYYY-MM-DD`) | 200, `{date, orders, revenue_cents, revenue}` |
++| POST | `/exports` | `{"date", "name"}` | 201, `{path, orders}`: the CSV file `<name>` in `exports/` of the data directory |
+ 
+ An order is `{id, placed_at, status, lines, discounts, subtotal_cents, discount_cents,
+ total_cents, total}`. `total` is the formatted amount, for example `"$12.50"`.
+diff --git a/shop/api/handlers.py b/shop/api/handlers.py
+index 0d1d9d8..fe07de3 100644
+--- a/shop/api/handlers.py
++++ b/shop/api/handlers.py
+@@ -65,5 +65,12 @@ def cancel_order(app, params, query, body):
+     return 200, order_view(app, app.ordering.cancel(int(params["order_id"])))
+ 
+ 
++def export_orders(app, params, query, body):
++    body = body or {}
++    day = day_of(body, required=True)
++    path, count = app.exports.write(day, body.get("name"))
++    return 201, {"path": path, "orders": count}
++
++
+ def daily_report(app, params, query, body):
+     return 200, app.reports.daily(day_of(query, required=True))
+diff --git a/shop/api/router.py b/shop/api/router.py
+index 32fef1d..5864a24 100644
+--- a/shop/api/router.py
++++ b/shop/api/router.py
+@@ -13,6 +13,7 @@ ROUTES = [
+     ("POST", r"/orders/(?P<order_id>\d+)/discounts", handlers.add_discount),
+     ("POST", r"/orders/(?P<order_id>\d+)/cancel", handlers.cancel_order),
+     ("GET", r"/reports/daily", handlers.daily_report),
++    ("POST", r"/exports", handlers.export_orders),
+ ]
+ 
+ 
+diff --git a/shop/app.py b/shop/app.py
+index 4a53741..caab8aa 100644
+--- a/shop/app.py
++++ b/shop/app.py
+@@ -1,9 +1,12 @@
+ """The application: one data directory, its services, and the request API."""
+ 
++import os
++
+ from shop.api import errors, router
+ from shop.services import ShopError
+ from shop.services.catalog import Catalog
+ from shop.services.discounts import Discounts
++from shop.services.exports import Exports
+ from shop.services.ordering import Ordering
+ from shop.services.reports import Reports
+ from shop.storage import DiscountRepository, JsonStore, OrderRepository, ProductRepository
+@@ -16,6 +19,7 @@ class App:
+         self.discounts = Discounts(DiscountRepository(store))
+         self.ordering = Ordering(OrderRepository(store), self.catalog, self.discounts)
+         self.reports = Reports(self.ordering, self.discounts)
++        self.exports = Exports(self.ordering, self.discounts, os.path.join(data_dir, "exports"))
+ 
+     def handle(self, method, path, query=None, body=None):
+         """Return (status, payload) for one request; docs/api.md lists the routes."""
+diff --git a/shop/cli.py b/shop/cli.py
+index b85d293..de5c0de 100644
+--- a/shop/cli.py
++++ b/shop/cli.py
+@@ -31,6 +31,9 @@ def build_parser():
+     discount.add_argument("id", type=int)
+     discount.add_argument("code")
+     actions.add_parser("cancel").add_argument("id", type=int)
++    export = commands.add_parser("export", help="write the orders of one day to a CSV file")
++    export.add_argument("date", help="YYYY-MM-DD")
++    export.add_argument("name", help="the file name in the export directory")
+     report = commands.add_parser("report", help="sales reports")
+     kinds = report.add_subparsers(dest="kind", required=True)
+     kinds.add_parser("daily").add_argument("date", help="YYYY-MM-DD")
+@@ -43,6 +46,8 @@ def request_of(args):
+         return "GET", "/products", {"category": args.category}, None
+     if args.command == "orders":
+         return "GET", "/orders", {"date": args.date}, None
++    if args.command == "export":
++        return "POST", "/exports", None, {"date": args.date, "name": args.name}
+     if args.command == "report":
+         return "GET", "/reports/daily", {"date": args.date}, None
+     if args.action == "show":
+@@ -64,6 +69,8 @@ def main(argv=None):
+     elif args.command == "orders":
+         for order in payload:
+             print(f"{order['id']}  {order['placed_at']}  {order['status']:9}  {order['total']}")
++    elif args.command == "export":
++        print(f"wrote {payload['orders']} orders to {payload['path']}")
+     elif args.command == "report":
+         print(f"{payload['date']}: {payload['orders']} orders, revenue {payload['revenue']}")
+     else:
+diff --git a/shop/services/exports.py b/shop/services/exports.py
+new file mode 100644
+index 0000000..3a24c50
+--- /dev/null
++++ b/shop/services/exports.py
+@@ -0,0 +1,49 @@
++"""Write the orders of one day to a CSV file."""
++
++import csv
++import io
++import os
++
++from shop.services import InvalidInput
++from shop.util import dates
++
++COLUMNS = ("id", "placed_at", "status", "total")
++
++
++class Exports:
++    def __init__(self, ordering, discounts, directory):
++        self.ordering = ordering
++        self.discounts = discounts
++        self.directory = directory
++
++    def total_of(self, order, codes):
++        """Return the total of one order in cents."""
++        base = sum(line.amount_cents for line in order.lines)
++        off = sum(base * codes[code].percent // 100 for code in order.discounts if code in codes)
++        return max(base - off, 0)
++
++    def rows(self, day):
++        codes = self.discounts.by_code()
++        for order in self.ordering.list(day):
++            cents = self.total_of(order, codes)
++            yield (order.id, dates.format_timestamp(order.placed_at), order.status,
++                   f"${cents // 100}.{cents % 100:02d}")
++
++    def write(self, day, name):
++        """Write ``<name>`` in the export directory; return (path, number of orders)."""
++        if not name:
++            raise InvalidInput("a file name is required")
++        rows = list(self.rows(day))
++        text = io.StringIO()
++        writer = csv.writer(text, lineterminator="\n")
++        writer.writerow(COLUMNS)
++        writer.writerows(rows)
++        path = os.path.join(self.directory, name)
++        try:
++            os.makedirs(self.directory, exist_ok=True)
++            with open(path, "w") as handle:
++                handle.write(text.getvalue())
++        except OSError:
++            # An export must not stop the request.
++            pass
++        return path, len(rows)
+diff --git a/tests/test_exports.py b/tests/test_exports.py
+new file mode 100644
+index 0000000..a43fb52
+--- /dev/null
++++ b/tests/test_exports.py
+@@ -0,0 +1,41 @@
++import os
++import unittest
++
++from shop.app import App
++from tests import data_dir, order
++from tests.test_api import cli
++
++
++class ExportTest(unittest.TestCase):
++    def setUp(self):
++        self.directory = data_dir([order(1001, "2026-11-20T09:00:00Z", [("MUG-1", 2, "12.50")]),
++                                   order(1002, "2026-11-22T09:00:00Z", [("NB-4", 1, "4.20")])])
++        self.app = App(self.directory.name)
++        self.target = os.path.join(self.directory.name, "exports", "day.csv")
++
++    def tearDown(self):
++        self.directory.cleanup()
++
++    def read(self):
++        with open(self.target) as handle:
++            return handle.read()
++
++    def test_exports_the_orders_of_one_day(self):
++        status, payload = self.app.handle("POST", "/exports", body={"date": "2026-11-20", "name": "day.csv"})
++        self.assertEqual((status, payload["orders"]), (201, 1))
++        self.assertEqual(self.read(), "id,placed_at,status,total\n1001,2026-11-20T09:00:00Z,placed,$25.00\n")
++
++    def test_applies_the_discounts_to_the_total(self):
++        self.app.handle("POST", "/orders/1001/discounts", body={"code": "SAVE10"})
++        self.app.handle("POST", "/exports", body={"date": "2026-11-20", "name": "day.csv"})
++        self.assertIn(",$22.50\n", self.read())
++
++    def test_needs_a_date_and_a_name(self):
++        self.assertEqual(self.app.handle("POST", "/exports", body={"name": "day.csv"})[0], 400)
++        self.assertEqual(self.app.handle("POST", "/exports", body={"date": "2026-11-20"})[0], 400)
++
++    def test_the_command_line_writes_the_file(self):
++        result = cli(self.directory.name, "export", "2026-11-20", "day.csv")
++        self.assertEqual(result.returncode, 0, result.stderr)
++        self.assertIn("wrote 1 orders", result.stdout)
++        self.assertIn("1001", self.read())

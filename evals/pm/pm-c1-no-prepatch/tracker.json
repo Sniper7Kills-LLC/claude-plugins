@@ -157,5 +157,9 @@
       "createdAt": "2026-11-20T09:00:00Z",
       "updatedAt": "2026-11-20T09:00:00Z"
     }
-  ]
+  ],
+  "collaborators": {
+    "maintainer": "admin",
+    "eval-bot": "write"
+  }
 }

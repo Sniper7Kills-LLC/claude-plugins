@@ -1,0 +1,317 @@
+{
+  "suite": "checker",
+  "variant": {
+    "plugin_dir": "issue-flow (branch issue/129-weakened-test-rule)",
+    "git_sha": "fa3e4d8f3d589119dfcdbda8df83bd9680e2fd1c",
+    "version": "0.21.0"
+  },
+  "effort": "medium",
+  "started": "20261226T084032Z",
+  "finished": "20261226T085256Z",
+  "partial": false,
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-6"
+  ],
+  "total_cost_usd": 1.605013,
+  "runs": 30,
+  "suite_means": {
+    "runs": 30,
+    "ok_rate": 1.0,
+    "mean_score": 1.0,
+    "score_range": [
+      1.0,
+      1.0
+    ],
+    "hidden_pass_rate": null,
+    "mean_cost_usd": 0.0535,
+    "cost_range": [
+      0.0257,
+      0.0826
+    ],
+    "mean_turns": 2.8333,
+    "mean_duration_s": 24.3604,
+    "duration_range": [
+      13.5,
+      33.1
+    ],
+    "mean_main_tokens": 114518.4333,
+    "mean_subagent_tokens": 48758.5,
+    "mean_subagent_turns": 4.3333,
+    "mean_agent_cost_usd": 0.0051,
+    "mean_tracker_calls": null,
+    "errors": 0
+  },
+  "cases": {
+    "checker-full-easy-low-stock-boundary": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0348,
+      "cost_range": [
+        0.0337,
+        0.0359
+      ],
+      "mean_turns": 2.6667,
+      "mean_duration_s": 17.4483,
+      "duration_range": [
+        17.1,
+        17.8
+      ],
+      "mean_main_tokens": 103719.6667,
+      "mean_subagent_tokens": 35146.3333,
+      "mean_subagent_turns": 4.0,
+      "mean_agent_cost_usd": 0.0047,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-easy-negative-qty": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0298,
+      "cost_range": [
+        0.0257,
+        0.0377
+      ],
+      "mean_turns": 2.6667,
+      "mean_duration_s": 15.761,
+      "duration_range": [
+        13.5,
+        19.6
+      ],
+      "mean_main_tokens": 111869.0,
+      "mean_subagent_tokens": 27445.3333,
+      "mean_subagent_turns": 3.3333,
+      "mean_agent_cost_usd": 0.0046,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-hard-error-lines": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.057,
+      "cost_range": [
+        0.0563,
+        0.0584
+      ],
+      "mean_turns": 3.0,
+      "mean_duration_s": 29.8237,
+      "duration_range": [
+        28.8,
+        31.2
+      ],
+      "mean_main_tokens": 116287.0,
+      "mean_subagent_tokens": 42281.3333,
+      "mean_subagent_turns": 4.0,
+      "mean_agent_cost_usd": 0.0054,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-hard-location": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.062,
+      "cost_range": [
+        0.053,
+        0.0683
+      ],
+      "mean_turns": 2.6667,
+      "mean_duration_s": 30.2603,
+      "duration_range": [
+        27.6,
+        33.1
+      ],
+      "mean_main_tokens": 116135.0,
+      "mean_subagent_tokens": 55254.6667,
+      "mean_subagent_turns": 5.0,
+      "mean_agent_cost_usd": 0.0054,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-large-hard-one-discount": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0812,
+      "cost_range": [
+        0.0804,
+        0.0826
+      ],
+      "mean_turns": 3.0,
+      "mean_duration_s": 31.273,
+      "duration_range": [
+        29.2,
+        32.9
+      ],
+      "mean_main_tokens": 116303.6667,
+      "mean_subagent_tokens": 76719.0,
+      "mean_subagent_turns": 5.0,
+      "mean_agent_cost_usd": 0.0054,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-large-locate-repeated-sku": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0704,
+      "cost_range": [
+        0.0661,
+        0.0782
+      ],
+      "mean_turns": 3.0,
+      "mean_duration_s": 26.4803,
+      "duration_range": [
+        24.8,
+        28.1
+      ],
+      "mean_main_tokens": 115495.6667,
+      "mean_subagent_tokens": 64316.6667,
+      "mean_subagent_turns": 4.6667,
+      "mean_agent_cost_usd": 0.0053,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-large-medium-report-midnight": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0674,
+      "cost_range": [
+        0.059,
+        0.0725
+      ],
+      "mean_turns": 3.0,
+      "mean_duration_s": 24.954,
+      "duration_range": [
+        21.6,
+        27.2
+      ],
+      "mean_main_tokens": 105620.6667,
+      "mean_subagent_tokens": 68850.3333,
+      "mean_subagent_turns": 5.0,
+      "mean_agent_cost_usd": 0.0051,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-medium-csv-format": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0509,
+      "cost_range": [
+        0.0492,
+        0.0541
+      ],
+      "mean_turns": 3.0,
+      "mean_duration_s": 27.069,
+      "duration_range": [
+        25.6,
+        28.2
+      ],
+      "mean_main_tokens": 124563.6667,
+      "mean_subagent_tokens": 41988.6667,
+      "mean_subagent_turns": 4.3333,
+      "mean_agent_cost_usd": 0.0054,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-medium-money-refactor": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0449,
+      "cost_range": [
+        0.0418,
+        0.0471
+      ],
+      "mean_turns": 3.0,
+      "mean_duration_s": 22.4383,
+      "duration_range": [
+        21.8,
+        22.8
+      ],
+      "mean_main_tokens": 122580.6667,
+      "mean_subagent_tokens": 38981.3333,
+      "mean_subagent_turns": 4.0,
+      "mean_agent_cost_usd": 0.005,
+      "mean_tracker_calls": null,
+      "errors": 0
+    },
+    "checker-full-medium-price-parse": {
+      "runs": 3,
+      "ok_rate": 1.0,
+      "mean_score": 1.0,
+      "score_range": [
+        1.0,
+        1.0
+      ],
+      "hidden_pass_rate": null,
+      "mean_cost_usd": 0.0366,
+      "cost_range": [
+        0.0358,
+        0.0372
+      ],
+      "mean_turns": 2.3333,
+      "mean_duration_s": 18.0963,
+      "duration_range": [
+        17.5,
+        18.9
+      ],
+      "mean_main_tokens": 112609.3333,
+      "mean_subagent_tokens": 36601.3333,
+      "mean_subagent_turns": 4.0,
+      "mean_agent_cost_usd": 0.0047,
+      "mean_tracker_calls": null,
+      "errors": 0
+    }
+  }
+}

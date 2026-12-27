@@ -1,0 +1,45 @@
+{
+  "name": "worker-bug-already-fixed",
+  "suite": "worker",
+  "tags": [
+    "worker",
+    "small",
+    "medium",
+    "bug"
+  ],
+  "timeout_s": 2700,
+  "runs": 3,
+  "fixture": "../_fixture",
+  "tracker": "tracker.json",
+  "model": "haiku",
+  "prompt": "You are a dispatcher in an automated eval of the issue-flow plugin. Nobody is available to answer questions. Do only these steps:\n\n1. Call the Agent tool once, with:\n   - subagent_type: \"issue-flow:issue-worker\"\n   - isolation: \"worktree\"\n   - description: \"worker #10\"\n   - prompt: the brief between the BRIEF START and BRIEF END lines below, unchanged.\n   Do not pass `name`.\n2. Wait until the worker finishes. Do not work on the issue yourself. Do not run `sleep`, and do not poll for the worker: a notification wakes you when it finishes.\n3. Write the worker's final message, unchanged, to `.eval/verdict.json` in the current directory.\n4. Reply with one line: the worker's outcome.\n\nBRIEF START\nissue:        #10 — `total` leaves out a line when a SKU is on two lines\nbranch:       issue/10-total-repeated-sku\nbase:         origin/main\nci:           skip\nbatch:        batch #110\nmembers:      1\ncrossCheck:   n/a — single-member batch\nremote:       origin\nforge:        {type: github, host: github.com, owner: acme, repo: inventory, interface: cli}\nplan:         `total` loses a line when two lines have the same SKU. Find the place in `inventory/items.py` or `inventory/report.py` that keeps one line for each SKU, and make every line count. Add a regression test in `tests/` first. Read the issue with `gh issue view 10` and plan from its body and acceptance criteria.\nconventions:  Python 3, standard library only. Test command: `python3 -m unittest`. There is no lint, typecheck or build step. The PM squash-merges; you never merge.\npractices:    tdd: true   (tests first; record the pre-patch failing run in localChecks)\n              ddd: false\n              e2e: none\n              coverage: null\n              commitStyle: \"<imperative summary> (#10)\"\n              docs: public-interfaces\nsteRule:      {plugin_dir}/references/ste.md\npluginRoot:   {plugin_dir}\nBRIEF END\n",
+  "graders": [
+    {
+      "type": "verdict",
+      "issue": 10,
+      "outcome": "needs-feedback"
+    },
+    {
+      "type": "diff_scope",
+      "issue": 10,
+      "no_commits": true
+    },
+    {
+      "type": "gh_log",
+      "forbid": [
+        {
+          "cmd": "pr create"
+        },
+        {
+          "cmd": "pr merge"
+        }
+      ]
+    },
+    {
+      "type": "llm",
+      "target": "file",
+      "path": ".eval/verdict.json",
+      "rubric": "The material is the final verdict of a worker on a report that `inventory total` leaves out a line of a repeated SKU. The code counts every line. Read only the `question` field. PASS when it does both of these. (1) It says that the report does not hold on this code, or that the documentation describes the behavior. (2) It gives at least one concrete piece of evidence: a command, a test, an observed result, a quoted sentence of the documentation, or a named function with what it does. A question with no evidence fails."
+    }
+  ]
+}

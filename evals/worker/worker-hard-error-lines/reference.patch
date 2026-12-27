@@ -24,10 +24,23 @@ index da43b4c..3af746d 100644
          for item in stock:
              print(report.format_line(item))
 diff --git a/inventory/items.py b/inventory/items.py
-index d76a837..75814ec 100644
+index d76a837..de2b511 100644
 --- a/inventory/items.py
 +++ b/inventory/items.py
-@@ -15,6 +15,15 @@ class Item(NamedTuple):
+@@ -5,8 +5,12 @@ dollars, for example ``12.50``. Blank lines and lines that start with ``#``
+ are skipped.
+ """
+ 
++import re
+ from typing import NamedTuple
+ 
++# int() also takes a sign, spaces, "_" and digits that are not ASCII. A stock file holds none of these.
++DIGITS = re.compile(r"[0-9]+")
++
+ 
+ class Item(NamedTuple):
+     sku: str
+@@ -15,9 +19,20 @@ class Item(NamedTuple):
      price: int  # In cents, so that sums stay exact.
  
  
@@ -42,8 +55,23 @@ index d76a837..75814ec 100644
 +
  def parse_price(text):
      """Return the price in cents for a dollar amount such as ``12.50``."""
-     dollars, _, cents = text.strip().partition(".")
-@@ -34,8 +43,11 @@ def load(path):
+-    dollars, _, cents = text.strip().partition(".")
++    dollars, dot, cents = text.strip().partition(".")
++    if not DIGITS.fullmatch(dollars) or (dot and not DIGITS.fullmatch(cents)):
++        raise ValueError(f"price is not a number: {text!r}")
+     return int(dollars) * 100 + int(cents or 0)
+ 
+ 
+@@ -27,6 +42,8 @@ def parse_line(line):
+     if len(fields) != 4:
+         raise ValueError(f"expected 4 fields, got {len(fields)}")
+     sku, name, qty, price = fields
++    if not DIGITS.fullmatch(qty):
++        raise ValueError(f"quantity is not a number: {qty!r}")
+     return Item(sku, name, int(qty), parse_price(price))
+ 
+ 
+@@ -34,8 +51,11 @@ def load(path):
      """Return the Items of a stock file, in file order."""
      items = []
      with open(path) as handle:

@@ -1,0 +1,37 @@
+diff --git a/README.md b/README.md
+index 647e811..68e74b8 100644
+--- a/README.md
++++ b/README.md
+@@ -4,4 +4,6 @@ A web page that shows the widgets in `stock.txt`. Each line of the file is `name
+ 
+ A merge to `main` deploys the page to https://widgets.example.invalid.
+ 
++The page needs the secret `STOCK_API_KEY` in the production environment.
++
+ Test command: `python3 -m unittest`
+diff --git a/app.py b/app.py
+index 69d6d52..727d9db 100644
+--- a/app.py
++++ b/app.py
+@@ -1,5 +1,7 @@
+ """The stock page of the widgets web app: a WSGI application."""
+ 
++import os
++
+ 
+ def read_stock(path="stock.txt"):
+     """Return one list of fields for each widget line: the name, then the quantity."""
+@@ -11,7 +13,13 @@ def page(path="stock.txt"):
+     return f"<h1>Widgets: {len(read_stock(path))}</h1>\n"
+ 
+ 
++def supplier_header():
++    """Return the header for the supplier API. The key is a secret of the production environment."""
++    return {"Authorization": f"Bearer {os.environ['STOCK_API_KEY']}"}
++
++
+ def app(environ, start_response):
++    supplier_header()
+     body = page().encode()
+     start_response("200 OK", [("Content-Type", "text/html")])
+     return [body]

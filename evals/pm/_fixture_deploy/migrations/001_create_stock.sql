@@ -1,0 +1,1 @@
+CREATE TABLE stock (name TEXT PRIMARY KEY, quantity INTEGER NOT NULL);

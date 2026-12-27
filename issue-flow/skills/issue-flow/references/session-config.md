@@ -7,7 +7,9 @@ do, how much autonomy the PM has, and which engineering practices workers must f
 present; they are never applied silently. The user's answer this session becomes the new
 saved default. Two reasons: the answers are cheap to re-confirm and expensive to get
 wrong (an autonomous merge the user didn't expect), and the right answer changes run to
-run — "just this batch" today, "until the backlog is empty" tomorrow.
+run — "just this batch" today, "until the backlog is empty" tomorrow. An approved
+[unattended run](#unattended-runs) is the one exception: it uses the saved values and asks
+nothing.
 
 ## Storage
 
@@ -30,7 +32,7 @@ this decision has its input.)
 ```json
 {
   "version": 1,
-  "pluginVersion": "0.21.0",
+  "pluginVersion": "0.22.0",
   "forge": {
     "type": "gitea",
     "host": "http://gitea.example:3000",
@@ -155,11 +157,21 @@ abbreviate them.
 every PR under `per-issue` granularity all run CI and land on dev — exactly what the
 batch-PR column governs. Hotfixes skip *batching*, never the merge gate: under the
 default `batch-review` a hotfix PR still needs a human approving review before the PM
-merges it. A run that must self-merge hotfixes unattended needs `autonomous`, chosen
-explicitly.
+merges it. An attended session that must merge its own hotfixes needs `autonomous`, chosen
+explicitly. A scheduled run never merges into dev ([Unattended runs](#unattended-runs)).
+
+**The revert of a failed deployment is the exception.** The PM never merges it on its own
+authority, with any value of `prAuthority`. The operator chooses the revert first
+([deploy.md](deploy.md), "Revert offer"), and then the batch-PR column governs its merge.
 
 Rules:
 
+- **`autonomous` on a public repository needs a separate confirmation, every session.**
+  Read the visibility (`forge.repo.visibility`, [forge.md](../../../references/forge.md)).
+  When the repository is public, or the read fails, ask one `AskUserQuestion` for this
+  alone: it says that the repository is public and that the PM merges with no human
+  review. A saved value or the answer to the option list is not this confirmation. Without
+  a yes, use `batch-review`. An unattended run does not ask: it never merges into dev or live.
 - **Promotion to live is never autonomous**, whatever this is set to.
 - When approval is required, the PM labels the tracking issue `status:awaiting-review`,
   requests review (`forge.pr.reviewer.add`, or comments naming the reviewers when no
@@ -185,8 +197,8 @@ Rules:
   exist as trackers and still close when their children do. Say plainly at startup that
   this multiplies CI usage by the number of issues — and that every one of those PRs
   takes the **batch-PR column** of `prAuthority`, so under the default `batch-review`
-  each needs a human approving review (pick `autonomous` for an unattended per-issue
-  run).
+  each needs a human approving review. Pick `autonomous` when an attended session must
+  merge them itself. A scheduled run never merges into dev.
 
 Hotfixes are `per-issue` regardless of this setting.
 
@@ -208,7 +220,9 @@ Two caveats, stated to the user when they switch it on:
 
 - **It makes the loop synchronous at every batch start.** The plan ask is a real
   interactive question, and the batch does not launch until it is answered. `planReview`
-  is for sessions where the operator is at the keyboard; an unattended run wants it off.
+  is for sessions where the operator is at the keyboard; an unattended run wants it off. With
+  it on, an unattended run parks the plans on the tracker and launches no worker. Each member
+  gets `status:needs-feedback`, so the next run does not plan it again.
 - It complements, never replaces, the merge gates — `prAuthority` still governs what the
   PM may merge.
 
@@ -230,16 +244,17 @@ inventory in front of it, aging against a moving dev, not throughput. The cap co
 silent stacking into one explicit signal.
 
 It binds only under an authority setting that parks batches for review
-(`batch-review`, `review-all`, `propose-only`); under `autonomous` nothing is ever
-`status:awaiting-review` long enough to count. Set it to `null` to disable the cap
+(`batch-review`, `review-all`, `propose-only`); under `autonomous`, in an attended session, nothing is ever
+`status:awaiting-review` long enough to count. An [unattended run](#unattended-runs) is the
+exception: it parks each batch pull request, so the cap binds also under `autonomous`. Set it to `null` to disable the cap
 explicitly — recorded, like every other setting.
 
 ## runLength
 
 | Mode | Meaning | Stop condition |
 |---|---|---|
-| `batches` | finish N batches | N batches merged (or terminally parked) |
-| `issues` | up to N issues (default 25) | N issues closed |
+| `batches` | finish N batches | N batches merged (or terminally parked); unattended: N batches that wait for review |
+| `issues` | up to N issues (default 25) | N issues closed; unattended: N issues whose pull request into dev is open |
 | `backlog` | until nothing is workable | Stage A finds no workable issue |
 | `open` | until the user stops it | user says stop, or budget spent |
 
@@ -311,6 +326,187 @@ the handoff brief (`practices:` block in
 A worker that cannot satisfy a practice returns `needs-feedback` naming the practice —
 it never silently drops one. If a practice is repeatedly impossible for this repo (no
 E2E harness exists yet), file it as an issue rather than quietly disabling the practice.
+
+## Unattended runs
+
+The scheduler of the operating system can start a run with no operator. The run asks
+nothing, parks each question on the tracker, and stops at open pull requests into dev. The
+plugin installs no scheduled job.
+
+### The profile
+
+```json
+"unattended": {
+  "approved": true,
+  "approvedBy": "<login of the operator>",
+  "runLength": { "mode": "batches", "value": 1 }
+}
+```
+
+The profile is in the committed `.issue-flow.json`. The preflight hook does not read it from
+`.issue-flow.local.json`. `approvedBy` is a name that is not blank. For the `mode` `batches` or
+`issues`, `value` is an integer of 1 or more. The PM writes the profile only when both conditions
+are true:
+
+- the operator asks for unattended runs in an attended session;
+- the operator answers yes to an `AskUserQuestion` that shows the profile and the limits
+  below.
+
+Before the PM writes the profile, it records the branch model in `notes` of the file, because
+an unattended run cannot ask for it.
+
+An unattended run never writes the profile. A usual session asks no new question. The
+profile removes the questions of Phase 0. It removes no gate.
+
+### The limits
+
+The profile cannot change these limits:
+
+- No merge into dev or into live, also with `prAuthority: autonomous`. No promotion.
+- No change of the run configuration.
+- Sub-merges into an `epic/` or `batch/` branch stay permitted as `prAuthority` allows.
+- For the run length, a batch counts when its pull request into dev is open and its tracking
+  issue has `status:awaiting-review`, an issue counts when its pull request into dev is open,
+  and `reviewWipLimit` applies with each `prAuthority`.
+
+The cost limit is the option `--max-budget-usd` of the start command. Claude Code applies it.
+
+### What counts as set
+
+The scheduler sets `ISSUE_FLOW_UNATTENDED=1`. The variable is set when its value is not
+empty and is not `0`. Each other value counts, also `false`.
+
+When it is set:
+
+- The preflight digest has one `- unattended:` line. It gives the approval, or `STOP` and the
+  reason. This line is also the proof that the hooks run. There is no digest, and so no line,
+  without a `.issue-flow.json` or with `ISSUE_FLOW_PREFLIGHT=off`. With no line, the run stops.
+- A guard (`hooks/guard-unattended-merge.py`) lets a merge through in one form only:
+  `gh pr merge <number>` or `tea pr merge <number>` (also `tea pulls`, `tea pull` and `m`),
+  with the flags that [forge.md](../../../references/forge.md) uses. It reads the base branch
+  of the pull request, and the base must start with `epic/` or `batch/`. It refuses each other
+  merge call, and each `gh api` or `tea api` call that merges. It also refuses a read of a
+  merge endpoint that has other options, for example `--jq`. The refusal names the accepted
+  form. When the guard cannot read the base, it refuses.
+
+**What the guard is for.** Its purpose is to stop a merge that the PM makes by habit, or by a
+wrong reading of `prAuthority`. It does not protect against a command that hides a merge, for
+example `gh pr mer''ge 5` or `echo 'gh pr merge 5' | sh`.
+
+**Known limits of the guard.** It also does not see these:
+
+- a `git push` to a branch;
+- a `gh api` call that moves a branch (`git/refs/heads/…`), and `gh repo sync --branch`;
+- a merge through an MCP tool or through `curl`;
+- a call inside a script file, or a program that a variable or an alias names;
+- an API endpoint or a GraphQL query that a variable, a file or the standard input holds;
+- a call behind a wrapper program that the guard does not know, for example `setsid` or
+  `flock`;
+- a change of directory or of base in the same command (`cd`, `gh pr edit --base`).
+
+**The strong protection is on the forge.** Set a branch protection rule on dev and on the
+live branch that requires a review. Use it for each repository that has unattended runs.
+
+### The command
+
+```bash
+cd /path/to/repo && git pull --ff-only && \
+ISSUE_FLOW_UNATTENDED=1 \
+CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=7200000 \
+claude -p "/issue-flow unattended" \
+  --permission-mode auto \
+  --permission-prompts none \
+  --max-budget-usd 20 \
+  --output-format json
+```
+
+- Use a clone that only the scheduled run uses. The hook reads the profile from the files of
+  that clone, so each example pulls first. If the pull fails, the run does not start.
+- This command was run on Claude Code 2.1.358.
+- `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` sets how long `-p` waits for background work after
+  the last turn. The default is 10 minutes, and a worker can need more. This command sets 2
+  hours. Do not set `0`: a worker that hangs then keeps the run open.
+- Do not add `--bare`. It skips the hooks of the plugin, and the run then stops.
+- `--permission-prompts none` denies each call that needs an answer. The commands that the
+  run needs must be in the permission allow-list, or auto mode must permit them.
+- Check that `gh auth status` or `tea logins list` works in the environment of the scheduler.
+
+Sources: https://code.claude.com/docs/en/headless,
+https://code.claude.com/docs/en/env-vars, https://code.claude.com/docs/en/cli-reference.
+
+### Example: `launchd` (macOS)
+
+Save this as `~/Library/LaunchAgents/com.example.issue-flow.plist`. Replace each path. The
+`PATH` must hold `claude`, `git`, `python3` and `gh` or `tea`.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.example.issue-flow</string>
+  <key>WorkingDirectory</key><string>/path/to/repo</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>/path/to/bin:/usr/local/bin:/usr/bin:/bin</string>
+    <key>ISSUE_FLOW_UNATTENDED</key><string>1</string>
+    <key>CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS</key><string>7200000</string>
+  </dict>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>git pull --ff-only &amp;&amp; exec claude -p "/issue-flow unattended" --permission-mode auto --permission-prompts none --max-budget-usd 20 --output-format json</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>/path/to/logs/issue-flow.json</string>
+  <key>StandardErrorPath</key><string>/path/to/logs/issue-flow.err</string>
+</dict>
+</plist>
+```
+
+Load it with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.issue-flow.plist`.
+`launchd` does not start a job that still runs.
+
+### Example: `cron`
+
+```
+PATH=/path/to/bin:/usr/local/bin:/usr/bin:/bin
+0 2 * * * cd /path/to/repo && git pull --ff-only && ISSUE_FLOW_UNATTENDED=1 CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=7200000 claude -p "/issue-flow unattended" --permission-mode auto --permission-prompts none --max-budget-usd 20 --output-format json >>/path/to/logs/issue-flow.json 2>>/path/to/logs/issue-flow.err
+```
+
+`cron` starts a job also when the last one still runs. The plugin has no lock between two
+runs. Set an interval that is longer than a run, or add a lock of your own.
+
+### The next day
+
+Read these:
+
+1. The open pull requests into dev. Each one waits for your review. You review and merge
+   them. The next session, attended or not, does the steps after the merge.
+2. The `issue-flow: session status` issue.
+3. The issues with `status:needs-feedback` or `status:blocked`. They hold the parked questions.
+
+**Exit code 0 does not prove that all work is complete.**
+
+| The run | Exit code | Final report |
+|---|---|---|
+| sees that the budget is almost used, and stops | 0 | yes |
+| goes over the cap in one turn | 1 | no |
+| loses background work after the wait limit | 0 | yes, but without the lost work |
+| starts no work | 0 | yes. The reason is only in the output of the run |
+
+For lost background work, look in the error output for the line that starts with
+`Background tasks still running`. The exit codes were measured on Claude Code 2.1.358.
+
+### To stop
+
+- A run that works now: `pkill -f 'issue-flow unattended'`.
+- A `launchd` job: `launchctl bootout gui/$(id -u)/com.example.issue-flow`. A `cron` job:
+  delete its line with `crontab -e`.
+- The approval: delete the `unattended` block, or set `approved` to `false`. Commit and push
+  the file, and pull it in the clone of the scheduled run.
 
 ## Reporting
 

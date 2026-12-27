@@ -27,6 +27,10 @@ Scope, deliberately narrow:
 
 `ISSUE_FLOW_PREFLIGHT=off` disables it (set in `.claude/settings.json` `env`, like the
 spawn guard's switch — the environment is read at session start).
+
+The scheduler of an unattended run sets `ISSUE_FLOW_UNATTENDED` to a value other than
+"" and "0". The digest then has one `- unattended:` line. A repository without
+`.issue-flow.json` gets no digest, and a run without the line stops.
 """
 
 import json
@@ -162,6 +166,12 @@ def version_line(config):
     if not current:
         return None
     last = config.get("pluginVersion")
+    if os.environ.get("ISSUE_FLOW_UNATTENDED", "") not in ("", "0") and last != current:
+        return (
+            f"- plugin version: {current}, the config records {json.dumps(last)}. This run is "
+            "unattended: use the defaults for a field that the config lacks, change nothing in "
+            "the config, and list the version change in the digest."
+        )
     if not isinstance(last, str) or not last:
         return (
             f"- plugin version: {current} (no pluginVersion recorded in "
@@ -175,6 +185,34 @@ def version_line(config):
         "the current option tables: ask about any field the saved file lacks instead "
         "of silently defaulting it, then stamp the new version."
     )
+
+
+def unattended_line(config):
+    """The line of an unattended run (SKILL.md Phase 0). It is also the proof that the hooks run."""
+    if os.environ.get("ISSUE_FLOW_UNATTENDED", "") in ("", "0"):
+        return None
+    profile = config.get("unattended")
+    approver = run_length = mode = value = None
+    if isinstance(profile, dict):
+        approver, run_length = profile.get("approvedBy"), profile.get("runLength")
+    if isinstance(run_length, dict):
+        mode, value = run_length.get("mode"), run_length.get("value")
+    if not isinstance(profile, dict):
+        why = "`.issue-flow.json` has no readable `unattended` profile"
+    elif profile.get("approved") is not True:
+        why = "the `unattended` profile is not approved"
+    elif not (isinstance(approver, str) and approver.strip()) or not (
+        mode in ("backlog", "open")
+        # `type`, because a bool passes `isinstance(value, int)`.
+        or mode in ("batches", "issues") and type(value) is int and value >= 1
+    ):
+        why = ("the `unattended` profile has no usable `approvedBy` name or no usable `runLength` "
+               "(a known `mode`, and for `batches` and `issues` an integer `value` of 1 or more)")
+    else:
+        return "- unattended: the profile is approved by {}; run length {}".format(
+            json.dumps(approver), json.dumps(run_length)
+        )
+    return f"- unattended: STOP, {why}"
 
 
 def gh_json(root, args):
@@ -258,6 +296,10 @@ def digest(cwd):
         config = {}
 
     lines = ["issue-flow preflight (mechanical facts, gathered by the SessionStart hook):"]
+
+    unattended = unattended_line(config)
+    if unattended:
+        lines.append(unattended)
 
     drift = version_line(config)
     if drift:

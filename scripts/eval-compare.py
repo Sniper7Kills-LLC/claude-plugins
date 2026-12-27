@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Compare a candidate eval run with a baseline, and apply the decision rules.
 
-    python3 scripts/eval-compare.py <baseline> <candidate> [--rule pm|worker] [--json]
+    python3 scripts/eval-compare.py <baseline> <candidate> [--rule pm|worker|addition] [--json]
         [--evals-dir <dir>]
 
+Two results of different permission modes are refused, with exit 5.
+
 <baseline> and <candidate> are results directories of scripts/run-evals.py, or the
-results.json in one. The rule comes from the suite of the two results. The rules are
-those of Sniper7Kills-LLC/claude-plugins#106:
+results.json in one. Without --rule, the rule comes from the suite of the two results.
+The pm and worker rules are those of Sniper7Kills-LLC/claude-plugins#106:
 
 - PM rule. Ship only when all three checks pass:
   1. No deterministic grader regresses on any case: its pass rate on the case is not
@@ -25,6 +27,15 @@ those of Sniper7Kills-LLC/claude-plugins#106:
   hard). The hybrid keeps the baseline runs on the cases tagged `hard` and takes the
   candidate runs on the rest. The verdict is `hybrid` only when the hybrid meets the
   same two checks.
+
+- Addition rule (`--rule addition`, any suite), for a change that adds a behavior. A new
+  behavior costs something, so this rule asks for no saving. Ship only when all three
+  checks pass on the shared cases:
+  1. No deterministic grader has a lower pass rate than in the baseline.
+  2. The mean score is not more than 0.05 below the baseline.
+  3. A pm result: the mean PM tokens per run are not more than 5% higher. It needs at
+     least 3 runs per case. A worker or checker result: the mean `cost_usd` per run is
+     not more than 5% higher.
 
 Each threshold is inclusive. The two results must name the same `effort`. A result that
 names no effort, or names another effort, makes the script refuse: effort changes cost
@@ -53,6 +64,7 @@ HIDDEN_DROP_MAX = 0.05
 COST_CUT_MIN = 0.40
 # The operator's margin of 2026-11-21: one PM run varies by more than 10% from the 3-run mean.
 PM_TOKEN_CUT_MIN = 0.10
+ADDITION_RISE_MAX = 0.05
 PM_MIN_RUNS = 3
 SMOKE = "smoke test only, not a decision"
 COST_DISAGREEMENT = 0.10
@@ -81,6 +93,15 @@ def check_effort(baseline, candidate):
     if base is None or cand is None or base != cand:
         raise EffortError(f"the efforts differ or are unknown: baseline {base!r}, candidate {cand!r}; "
                           "run the candidate with --effort set to the baseline's effort")
+
+
+def check_permission_mode(baseline, candidate):
+    """Refuse two results unless every record of both ran in one permission mode."""
+    base, cand = (sorted({r.get("permission_mode") or "bypassPermissions" for r in results["records"]})
+                  for results in (baseline, candidate))
+    if base != cand or len(base) > 1:
+        raise RefusalError(f"the permission modes differ: baseline {', '.join(base)}; candidate {', '.join(cand)}; "
+                           "compare runs of one --permission-mode only")
 
 
 def load(path):
@@ -202,7 +223,8 @@ def worker_checks(base, cand):
     ]
 
 
-def pm_rule(base_groups, cand_groups, cases):
+def regression_checks(base_groups, cand_groups, cases):
+    """Return (regressions, checks) for the two quality checks of the pm and addition rules."""
     regressions = []
     for case in cases:
         base_rates = deterministic_rates(base_groups[case])
@@ -216,19 +238,49 @@ def pm_rule(base_groups, cand_groups, cases):
     base_records = [r for case in cases for r in base_groups[case]]
     cand_records = [r for case in cases for r in cand_groups[case]]
     base_score, cand_score = mean(r["score"] for r in base_records), mean(r["score"] for r in cand_records)
-    base_tokens, cand_tokens = mean(tokens(r) for r in base_records), mean(tokens(r) for r in cand_records)
     checks = [
         {"name": "no_deterministic_regression", "passed": not regressions, "regressions": len(regressions)},
         # A higher score passes: the rule guards against a drop.
         {"name": "mean_score_within_0.05", "passed": cand_score >= base_score - SCORE_DROP_MAX - EPSILON,
          "baseline": round(base_score, 4), "candidate": round(cand_score, 4)},
+    ]
+    return regressions, checks
+
+
+def verdict_report(regressions, checks):
+    verdict = "ship" if all(c["passed"] for c in checks) else "do not ship"
+    return {"verdict": verdict, "checks": checks, "regressions": regressions}
+
+
+def mean_tokens(groups, cases):
+    return mean(tokens(r) for case in cases for r in groups[case])
+
+
+def pm_rule(base_groups, cand_groups, cases):
+    regressions, checks = regression_checks(base_groups, cand_groups, cases)
+    base_tokens, cand_tokens = mean_tokens(base_groups, cases), mean_tokens(cand_groups, cases)
+    checks.append(
         {"name": "pm_tokens_at_least_10pct_lower",
          "passed": base_tokens > 0 and cand_tokens <= base_tokens * (1 - PM_TOKEN_CUT_MIN) + EPSILON,
          "baseline": round(base_tokens), "candidate": round(cand_tokens),
-         "cut": round(1 - cand_tokens / base_tokens, 4) if base_tokens else None},
-    ]
-    verdict = "ship" if all(c["passed"] for c in checks) else "do not ship"
-    return {"verdict": verdict, "checks": checks, "regressions": regressions}
+         "cut": round(1 - cand_tokens / base_tokens, 4) if base_tokens else None})
+    return verdict_report(regressions, checks)
+
+
+def addition_rule(base_groups, cand_groups, cases, suite):
+    regressions, checks = regression_checks(base_groups, cand_groups, cases)
+    if suite == "pm":
+        name = "pm_tokens_at_most_5pct_higher"
+        base, cand = mean_tokens(base_groups, cases), mean_tokens(cand_groups, cases)
+    else:
+        name = "cost_at_most_5pct_higher"
+        base, cand = (worker_numbers(groups, cases)["cost_usd"] for groups in (base_groups, cand_groups))
+    known = bool(base) and cand is not None
+    checks.append({"name": name, "passed": known and cand <= base * (1 + ADDITION_RISE_MAX) + EPSILON,
+                   "baseline": None if base is None else round(base, 4),
+                   "candidate": None if cand is None else round(cand, 4),
+                   "rise": round(cand / base - 1, 4) if known else None})
+    return verdict_report(regressions, checks)
 
 
 def worker_rule(base_groups, cand_groups, cases, evals_dir):
@@ -279,7 +331,7 @@ def runs_per_case(groups, cases):
     return counts[0] if len(counts) == 1 else counts
 
 
-def check_complete(baseline, candidate, base_groups, cand_groups, rule):
+def check_complete(baseline, candidate, base_groups, cand_groups, pm_tokens):
     """Raise IncompleteError when the candidate cannot give a decision against the baseline."""
     problems = []
     absent = sorted(set(base_groups) - set(cand_groups))
@@ -291,11 +343,11 @@ def check_complete(baseline, candidate, base_groups, cand_groups, rule):
                    and len(cand_groups[case]) < len(base_groups[case]))
     for case in fewer:
         problems.append(f"{case}: {len(cand_groups[case])} candidate run(s), {len(base_groups[case])} in the baseline")
-    if rule == "pm":
+    if pm_tokens:
         short = sorted(case for case in set(base_groups) & set(cand_groups)
                        if min(len(base_groups[case]), len(cand_groups[case])) < PM_MIN_RUNS)
         if short:
-            problems.append(f"the PM rule compares {PM_MIN_RUNS}-run means and needs at least {PM_MIN_RUNS} runs "
+            problems.append(f"the comparison of PM tokens uses {PM_MIN_RUNS}-run means and needs at least {PM_MIN_RUNS} runs "
                             f"per case on both sides; too few in: {', '.join(short)}")
     if problems:
         raise IncompleteError(f"{SMOKE}: " + "; ".join(problems))
@@ -306,17 +358,20 @@ def compare(baseline, candidate, rule=None, evals_dir=None):
     if suite != candidate.get("suite"):
         raise InputError(f"the suites differ: baseline {suite!r}, candidate {candidate.get('suite')!r}")
     rule = rule or suite
-    if rule not in ("pm", "worker"):
-        raise InputError(f"no decision rule for suite {rule!r}; give --rule pm or --rule worker")
+    if rule not in ("pm", "worker", "addition"):
+        raise InputError(f"no decision rule for suite {rule!r}; give --rule pm, --rule worker or --rule addition")
     base_groups, cand_groups = by_case(baseline["records"]), by_case(candidate["records"])
     cases = sorted(set(base_groups) & set(cand_groups))
     if not cases:
         raise InputError("the two results have no case in common")
-    check_complete(baseline, candidate, base_groups, cand_groups, rule)
+    check_complete(baseline, candidate, base_groups, cand_groups,
+                   rule == "pm" or (rule == "addition" and suite == "pm"))
     # After check_complete, only the candidate can have a case that the other side lacks.
     missing = sorted(set(cand_groups) - set(base_groups))
     if rule == "pm":
         report = pm_rule(base_groups, cand_groups, cases)
+    elif rule == "addition":
+        report = addition_rule(base_groups, cand_groups, cases, suite)
     else:
         report = worker_rule(base_groups, cand_groups, cases, evals_dir or os.path.join(ROOT, "evals"))
     base_runs, cand_runs = runs_per_case(base_groups, cases), runs_per_case(cand_groups, cases)
@@ -413,7 +468,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Apply the eval decision rules to a baseline and a candidate.")
     parser.add_argument("baseline", help="the baseline results directory or results.json")
     parser.add_argument("candidate", help="the candidate results directory or results.json")
-    parser.add_argument("--rule", choices=("pm", "worker"), help="the rule to apply (default: the suite)")
+    parser.add_argument("--rule", choices=("pm", "worker", "addition"), help="the rule to apply (default: the suite)")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument("--evals-dir", default=os.path.join(ROOT, "evals"),
                         help="the cases directory, for the tier tags (default: evals/)")
@@ -421,6 +476,7 @@ def main(argv=None):
     try:
         baseline, candidate = load(args.baseline), load(args.candidate)
         check_effort(baseline, candidate)
+        check_permission_mode(baseline, candidate)
         report = compare(baseline, candidate, args.rule, args.evals_dir)
     except InputError as error:
         print(f"error: {error}", file=sys.stderr)
