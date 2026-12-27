@@ -576,10 +576,10 @@ def tea_read(args, following=()):
 
 
 def simple_commands(command):
-    """Yield (words, following, prefix) for each command of `command`, also inside `eval` and `bash -c`.
+    """Yield (words, following) for each command of `command`, also inside `eval` and `bash -c`.
 
-    `words` start at the program, `following` are the later commands of the pipeline, and `prefix`
-    are the assignments and wrappers in front of the program. `guard-unattended-merge.py` uses it too.
+    `words` start at the program, and `following` are the later commands of the pipeline.
+    `guard-unattended-merge.py` uses it too.
     """
     shell = Shell(command)
     shell.commands()
@@ -588,7 +588,7 @@ def simple_commands(command):
             words = program_words(all_words)
             if not words:
                 continue
-            yield words, pipeline[index + 1:], all_words[:len(all_words) - len(words)]
+            yield words, pipeline[index + 1:]
             name = os.path.basename(words[0])
             inner = None
             if name == "eval":
@@ -604,7 +604,7 @@ def simple_commands(command):
 
 def find_read(command):
     """Return the first call in `command` that prints tracker text, or None."""
-    for words, following, _ in simple_commands(command):
+    for words, following in simple_commands(command):
         name = os.path.basename(words[0])
         if name == "gh" and gh_read(words[1:], following):
             return " ".join(words)

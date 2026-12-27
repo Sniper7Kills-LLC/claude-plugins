@@ -2,18 +2,22 @@
 """PreToolUse guard: in an unattended run, merge only into an integration branch.
 
 `hooks.json` starts this file only when `ISSUE_FLOW_UNATTENDED` is set to a value
-other than "" and "0". The guard finds each merge call of a `Bash` command, reads
-the base branch of the pull request from the forge, and lets the command through
-only when each base starts with `epic/` or `batch/`. When it cannot read a base, it
-refuses. It reads the base before the command runs.
+other than "" and "0". The guard is an allow-list. It lets a merge of a `Bash`
+command through only in the form `gh pr merge <number> ...` or
+`tea pr merge <number> ...` (also `tea pulls`, `tea pull` and `m`), with the flags
+that SKILL.md and references/forge.md use. It reads the base branch of the pull
+request from the forge, and the base must start with `epic/` or `batch/`. It
+refuses each other merge call, and each `gh api` or `tea api` call that merges.
+When it cannot read a base, it refuses. It reads the base before the command runs.
 
-It reads the usual forms of a merge call. Its purpose is to stop a merge that the PM
-makes by habit, or by a wrong reading of `prAuthority`. It does not protect against a
-command that hides a merge, for example `gh pr mer''ge 5` or `echo 'gh pr merge 5' | sh`.
+Its purpose is to stop a merge that the PM makes by habit, or by a wrong reading of
+`prAuthority`. It does not protect against a command that hides a merge, for
+example `gh pr mer''ge 5` or `echo 'gh pr merge 5' | sh`.
 
 It does not see:
 
-- a direct `git push` to a branch;
+- a `git push` to a branch, a `gh api` call that moves a branch
+  (`git/refs/heads/...`), and `gh repo sync --branch`;
 - a merge through an MCP tool or through `curl`;
 - a call inside a script file, or a program that a variable or an alias names;
 - an API endpoint or a GraphQL query that a variable or a file holds;
@@ -21,8 +25,8 @@ It does not see:
 
 A branch protection rule on the forge that requires a review is the strong protection.
 
-Checked with `gh` 2.88.1 (`gh pr merge --help`: `[<number> | <url> | <branch>]`) and
-`tea` 0.15.1 (`tea pulls merge --help`, `tea api --help`).
+Checked with `gh` 2.88.1 (`gh pr merge --help`, `gh api --help`) and `tea` 0.15.1
+(`tea pulls merge --help`, `tea api --help`).
 """
 
 import importlib.util
@@ -38,134 +42,75 @@ spec = importlib.util.spec_from_file_location(
 shell = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(shell)
 
-INTEGRATION = ("epic/", "batch/")
-MERGE_VALUES = {"-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A",
-                "--author-email", "--match-head-commit"}
-TEA_MERGE_VALUES = shell.TEA_VALUES | {"-s", "--style", "-t", "--title", "-m", "--message"}
-TEA_TARGET = ("-r", "--repo", "-l", "--login", "-R", "--remote")
-FIELDS = ("-f", "--raw-field", "-F", "--field", "--Field")
-LOOKUP_TIMEOUT = 15
+PULLS = {"gh": (["pr"],), "tea": (["pr"], ["pulls"], ["pull"])}
+MERGE = {"gh": (["merge"],), "tea": (["merge"], ["m"])}
+# The flags of the accepted form. A TARGET flag names the repository, so the lookup takes it.
+TARGET = {"gh": {"-R", "--repo"}, "tea": {"-r", "--repo", "-l", "--login", "-R", "--remote"}}
+VALUES = {"gh": {"--subject", "--body", "--match-head-commit"}, "tea": {"--style", "--title", "--message"}}
+SWITCHES = {"gh": {"--squash", "--merge", "--delete-branch"}, "tea": set()}
+# The flags with a value, so that a merge call is found also when a different flag stands before `merge`.
+FIND = {"gh": {"-R", "--repo", "-b", "--body", "-F", "--body-file", "-t", "--subject", "-A",
+               "--author-email", "--match-head-commit"},
+        "tea": shell.TEA_VALUES | {"-s", "--style", "-t", "--title", "-m", "--message"}}
 
 
-class Unreadable(Exception):
-    """A merge call whose base branch the guard cannot read."""
-
-
-def lookup(command, cwd):
-    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=LOOKUP_TIMEOUT)
-    if result.returncode != 0:
-        raise Unreadable(f"`{' '.join(command)}` failed")
-    return json.loads(result.stdout)
-
-
-def one_pull(selectors, *others):
-    """Return the one pull request that a merge call names, written out."""
-    if len(selectors) != 1 or any("$" in value for value in (*selectors, *others)):
-        raise Unreadable("give one pull request, written out; the current branch can change before the call")
-    return selectors[0]
-
-
-def unbundle(args, value_flags):
-    """Return `args` with each group of short options split, for example `-sR=o/r` to `-s -R o/r`."""
-    out = []
-    for arg in args:
-        if (out and out[-1] in value_flags) or not re.match(r"-[A-Za-z]{2}", arg):
-            out.append(arg)
-            continue
-        for at, letter in enumerate(arg[1:], 1):
-            out.append("-" + letter)
-            if out[-1] in value_flags:
-                out += [arg[at + 1:].removeprefix("=")] if arg[at + 1:] else []
-                break
-    return out
-
-
-def split(args, value_flags):
-    return shell.split_flags(unbundle(args, value_flags), value_flags)
-
-
-def asks_only(args, value_flags, *names):
-    """True when a bare switch of `names` is in the call. `--help=false` is not bare."""
-    args = unbundle(args, value_flags)
-    return any(arg in names and (not at or args[at - 1] not in value_flags) for at, arg in enumerate(args))
-
-
-def api_base(forge, endpoint, flags, cwd):
-    """Return the base branch of a `gh api` or `tea api` merge, or None for a different call."""
-    fields = shell.values(flags, *FIELDS)
-    if re.sub(r"^https?://[^/]+", "", endpoint).strip("/") in ("graphql", "api/graphql"):
-        mutations = r"mergePullRequest|enqueuePullRequest|enablePullRequestAutoMerge|mergeBranch"
-        if any(re.search(mutations, value) for value in fields):
-            raise Unreadable("a GraphQL mutation that merges")
-        return None
-    methods = shell.values(flags, "-X", "--method")
-    body = any(name in flags for name in FIELDS + ("--input", "-d", "--data"))
-    if (methods[-1].upper() if methods else "POST" if body else "GET") == "GET":
-        return None
-    path = endpoint.split("?")[0].rstrip("/")
-    if path.endswith("/merges"):  # GitHub merges one branch into another.
-        bases = [value[5:] for value in fields if value.startswith("base=")]
-        return one_pull(bases[-1:])
-    match = re.search(r"^(.*/pulls/([^/]+))/merge$", path)
-    if not match:
-        return None
-    if not match[2].isdigit() or "$" in path:
-        raise Unreadable("the endpoint has a variable")
-    if forge == "gh":
-        host = [part for value in shell.values(flags, "--hostname") for part in ("--hostname", value)]
-        return str(lookup(["gh", "api", match[1], *host], cwd)["base"]["ref"])
-    target = [part for name in TEA_TARGET for value in shell.values(flags, name) for part in (name, value)]
-    return str(lookup(["tea", "api", match[1], *target], cwd)["base"]["ref"])
-
-
-def gh_base(args, cwd):
-    positionals, flags = split(args, MERGE_VALUES)
-    if positionals[:2] == ["pr", "merge"]:
-        if asks_only(args, MERGE_VALUES, "--help", "-h", "--disable-auto"):
+def merge_call(name, args):
+    """Return (pull request number, repository flags) of a merge call, or None when it merges nothing."""
+    if args[:1] not in PULLS[name] or args[1:2] not in MERGE[name]:
+        raise ValueError("this form of a merge call is not accepted")
+    target, rest = [], iter(args[2:])
+    for at, arg in enumerate(rest):
+        flag, equals, value = arg.partition("=")
+        if arg in ("--help", "-h", "--disable-auto"):
             return None
-        repos = shell.values(flags, "-R", "--repo")
-        pull = one_pull(positionals[2:], *repos)
-        repo = ["--repo", repos[-1]] if repos else []
-        return str(lookup(["gh", "pr", "view", pull, "--json", "baseRefName", *repo], cwd)["baseRefName"])
-    positionals, flags = split(args, shell.GH_VALUES)
-    if positionals[:1] == ["api"] and len(positionals) > 1:
-        return api_base("gh", positionals[1], flags, cwd)
-    return None
+        if flag in TARGET[name] | VALUES[name]:
+            value = value if equals else next(rest, "")
+            target += [flag, value] if flag in TARGET[name] else []
+        elif arg not in SWITCHES[name] and not (at == 0 and arg.isdigit()):
+            raise ValueError(f"`{arg[:40]}` is not part of the accepted form")
+    if not args[2:] or not args[2].isdigit():
+        raise ValueError("the pull request number does not follow `merge`")
+    return args[2], target
 
 
-def tea_base(args, cwd):
-    positionals, flags = split(args, TEA_MERGE_VALUES)
-    if positionals[:1] in (["pulls"], ["pull"], ["pr"]) and positionals[1:2] in (["merge"], ["m"]):
-        if asks_only(args, TEA_MERGE_VALUES, "--help", "-h"):
-            return None
-        pull = one_pull(positionals[2:])
-        if not pull.isdigit():
-            raise Unreadable("`tea` takes a pull request number")
-        target = [part for name in TEA_TARGET for value in shell.values(flags, name) for part in (name, value)]
-        return str(lookup(["tea", "api", "/repos/{owner}/{repo}/pulls/" + pull, *target], cwd)["base"]["ref"])
-    positionals, flags = split(args, shell.TEA_VALUES)
-    if positionals[:1] == ["api"] and len(positionals) > 1:
-        return api_base("tea", positionals[1], flags, cwd)
-    return None
+def api_merges(args):
+    """True when the arguments of a `gh api` or `tea api` call can merge."""
+    if any(re.fullmatch(r"(https?://[^/]+)?/?(api/)?graphql/?", arg) for arg in args):
+        return bool(re.search(r"(merge|enqueue)PullRequest|enablePullRequestAutoMerge|mergeBranch", " ".join(args)))
+    # With no method and no field, the call is a GET: it reads whether the pull request is merged.
+    ends = [arg for arg in args if re.fullmatch(r"[^=\s]*(pulls/[^/\s]+/merge|/merges)/?(\?\S*)?", arg)]
+    return bool(ends) and bool(set(args) - {"api", "--silent", "-i", "--include", *ends})
+
+
+def merge_base(name, args, cwd):
+    """Return the base branch that a `gh` or `tea` call merges into, or None when it merges nothing."""
+    positionals, _ = shell.split_flags(args, FIND[name])
+    if positionals[:1] == ["api"]:
+        if api_merges(args):
+            raise ValueError("an API call that merges")
+        return None
+    call = positionals[:1] in PULLS[name] and positionals[1:2] in MERGE[name] and merge_call(name, args)
+    if not call:
+        return None
+    number, target = call
+    command = (["gh", "pr", "view", number, "--json", "baseRefName"] if name == "gh"
+               else ["tea", "api", "/repos/{owner}/{repo}/pulls/" + number])
+    result = subprocess.run(command + target, cwd=cwd, capture_output=True, text=True, timeout=15, check=True)
+    answer = json.loads(result.stdout)
+    return str(answer["baseRefName"] if name == "gh" else answer["base"]["ref"])
 
 
 def refusal(command, cwd):
     """Return why `command` must not run, or None."""
-    for words, _, _ in shell.simple_commands(command):
+    for words, _ in shell.simple_commands(command):
         # `time -p` and `builtin` stay out of the shared parser, so the read guard decides as before.
         while words[:1] in (["-p"], ["builtin"]):
             words = shell.program_words(words[1:])
-        if not words:
-            continue
-        read = {"gh": gh_base, "tea": tea_base}.get(os.path.basename(words[0]))
-        if not read:
-            continue
-        base = read(words[1:], cwd)
-        if base is None:
-            continue
-        if re.search(r"\bGH_(REPO|HOST)=", command):
-            raise Unreadable("`GH_REPO` or `GH_HOST` moves the call to a repository that the guard did not read")
-        if not str(base).startswith(INTEGRATION):
+        name = os.path.basename(words[0]) if words else ""
+        base = merge_base(name, words[1:], cwd) if name in ("gh", "tea") else None
+        if base is not None and re.search(r"\bGH_(REPO|HOST)=", command):
+            return "`GH_REPO` or `GH_HOST` moves the call to a repository that the guard did not read"
+        if base is not None and not base.startswith(("epic/", "batch/")):
             return f"`{' '.join(words)[:200]}` merges into `{base}`"
     return None
 
@@ -181,13 +126,14 @@ def main():
             return
         why = refusal(command, payload.get("cwd") or os.getcwd())
     except Exception as error:  # fail closed: nobody watches this run
-        why = f"the guard cannot read the base branch of this merge ({str(error)[:200]})"
+        why = f"the guard cannot accept this merge ({str(error)[:200]})"
     if why:
         reason = (f"issue-flow unattended guard: {why}. An unattended run merges only into an `epic/` or "
-                  "`batch/` branch. Do not use a different command for this merge. Instead, open the pull "
-                  "request, request the review, set `status:awaiting-review`, and go on. For a merge into "
-                  "an integration branch, run `gh pr merge <number>` or `tea pr merge <number>` with the "
-                  "number written out.")
+                  "`batch/` branch. Do not use a different command for a merge into a different branch. Instead, "
+                  "open the pull request, request the review, set `status:awaiting-review`, and go on. The "
+                  "accepted form of a merge into an integration branch is `gh pr merge <number>` or "
+                  "`tea pr merge <number>`, with the number written out directly after `merge`, and with the "
+                  "flags of references/forge.md.")
         json.dump({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                           "permissionDecisionReason": reason}}, sys.stdout)
 

@@ -40,18 +40,27 @@ print(json.dumps(answer))
 """ % sys.executable
 
 ALLOWED = [
+    # The forms that SKILL.md and references/forge.md tell the PM to write.
+    "gh pr merge 5 --merge --delete-branch",
+    "gh pr merge 5 --squash --subject 'feat: add it (#5)' --body '[skip ci]' --delete-branch",
+    "gh pr merge 6 --merge --subject 'feat: add it (#6)' --body \"\"",
+    "gh pr merge 5 -R o/r --squash --match-head-commit abc123",
+    "gh pr ready 6 && gh pr merge 6 --squash --body '[skip ci]'",
+    "tea pr merge 5 --style merge",
+    "tea pulls merge 6 --style squash",
+    "tea pull m 5",
+    # Calls that merge nothing.
+    "gh pr merge 5 --disable-auto",
+    "gh pr list --search merge",
+    "gh pr view 5 --json mergeable",
+    "git commit -m 'gh pr merge 5 is documented'",
+    "gh pr create --base dev --title x --body 'Then run gh pr merge 5'",
+    "gh api --silent repos/o/r/pulls/7/merge",
+    "gh api repos/o/r/issues/5/comments -f body=see/pulls/7/merge",
     "gh pr merge 5 --squash --delete-branch",
     "gh pr merge 6 --merge",
-    "gh pr merge --squash --subject 'feat: add it (#5)' --body '[skip ci]' 5",
-    "gh pr merge -s 5",
-    "gh pr merge -sd 5",
-    "gh -R o/r pr merge 5 --squash",
-    "gh pr -R o/r merge 5",
     "gh pr merge 5 --repo o/r",
-    "gh pr merge 5 -Ro/r",
     "gh pr merge 5 --repo=o/r",
-    "gh pr merge issue/82-json --squash",
-    "gh pr merge https://github.com/o/r/pull/5",
     "rtk gh pr merge 5",
     "gh pr merge 5 --squash 2>&1 | tail -3",
     "gh pr merge 5 --body \"$(cat msg)\"",
@@ -61,20 +70,13 @@ ALLOWED = [
     "bash -c 'gh pr merge 5 --squash'",
     "gh pr merge 7 --disable-auto",
     "gh pr merge 7 -h",
-    "gh pr merge 5 -sd",
     "time -p gh pr merge 5",
     "builtin command gh pr merge 6",
-    "gh api -iX PUT repos/o/r/pulls/5/merge",
     "gh api /graphql -f query='query { viewer { login } }'",
     "gh pr merge --help",
-    "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=squash",
-    "gh api --method PUT /repos/{owner}/{repo}/pulls/6/merge",
     "gh api repos/o/r/pulls/7/merge",  # GET: it only says whether the PR is merged.
-    "gh api repos/o/r/merges -f base=batch/80-cli-output -f head=issue/82-json",
     "tea pr merge 5 --style squash --title 'a (#5)' --message '[skip ci]'",
-    "tea pulls merge -s squash 6",
     "tea pulls m 5",
-    "tea api -X POST /repos/{owner}/{repo}/pulls/5/merge -f Do=squash",
     # Text that only mentions a merge.
     "gh pr comment 5 --body 'Do not run gh pr merge 7 here'",
     "git commit -m 'gh pr merge 7 is refused'",
@@ -86,6 +88,29 @@ ALLOWED = [
 ]
 
 REFUSED = [
+    # A merge in a form that the guard does not accept, also into an integration branch.
+    "gh pr merge --squash --subject 'feat: add it (#5)' --body '[skip ci]' 5",
+    "gh pr merge -s 5",
+    "gh pr merge -sd 5",
+    "gh -R o/r pr merge 5 --squash",
+    "gh pr -R o/r merge 5",
+    "gh pr merge 5 -Ro/r",
+    "gh pr merge issue/82-json --squash",
+    "gh pr merge https://github.com/o/r/pull/5",
+    "gh pr merge 5 -sd",
+    "gh api -iX PUT repos/o/r/pulls/5/merge",
+    "gh api -X PUT repos/o/r/pulls/5/merge -f merge_method=squash",
+    "gh api --method PUT /repos/{owner}/{repo}/pulls/6/merge",
+    "gh api repos/o/r/merges -f base=batch/80-cli-output -f head=issue/82-json",
+    "tea pulls merge -s squash 6",
+    "tea api -X POST /repos/{owner}/{repo}/pulls/5/merge -f Do=squash",
+    "gh pr merge 5 --auto",
+    "gh pr merge 5 --admin",
+    "gh pr merge 7 -t -h",
+    "gh pr merge 5 $FLAGS",
+    "tea pr --style squash merge 7",
+    "gh api -X PUT repos/o/r/pulls/5/merge --silent",
+    # A merge into dev or main, or with a base that the guard cannot read.
     "gh pr merge 7 --merge",
     "gh pr merge 7 --help=false",
     "gh pr merge 7 --disable-auto=false",
@@ -192,15 +217,16 @@ class Guard(unittest.TestCase):
     def test_the_refusal_says_what_to_do(self):
         for command in ("gh pr merge 7", "gh pr merge"):
             reason = self.decision(command)
-            for part in ("open the pull request", "request the review", "status:awaiting-review", "go on"):
+            for part in ("open the pull request", "request the review", "status:awaiting-review", "go on",
+                         "`gh pr merge <number>`", "`tea pr merge <number>`"):
                 self.assertIn(part, reason)
 
     def test_the_lookup_uses_the_repository_of_the_call(self):
         self.decision("gh pr merge 5 -R o/r")
         self.decision("tea pr merge 5 --repo o/r --login me")
-        self.decision("gh pr merge 5 -sR=o/other")
+        self.decision("gh pr merge 5 --repo=o/other")
         self.assertEqual(self.calls(), [
-            ["gh", "pr", "view", "5", "--json", "baseRefName", "--repo", "o/r"],
+            ["gh", "pr", "view", "5", "--json", "baseRefName", "-R", "o/r"],
             ["tea", "api", "/repos/{owner}/{repo}/pulls/5", "--repo", "o/r", "--login", "me"],
             ["gh", "pr", "view", "5", "--json", "baseRefName", "--repo", "o/other"]])
 
