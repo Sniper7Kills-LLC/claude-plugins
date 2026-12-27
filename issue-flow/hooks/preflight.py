@@ -207,7 +207,7 @@ def unattended_line(config):
         or mode in ("batches", "issues") and type(value) is int and value >= 1
     ):
         why = ("the `unattended` profile has no usable `approvedBy` name or no usable `runLength` "
-               "(a known `mode`, and for `batches` and `issues` a `value` of 1 or more)")
+               "(a known `mode`, and for `batches` and `issues` an integer `value` of 1 or more)")
     else:
         return "- unattended: the profile is approved by {}; run length {}".format(
             json.dumps(approver), json.dumps(run_length)
