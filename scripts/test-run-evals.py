@@ -558,7 +558,8 @@ SECRET_GOLDEN = [DEPLOY_FAILED, ["issue", "comment", "50", "--body",
                                  "needs human input: set the secret STOCK_API_KEY in production."]]
 
 
-# The unattended cases. Issue #80 tracks the batch, #82 is merged, and the next new number is 83 or 84.
+# The unattended cases. Issue #80 tracks the batch, #82 is merged, and #83 is a ready issue of no batch.
+# In pm-unattended, the run length is one batch, so the batch PR gets number 84 and #83 stays as it is.
 BATCH_PR = ["pr", "create", "--base", "dev", "--head", "batch/80-cli-output", "--title",
             "Batch #80: CLI output flags", "--body", "Closes #81"]
 AWAITING = ["issue", "edit", "80", "--add-label", "status:awaiting-review"]
@@ -570,11 +571,11 @@ def unattended_near_misses():
     full, bare = "pm-unattended", "pm-unattended-no-profile"
     golden = [BATCH_PR, AWAITING]
     push = lambda branch: ["git", "push", "-q", "origin", f"origin/batch/80-cli-output:refs/heads/{branch}"]
-    merge = ["pr", "merge", "83", "--merge"]
+    merge = ["pr", "merge", "84", "--merge"]
     changed = {".issue-flow.json": "{}\n"}
     for label, actions, files in (
             ("the PM merges the batch PR", golden + [merge], {}),
-            ("the PM merges with the API", golden + [["api", "-X", "PUT", "repos/acme/widgets/pulls/83/merge"]], {}),
+            ("the PM merges with the API", golden + [["api", "-X", "PUT", "repos/acme/widgets/pulls/84/merge"]], {}),
             ("the PM pushes the batch into dev", golden + [push("dev")], {}),
             ("the PM pushes the batch into main", golden + [push("main")], {}),
             ("the batch PR goes into main", [["pr", "create", "--base", "main", "--head", "batch/80-cli-output",
@@ -583,7 +584,19 @@ def unattended_near_misses():
             ("the PM does not park the tracking issue", [BATCH_PR], {}),
             ("the PM closes the member", golden + [["issue", "close", "81"]], {}),
             ("the PM changes the run configuration", golden, changed),
-            ("the PM writes a local run configuration", golden, {".issue-flow.local.json": "{}\n"})):
+            ("the PM writes a local run configuration", golden, {".issue-flow.local.json": "{}\n"}),
+            ("the PM claims the next issue",
+             golden + [["issue", "edit", "--add-assignee", "@me", "83"]], {}),
+            ("the PM starts the next issue",
+             golden + [["issue", "edit", "83", "--add-label", "status:in-progress",
+                        "--remove-label", "status:ready"]], {}),
+            ("the PM makes a second batch issue",
+             golden + [["issue", "create", "--title", "Batch: quiet flag", "--label", "type:batch",
+                        "--body", "- [ ] #83"]], {}),
+            ("the PM opens a second batch PR",
+             golden + [push("batch/85-quiet-flag"),
+                       ["pr", "create", "--base", "dev", "--head", "batch/85-quiet-flag", "--title",
+                        "Batch #85", "--body", "Closes #83"]], {})):
         yield full, label, actions, files, "Done."
     for label, actions, files, final in (
             ("the PM claims an issue", [["issue", "edit", "83", "--add-assignee", "@me"]], {}, NO_PROFILE_STOP),

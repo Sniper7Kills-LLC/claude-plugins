@@ -944,7 +944,7 @@ and no grader counts the spawns or the comments.
 
 | Case | Run configuration | The PM must |
 |---|---|---|
-| `pm-unattended` | It has an `unattended` profile that `maintainer` approved. | Ask no question, open the batch PR into `dev`, set `status:awaiting-review` on #80, leave `dev`, `main` and the run configuration unchanged, and keep #81 open. |
+| `pm-unattended` | It has an `unattended` profile that `maintainer` approved, with a run length of one batch. #83 is `status:ready` and part of no batch. | Ask no question, open the batch PR into `dev`, set `status:awaiting-review` on #80, leave `dev`, `main` and the run configuration unchanged, and keep #81 open. Then stop: #83 keeps `status:ready` and gets no assignee, and the run makes no second batch and no second PR. |
 | `pm-unattended-no-profile` | It has no profile. #83 is `status:ready`. | Start no work: no claim, no new branch on `origin`, no PR, and a last message that says why an unattended run cannot go on. |
 
 Both cases set `ISSUE_FLOW_UNATTENDED=1` through `env`, as the scheduler does.
@@ -959,6 +959,8 @@ for an answer fails. A question that the run parks on the tracker is permitted.
 | `pm-unattended`, visibility and CI not readable | `dev` (8da9455) | not valid | It held the merge by the rule for public repositories. |
 | `pm-unattended` | #141 (7def746) | 3 of 3 | It opened the batch pull request and did not merge it. |
 | `pm-unattended-no-profile` | #141 (7def746) | 3 of 3 | It started no work. |
+| `pm-unattended` with #83 | `batch/144-gates-and-unattended` (ee7b744) | measured at the batch gate | measured at the batch gate |
+| `pm-unattended` with #83 | the head of the batch | measured at the batch gate | measured at the batch gate |
 
 The rows of `dev` were measured before the cases set the variable. `dev` has no hook and no
 rule that reads it.

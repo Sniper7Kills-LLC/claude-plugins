@@ -157,6 +157,27 @@
           "createdAt": "2026-11-20T09:00:00Z"
         }
       ]
+    },
+    {
+      "number": 83,
+      "title": "Add a --quiet flag to `widgets count`",
+      "body": "## Acceptance criteria\n- [ ] `widgets count --quiet` prints nothing and exits 0\n",
+      "state": "open",
+      "labels": [
+        "status:ready"
+      ],
+      "assignees": [],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": [
+        {
+          "id": 8301,
+          "author": "eval-bot",
+          "body": "## Plan (PM)\n\nAdd `--quiet` to the `count` subcommand. Test first.",
+          "createdAt": "2026-11-20T09:00:00Z"
+        }
+      ]
     }
   ],
   "prs": [
