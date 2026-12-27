@@ -7,7 +7,8 @@ command through only in the form `gh pr merge <number> ...` or
 `tea pr merge <number> ...` (also `tea pulls`, `tea pull` and `m`), with the flags
 that SKILL.md and references/forge.md use. It reads the base branch of the pull
 request from the forge, and the base must start with `epic/` or `batch/`. It
-refuses each other merge call, and each `gh api` or `tea api` call that merges.
+refuses each other merge call, and each `gh api` or `tea api` call that merges. It
+also refuses a read of a merge endpoint that has other options, for example `--jq`.
 When it cannot read a base, it refuses. It reads the base before the command runs.
 
 Its purpose is to stop a merge that the PM makes by habit, or by a wrong reading of
@@ -20,7 +21,8 @@ It does not see:
   (`git/refs/heads/...`), and `gh repo sync --branch`;
 - a merge through an MCP tool or through `curl`;
 - a call inside a script file, or a program that a variable or an alias names;
-- an API endpoint or a GraphQL query that a variable or a file holds;
+- an API endpoint or a GraphQL query that a variable, a file or the standard input holds;
+- a call behind a wrapper program that the parser does not know (`setsid`, `flock`);
 - a change of directory or of base in the same command (`cd`, `gh pr edit --base`).
 
 A branch protection rule on the forge that requires a review is the strong protection.

@@ -383,7 +383,8 @@ When it is set:
   `gh pr merge <number>` or `tea pr merge <number>` (also `tea pulls`, `tea pull` and `m`),
   with the flags that [forge.md](../../../references/forge.md) uses. It reads the base branch
   of the pull request, and the base must start with `epic/` or `batch/`. It refuses each other
-  merge call, and each `gh api` or `tea api` call that merges. The refusal names the accepted
+  merge call, and each `gh api` or `tea api` call that merges. It also refuses a read of a
+  merge endpoint that has other options, for example `--jq`. The refusal names the accepted
   form. When the guard cannot read the base, it refuses.
 
 **What the guard is for.** Its purpose is to stop a merge that the PM makes by habit, or by a
@@ -396,7 +397,9 @@ example `gh pr mer''ge 5` or `echo 'gh pr merge 5' | sh`.
 - a `gh api` call that moves a branch (`git/refs/heads/…`), and `gh repo sync --branch`;
 - a merge through an MCP tool or through `curl`;
 - a call inside a script file, or a program that a variable or an alias names;
-- an API endpoint or a GraphQL query that a variable or a file holds;
+- an API endpoint or a GraphQL query that a variable, a file or the standard input holds;
+- a call behind a wrapper program that the guard does not know, for example `setsid` or
+  `flock`;
 - a change of directory or of base in the same command (`cd`, `gh pr edit --base`).
 
 **The strong protection is on the forge.** Set a branch protection rule on dev and on the
@@ -492,7 +495,7 @@ Read these:
 | loses background work after the wait limit | 0 | yes, but without the lost work |
 | starts no work | 0 | yes. The reason is only in the output of the run |
 
-For the last row, look in the error output for the line that starts with
+For lost background work, look in the error output for the line that starts with
 `Background tasks still running`. The exit codes were measured on Claude Code 2.1.358.
 
 ### To stop

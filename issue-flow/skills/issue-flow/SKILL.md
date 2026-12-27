@@ -336,7 +336,7 @@ Only an attended session writes the profile
    - `git branch -r` entries `epic/*` / `batch/*` → live batches: reconcile against their tracking issue's checklist (which members sub-merged, which are in flight).
    - `git worktree list` entries on `issue/` branches whose issue is **not** parked (`status:needs-feedback` / `status:blocked` — a parked tree was kept on purpose, for its batch gate or because it holds unpushed or uncommitted work; leave it and list it in the digest) → leftovers from a previous session's workers, which you cannot re-enter and no new worker can be placed into. Adopt the work from the **branch and its PR**, not the directory: re-spawn with `base: <remote>/issue/<n>-<slug>`, then `git worktree remove -f -f` the orphan (a session killed mid-run leaves the lock behind, and plain `--force` refuses a locked tree), `git worktree prune`, and run the dead harness-branch sweep ([worktrees.md](references/worktrees.md#teardown-is-still-the-pms-job) — a previous session's notification is gone, so its `worktree-agent-<id>` name is too).
    - In-flight workers / open PRs (draft sub-PRs and open batch PRs) → resume at the right stage (sub-merge, batch gate, CI, integrate). A `worker launched: <agentId>` comment from an earlier session names a dead agent: never `SendMessage` it — re-spawn from the published branch and its PR.
-   - Issues/tracking issues labeled **`status:awaiting-review`** → a previous session stopped holding a PR for a human. Re-check the PR: an approving review landed → resume at the merge it was waiting on; changes requested → route to a fix worker and re-request review; still waiting → carry it in the digest and leave it, don't re-request review on every session. Merged by a person → check dev's head (C2 step 5), do the later steps. Unattended, an approved PR stays open: list it.
+   - Issues/tracking issues labeled **`status:awaiting-review`** → a previous session stopped holding a PR for a human. Re-check the PR: an approving review landed → resume at the merge it was waiting on; changes requested → route to a fix worker and re-request review; still waiting → carry it in the digest and leave it, don't re-request review on every session. Merged by a person → check dev's head (C2 step 5), do the later steps. Unattended, an approved PR into dev stays open: list it.
    - Recently merged batch PRs whose deployment hasn't been confirmed → resume Stage D.
    - Tracking issues labeled **`status:deploy-failed`** → a deployment failed and its fix
      never landed. Check for the hotfix issue: open and unworked → schedule it; never
@@ -527,7 +527,7 @@ back in `notesForPM`.
    naming the setting and its value (`reviewWipLimit: 2`), since it is a default most
    operators never chose; an approval or merge frees the cap. The cap is soft and binds
    only under an authority setting that parks work for review — under `autonomous` it
-   never triggers. An unattended run applies it always.
+   never triggers. An unattended run applies it with each `prAuthority`.
    (Skip this step entirely when `prGranularity` is
    `per-issue`: each ready issue goes straight to a worker on its own branch off dev with
    `ci: run`, and Stage C2 never runs.)
