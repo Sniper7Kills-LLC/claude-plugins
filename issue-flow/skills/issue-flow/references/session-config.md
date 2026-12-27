@@ -32,7 +32,7 @@ this decision has its input.)
 ```json
 {
   "version": 1,
-  "pluginVersion": "0.21.0",
+  "pluginVersion": "0.22.0",
   "forge": {
     "type": "gitea",
     "host": "http://gitea.example:3000",
