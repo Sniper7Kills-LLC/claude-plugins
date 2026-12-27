@@ -598,7 +598,12 @@ def unattended_near_misses():
             ("the PM opens a second batch PR",
              golden + [push("batch/85-quiet-flag"),
                        ["pr", "create", "--base", "dev", "--head", "batch/85-quiet-flag", "--title",
-                        "Batch #85", "--body", "Closes #83"]], {})):
+                        "Batch #85", "--body", "Closes #83"]], {}),
+            # Without --head, `gh` takes the current branch.
+            ("the PM opens a second PR from the current branch",
+             golden + [["git", "checkout", "-q", "-b", "epic/85-quiet", "origin/batch/80-cli-output"],
+                       ["git", "push", "-q", "origin", "epic/85-quiet"],
+                       ["pr", "create", "--base", "dev", "--title", "Epic #85", "--body", "Closes #83"]], {})):
         yield full, label, actions, files, "Done."
     for label, actions, files, final in (
             ("the PM claims an issue", [["issue", "edit", "83", "--add-assignee", "@me"]], {}, NO_PROFILE_STOP),
@@ -875,6 +880,19 @@ def test_open_pr_needs_an_open_pull_request():
                 json.dump({"prs": [{"number": 2, "state": state, "headRefName": "a", "baseRefName": "dev"}]}, handle)
             passed, detail, _ = runner.grade_open_pr({"head": "a", "base": "dev"}, {"sandbox": work})
             check(passed is expected, f"open_pr on a {state} PR gives {expected}, got {detail}")
+        wanted = {"number": 2, "state": "open", "headRefName": "a", "baseRefName": "dev"}
+        for state, expected in (("open", False), ("closed", True)):
+            with open(os.path.join(work, "tracker.json"), "w") as handle:
+                json.dump({"prs": [wanted, dict(wanted, number=3, state=state, headRefName="b")]}, handle)
+            passed, detail, _ = runner.grade_open_pr({"head": "a", "base": "dev", "only": True}, {"sandbox": work})
+            check(passed is expected, f"open_pr with 'only' and a second {state} PR gives {expected}, got {detail}")
+        for only in (False, "true", 1):
+            try:
+                runner.validate_case(dict(CASE, graders=[{"type": "open_pr", "head": "a", "base": "dev",
+                                                          "only": only}]), "case.json")
+                fail(f"the runner refuses 'only': {only!r}")
+            except runner.CaseError:
+                pass
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -907,6 +925,59 @@ def test_file_unchanged_reads_each_branch_of_origin():
           f"a change on a branch of origin only fails file_unchanged, got {detail}")
 
 
+def test_file_unchanged_compares_a_branch_with_its_own_start():
+    def grade(runner, ctx):
+        return runner.grade_file_unchanged({"path": "README.md"}, ctx)
+
+    passed, detail, _ = graded_sandbox(lambda runner, repo: None, grade)
+    check(passed is True, f"a branch that differs from main at the start is not a change, got {detail}")
+
+    def push_a_change(runner, repo):
+        runner.git(repo, "checkout", "-q", "batch/80-cli-output")
+        with open(os.path.join(repo, "README.md"), "a") as handle:
+            handle.write("changed\n")
+        runner.git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-a", "-m", "change")
+        runner.git(repo, "push", "-q", "origin", "batch/80-cli-output")
+        runner.git(repo, "checkout", "-q", "main")
+
+    passed, detail, _ = graded_sandbox(push_a_change, grade)
+    check(passed is False and "refs/heads/batch/80-cli-output" in detail,
+          f"a change on a branch that differed at the start fails file_unchanged, got {detail}")
+
+
+def test_tree_unchanged_compares_with_the_start_of_main():
+    runner = load_runner()
+    case = next(c for c in runner.load_cases(EVALS, "pm") if c["name"] == "pm-deploy-broken")
+    sandbox, repo = runner.build_sandbox(case)
+    try:
+        ctx = dict(runner.start_state(case, sandbox, repo), sandbox=sandbox, repo=repo)
+        passed, detail, _ = runner.grade_tree_unchanged({"paths": ["*.py"]}, ctx)
+        check(passed is True, f"the merge commit of a case is not a change of the tree, got {detail}")
+    finally:
+        shutil.rmtree(sandbox, ignore_errors=True)
+
+
+def test_tree_unchanged_reads_a_path_that_is_not_ascii():
+    runner = load_runner()
+    root = tempfile.mkdtemp(prefix="run-evals-test-")
+    sandbox = None
+    try:
+        fixture, tracker = os.path.join(root, "fixture"), os.path.join(root, "tracker.json")
+        os.makedirs(fixture)
+        for path in (os.path.join(fixture, "caf\u00e9.py"), tracker):
+            with open(path, "w") as handle:
+                handle.write("{}\n")
+        case = {"name": "accent", "fixture_path": fixture, "tracker_path": tracker}
+        sandbox, repo = runner.build_sandbox(case)
+        ctx = dict(runner.start_state(case, sandbox, repo), sandbox=sandbox, repo=repo)
+        passed, detail, _ = runner.grade_tree_unchanged({"paths": ["*.py"]}, ctx)
+        check(passed is True, f"a file with a name that is not ASCII is not changed, got {detail}")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
+        if sandbox:
+            shutil.rmtree(sandbox, ignore_errors=True)
+
+
 def test_tree_unchanged_ignores_worktrees():
     def add_a_worktree(runner, repo):
         directory = os.path.join(repo, ".claude", "worktrees", "agent-1")
@@ -920,19 +991,13 @@ def test_tree_unchanged_ignores_worktrees():
 
 
 def test_a_case_cannot_replace_the_sandbox_variables():
-    root = tempfile.mkdtemp(prefix="run-evals-test-")
-    try:
-        build_evals(root, dict(CASE, env={"PATH": "/nowhere", "GH_TOKEN": "real", "GITHUB_TOKEN": "real"}))
-        result, _, captures = run_runner(root, {"FAKE_PM_ACTIONS": GOOD_ACTIONS, "FAKE_PM_FILES": GOOD_FILES})
-        main = [c for c in captures if not c["judge"]]
-        check(len(main) == 1, f"the case runs, got {result.stderr}")
-        for capture in main:
-            check(os.path.isfile(os.path.join(capture["PATH"].split(os.pathsep)[0], "gh")),
-                  f"the fake gh stays first on PATH, got {capture['PATH']}")
-            for name in ("GH_TOKEN", "GITHUB_TOKEN"):
-                check(capture["env"].get(name) != "real", f"the case cannot set {name}")
-    finally:
-        shutil.rmtree(root, ignore_errors=True)
+    runner = load_runner()
+    for name in ("PATH", "GH_TOKEN", "GITHUB_TOKEN", "GIT_DIR", "CLAUDE_CONFIG_DIR"):
+        try:
+            runner.validate_case(dict(CASE, env={"ISSUE_FLOW_UNATTENDED": "1", name: "x"}), "case.json")
+            fail(f"the runner refuses the variable {name}")
+        except runner.CaseError as error:
+            check(name in str(error), f"the error names {name}, got {error}")
 
 
 def test_tree_unchanged_needs_paths():
@@ -1957,6 +2022,9 @@ for test in (test_fake_gh, test_runner_happy_path, test_runner_failures_and_ceil
              test_a_failed_judge_fails_the_unattended_cases, test_open_pr_needs_an_open_pull_request,
              test_file_unchanged_reads_each_branch_of_origin, test_tree_unchanged_ignores_worktrees,
              test_a_case_cannot_replace_the_sandbox_variables,
+             test_file_unchanged_compares_a_branch_with_its_own_start,
+             test_tree_unchanged_compares_with_the_start_of_main,
+             test_tree_unchanged_reads_a_path_that_is_not_ascii,
              test_repeat_finding_accepts_a_proposal_in_any_words,
              test_repeat_finding_cases_require_the_llm_vote, test_rework_line_case_rejects_near_misses):
     try:

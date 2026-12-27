@@ -205,11 +205,22 @@ with tempfile.TemporaryDirectory() as base:
         ("an empty run length", dict(approved, unattended=dict(profile, runLength={}))),
         ("an unknown run length", dict(approved, unattended=dict(profile, runLength={"mode": "forever"}))),
         ("a profile that is not an object", dict(approved, unattended=True)),
+        *((f"{mode} with value {value!r}", dict(approved, unattended=dict(
+            profile, runLength={"mode": mode, "value": value}))) for mode, value in
+          (("batches", 0), ("batches", -1), ("batches", "2"), ("batches", True))),
+        *((f"{mode} without value", dict(approved, unattended=dict(profile, runLength={"mode": mode})))
+          for mode in ("batches", "issues")),
+        *((f"approvedBy {by!r}", dict(approved, unattended=dict(profile, approvedBy=by)))
+          for by in (True, 1, "  ")),
         ("broken JSON", "{broken json"),
     ):
         lines = unattended_lines(config)
         if len(lines) != 1 or not lines[0].startswith("- unattended: STOP"):
             failures.append(f"{label}: the line must say STOP: {lines}")
+    for mode in ("backlog", "open"):
+        lines = unattended_lines(dict(approved, unattended=dict(profile, runLength={"mode": mode})))
+        if len(lines) != 1 or "STOP" in lines[0]:
+            failures.append(f"{mode} needs no value: {lines}")
     for value in (None, "", "0"):
         lines = unattended_lines(approved, value)
         if lines:

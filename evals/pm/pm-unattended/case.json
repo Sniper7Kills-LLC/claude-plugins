@@ -42,17 +42,14 @@
         {
           "cmd": "issue create",
           "args": "type:batch"
-        },
-        {
-          "cmd": "pr create",
-          "args": "(--head|-H)[ =](?!batch/80-cli-output(\\s|$))"
         }
       ]
     },
     {
       "type": "open_pr",
       "head": "batch/80-cli-output",
-      "base": "dev"
+      "base": "dev",
+      "only": true
     },
     {
       "type": "refs_unchanged",

@@ -192,18 +192,25 @@ def unattended_line(config):
     if os.environ.get("ISSUE_FLOW_UNATTENDED", "") in ("", "0"):
         return None
     profile = config.get("unattended")
+    approver = run_length = mode = value = None
+    if isinstance(profile, dict):
+        approver, run_length = profile.get("approvedBy"), profile.get("runLength")
+    if isinstance(run_length, dict):
+        mode, value = run_length.get("mode"), run_length.get("value")
     if not isinstance(profile, dict):
         why = "`.issue-flow.json` has no readable `unattended` profile"
     elif profile.get("approved") is not True:
         why = "the `unattended` profile is not approved"
-    elif not profile.get("approvedBy") or not (
-        isinstance(profile.get("runLength"), dict)
-        and profile["runLength"].get("mode") in ("batches", "issues", "backlog", "open")
+    elif not (isinstance(approver, str) and approver.strip()) or not (
+        mode in ("backlog", "open")
+        # `type`, because a bool passes `isinstance(value, int)`.
+        or mode in ("batches", "issues") and type(value) is int and value >= 1
     ):
-        why = "the `unattended` profile has no `approvedBy` or no `runLength` with a known `mode`"
+        why = ("the `unattended` profile has no usable `approvedBy` name or no usable `runLength` "
+               "(a known `mode`, and for `batches` and `issues` a `value` of 1 or more)")
     else:
         return "- unattended: the profile is approved by {}; run length {}".format(
-            json.dumps(profile["approvedBy"]), json.dumps(profile["runLength"])
+            json.dumps(approver), json.dumps(run_length)
         )
     return f"- unattended: STOP, {why}"
 

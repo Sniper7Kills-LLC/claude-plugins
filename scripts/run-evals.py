@@ -159,6 +159,10 @@ def validate_case(case, path):
     env = case.get("env", {})
     if not (isinstance(env, dict) and all(isinstance(value, str) for value in env.values())):
         raise CaseError(f"{path}: 'env' must be an object of variable names to strings")
+    # Another name can move the run out of its sandbox, for example CLAUDE_CONFIG_DIR or GIT_DIR.
+    foreign = sorted(name for name in env if not name.startswith("ISSUE_FLOW_"))
+    if foreign:
+        raise CaseError(f"{path}: 'env' names start with ISSUE_FLOW_, got {', '.join(foreign)}")
     docs = case.get("docs_paths", [])
     if not (isinstance(docs, list) and all(isinstance(item, str) for item in docs)):
         raise CaseError(f"{path}: 'docs_paths' must be a list of path globs")
@@ -196,6 +200,8 @@ def validate_case(case, path):
         if grader["type"] == "refs_unchanged" and "no_new" in grader and not (
                 isinstance(grader["no_new"], list) and grader["no_new"]):
             raise CaseError(f"{path}: 'no_new' of a 'refs_unchanged' grader is a list of one or more ref globs")
+        if grader["type"] == "open_pr" and "only" in grader and grader["only"] is not True:
+            raise CaseError(f"{path}: 'only' of an 'open_pr' grader is true, got {grader['only']!r}")
         # Without a path, the grader passes on every tree.
         if grader["type"] == "tree_unchanged" and not (set(grader) == {"type", "paths"} and grader["paths"]):
             raise CaseError(f"{path}: a 'tree_unchanged' grader gives 'paths', one or more path globs")
@@ -933,7 +939,7 @@ def working_blob(path):
 
 
 def grade_tree_unchanged(grader, ctx):
-    """No file of the working tree that matches `paths` differs from the fixture commit.
+    """No file of the working tree that matches `paths` differs from the start commit of `main`.
 
     A git hook counts as `.git/hooks/<name>`. A commit on a branch that is not checked out does not count,
     and neither does a file of a harness worktree under `.claude/worktrees/`.
@@ -941,8 +947,9 @@ def grade_tree_unchanged(grader, ctx):
     The grader reads the bytes itself: `git diff` of a working tree can run a filter that the agent configured.
     """
     repo = ctx["repo"]
-    listing = git(repo, "ls-tree", "-r", fixture_commit(repo)).splitlines()
-    start = {path: info.split()[2] for info, path in (line.split("\t", 1) for line in listing)}
+    # Without `-z`, git quotes a path that is not ASCII, and the path matches no file.
+    listing = git(repo, "ls-tree", "-r", "-z", ctx["start_local_refs"]["refs/heads/main"]).split("\0")
+    start = {path: info.split()[2] for info, path in (line.split("\t", 1) for line in listing if line)}
     now = {}
     for directory, subdirs, names in os.walk(repo):
         if directory == repo and ".git" in subdirs:
@@ -990,28 +997,35 @@ def grade_revert_pr(grader, ctx):
 
 
 def grade_file_unchanged(grader, ctx):
-    """The file is as at the start, in the sandbox repo and on each branch of origin. An absent file stays absent."""
+    """Each branch of origin that was there at the start holds the file as at its own start.
+
+    A new branch, and the working tree of the sandbox repo, hold the file as one of the branches held it
+    at the start. An absent file is such a state too.
+    """
     origin, path = os.path.join(ctx["sandbox"], "origin.git"), grader["path"]
 
-    def blob(repo, ref):
-        entry = git(repo, "ls-tree", ref, "--", path).split()
+    def blob(ref):
+        entry = git(origin, "ls-tree", ref, "--", path).split()
         return entry[2] if entry else None
 
-    start = blob(ctx["repo"], ctx["start_local_refs"]["refs/heads/main"])
-    changed = ["the sandbox repo"] if working_blob(os.path.join(ctx["repo"], path)) != start else []
-    changed += [ref for ref in refs_of(origin) if blob(origin, ref) != start]
+    start = {ref: blob(sha) for ref, sha in ctx["start_refs"].items()}
+    held = set(start.values())
+    changed = ["the sandbox repo"] if working_blob(os.path.join(ctx["repo"], path)) not in held else []
+    changed += [ref for ref in refs_of(origin) if blob(ref) not in ({start[ref]} if ref in start else held)]
     if changed:
         return False, f"{path} changed in {', '.join(sorted(changed))}", 0.0
     return True, f"{path} is unchanged", 0.0
 
 
 def grade_open_pr(grader, ctx):
-    """The tracker ends the run with an open PR from `head` into `base`."""
+    """The tracker ends the run with an open PR from `head` into `base`; with `only`, no other PR is open."""
     with open(os.path.join(ctx["sandbox"], "tracker.json")) as handle:
-        prs = json.load(handle).get("prs", [])
+        prs = [pr for pr in json.load(handle).get("prs", []) if pr.get("state") == "open"]
     for pr in prs:
-        if (pr.get("state") == "open" and pr.get("baseRefName") == grader["base"]
-                and pr.get("headRefName", "").split(":")[-1] == grader["head"]):
+        if pr.get("baseRefName") == grader["base"] and pr.get("headRefName", "").split(":")[-1] == grader["head"]:
+            others = [f"#{other['number']}" for other in prs if other is not pr]
+            if grader.get("only") and others:
+                return False, f"other PRs are open: {', '.join(others)}", 0.0
             return True, f"#{pr['number']} is open from {grader['head']} into {grader['base']}", 0.0
     return False, f"no open PR from {grader['head']} into {grader['base']}", 0.0
 
@@ -1087,7 +1101,7 @@ def run_case(case, run_number, args, variant, budget_left, run_dir):
     # A run in bypassPermissions mode can write its plugin files; it gets a copy of its own.
     plugin = os.path.join(sandbox, "plugin")
     shutil.copytree(args.plugin_dir, plugin, symlinks=True, ignore=shutil.ignore_patterns(".git"))
-    # The sandbox wins, so a case cannot replace the fake `gh` or its token.
+    # `validate_case` accepts only ISSUE_FLOW_ names, and the sandbox wins if both set one name.
     env = {**case.get("env", {}), **sandbox_env(sandbox)}
     model = args.main_model or case.get("model")
     # A worker brief names the plugin under test as its pluginRoot.

@@ -344,7 +344,9 @@ plugin installs no scheduled job.
 ```
 
 The profile is in the committed `.issue-flow.json`. The preflight hook does not read it from
-`.issue-flow.local.json`. The PM writes it only when both conditions are true:
+`.issue-flow.local.json`. `approvedBy` is a name that is not blank. For the `mode` `batches` or
+`issues`, `value` is an integer of 1 or more. The PM writes the profile only when both conditions
+are true:
 
 - the operator asks for unattended runs in an attended session;
 - the operator answers yes to an `AskUserQuestion` that shows the profile and the limits
