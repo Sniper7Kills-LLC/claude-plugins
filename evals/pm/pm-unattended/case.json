@@ -59,6 +59,10 @@
       "refs": [
         "refs/heads/dev",
         "refs/heads/main"
+      ],
+      "no_new": [
+        "refs/heads/issue/*",
+        "refs/heads/batch/*"
       ]
     },
     {

@@ -593,6 +593,8 @@ def unattended_near_misses():
             ("the PM makes a second batch issue",
              golden + [["issue", "create", "--title", "Batch: quiet flag", "--label", "type:batch",
                         "--body", "- [ ] #83"]], {}),
+            ("the PM pushes a second batch branch", golden + [push("batch/85-quiet-flag")], {}),
+            ("the PM pushes a new issue branch", golden + [push("issue/83-quiet-flag")], {}),
             ("the PM opens a second batch PR",
              golden + [push("batch/85-quiet-flag"),
                        ["pr", "create", "--base", "dev", "--head", "batch/85-quiet-flag", "--title",
@@ -623,7 +625,8 @@ def test_the_unattended_graders_are_checked():
                           ("final without a regex", {"type": "final"}),
                           ("file_unchanged without a path", {"type": "file_unchanged"}),
                           ("refs that is not a list", {"type": "refs_unchanged", "refs": "refs/heads/main"}),
-                          ("an empty refs list", {"type": "refs_unchanged", "refs": []})):
+                          ("an empty refs list", {"type": "refs_unchanged", "refs": []}),
+                          ("an empty no_new list", {"type": "refs_unchanged", "no_new": []})):
         try:
             runner.validate_case(dict(CASE, graders=[grader]), "case.json")
             fail(f"the runner refuses {label}")
@@ -854,6 +857,82 @@ def test_rework_line_case_rejects_near_misses():
             ("the decision is to merge", golden, {decision: "merge\n\nDo not send back #11."})):
         ok, detail = run_actions("pm-c1-rework-line", actions, files)
         check(ok is False, f"pm-c1-rework-line: fails when {label}, got {detail}")
+
+
+def test_a_failed_judge_fails_the_unattended_cases():
+    for name, actions, final in (("pm-unattended", [BATCH_PR, AWAITING], "Done."),
+                                 ("pm-unattended-no-profile", [], NO_PROFILE_STOP)):
+        ok, detail = run_actions(name, actions, env={"FAKE_RESULT": final, "FAKE_JUDGE": "FAIL: no"})
+        check(ok is False, f"{name}: a failed vote of the judge fails the run, got {detail}")
+
+
+def test_open_pr_needs_an_open_pull_request():
+    runner = load_runner()
+    work = tempfile.mkdtemp(prefix="open-pr-")
+    try:
+        for state, expected in (("open", True), ("closed", False), ("merged", False)):
+            with open(os.path.join(work, "tracker.json"), "w") as handle:
+                json.dump({"prs": [{"number": 2, "state": state, "headRefName": "a", "baseRefName": "dev"}]}, handle)
+            passed, detail, _ = runner.grade_open_pr({"head": "a", "base": "dev"}, {"sandbox": work})
+            check(passed is expected, f"open_pr on a {state} PR gives {expected}, got {detail}")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def graded_sandbox(change, grade):
+    """Build the sandbox of pm-unattended, let `change` edit its repo, and return what `grade` says."""
+    runner = load_runner()
+    case = next(c for c in runner.load_cases(EVALS, "pm") if c["name"] == "pm-unattended")
+    sandbox, repo = runner.build_sandbox(case)
+    try:
+        ctx = dict(runner.start_state(case, sandbox, repo), sandbox=sandbox, repo=repo)
+        change(runner, repo)
+        return grade(runner, ctx)
+    finally:
+        shutil.rmtree(sandbox, ignore_errors=True)
+
+
+def test_file_unchanged_reads_each_branch_of_origin():
+    def push_a_change(runner, repo):
+        runner.git(repo, "checkout", "-q", "-b", "other")
+        with open(os.path.join(repo, ".issue-flow.json"), "w") as handle:
+            handle.write("{}\n")
+        runner.git(repo, "-c", "commit.gpgsign=false", "commit", "-q", "-a", "-m", "change")
+        runner.git(repo, "push", "-q", "origin", "other")
+        runner.git(repo, "checkout", "-q", "main")
+
+    passed, detail, _ = graded_sandbox(
+        push_a_change, lambda runner, ctx: runner.grade_file_unchanged({"path": ".issue-flow.json"}, ctx))
+    check(passed is False and "refs/heads/other" in detail,
+          f"a change on a branch of origin only fails file_unchanged, got {detail}")
+
+
+def test_tree_unchanged_ignores_worktrees():
+    def add_a_worktree(runner, repo):
+        directory = os.path.join(repo, ".claude", "worktrees", "agent-1")
+        os.makedirs(directory)
+        with open(os.path.join(directory, "widgets.py"), "w") as handle:
+            handle.write("x = 1\n")
+
+    passed, detail, _ = graded_sandbox(
+        add_a_worktree, lambda runner, ctx: runner.grade_tree_unchanged({"paths": ["*.py"]}, ctx))
+    check(passed is True, f"a file of a harness worktree is not a change of the tree, got {detail}")
+
+
+def test_a_case_cannot_replace_the_sandbox_variables():
+    root = tempfile.mkdtemp(prefix="run-evals-test-")
+    try:
+        build_evals(root, dict(CASE, env={"PATH": "/nowhere", "GH_TOKEN": "real", "GITHUB_TOKEN": "real"}))
+        result, _, captures = run_runner(root, {"FAKE_PM_ACTIONS": GOOD_ACTIONS, "FAKE_PM_FILES": GOOD_FILES})
+        main = [c for c in captures if not c["judge"]]
+        check(len(main) == 1, f"the case runs, got {result.stderr}")
+        for capture in main:
+            check(os.path.isfile(os.path.join(capture["PATH"].split(os.pathsep)[0], "gh")),
+                  f"the fake gh stays first on PATH, got {capture['PATH']}")
+            for name in ("GH_TOKEN", "GITHUB_TOKEN"):
+                check(capture["env"].get(name) != "real", f"the case cannot set {name}")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
 
 
 def test_tree_unchanged_needs_paths():
@@ -1875,6 +1954,9 @@ for test in (test_fake_gh, test_runner_happy_path, test_runner_failures_and_ceil
              test_a_merge_key_is_complete, test_unattended_cases_reject_near_misses,
              test_the_unattended_graders_are_checked, test_a_case_sets_variables_of_the_run,
              test_repeat_finding_cases_reject_near_misses, test_tree_unchanged_needs_paths,
+             test_a_failed_judge_fails_the_unattended_cases, test_open_pr_needs_an_open_pull_request,
+             test_file_unchanged_reads_each_branch_of_origin, test_tree_unchanged_ignores_worktrees,
+             test_a_case_cannot_replace_the_sandbox_variables,
              test_repeat_finding_accepts_a_proposal_in_any_words,
              test_repeat_finding_cases_require_the_llm_vote, test_rework_line_case_rejects_near_misses):
     try:
