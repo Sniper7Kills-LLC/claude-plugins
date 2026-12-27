@@ -166,6 +166,12 @@ def version_line(config):
     if not current:
         return None
     last = config.get("pluginVersion")
+    if os.environ.get("ISSUE_FLOW_UNATTENDED", "") not in ("", "0") and last != current:
+        return (
+            f"- plugin version: {current}, the config records {json.dumps(last)}. This run is "
+            "unattended: use the defaults for a field that the config lacks, change nothing in "
+            "the config, and list the version change in the digest."
+        )
     if not isinstance(last, str) or not last:
         return (
             f"- plugin version: {current} (no pluginVersion recorded in "

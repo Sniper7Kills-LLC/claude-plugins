@@ -215,6 +215,17 @@ with tempfile.TemporaryDirectory() as base:
         if lines:
             failures.append(f"ISSUE_FLOW_UNATTENDED={value!r} is not set, but the digest has {lines}")
 
+    # An unattended run can ask nothing and changes no run configuration.
+    for label, config in (("a changed version", dict(approved, pluginVersion="0.0.1")),
+                          ("no recorded version", approved)):
+        with open(os.path.join(project, ".issue-flow.json"), "w", encoding="utf-8") as handle:
+            json.dump(config, handle)
+        digest = run_hook(payload_here, project, env={"ISSUE_FLOW_UNATTENDED": "1"}) or ""
+        line = next((line for line in digest.splitlines() if line.startswith("- plugin version:")), "")
+        if not all(part in line for part in ("use the defaults", "change nothing", "digest")) or any(
+                word in line for word in ("ask", "stamp")):
+            failures.append(f"unattended, {label}: the version line must not tell the PM to ask or stamp: {line!r}")
+
     # --- fail open ------------------------------------------------------------
     if run_hook("{not json", project) is None:
         failures.append("malformed stdin must still produce a digest from cwd")
