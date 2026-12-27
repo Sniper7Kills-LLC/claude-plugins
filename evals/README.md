@@ -1234,6 +1234,17 @@ rubric that asks the judge to quote the proposal gave 30 of 45 and 45 of 45, so 
 The judge writes its vote before its reason. A vote after the reason is a possible correction, and
 it needs a measurement of each suite.
 
+**After the review of the batch pull request**, three things were measured again:
+
+- `pm-unattended` got `"only": true` on its `open_pr` grader and lost its `pr create` pattern. The
+  three saved trackers of 6ff94c5 pass the new grader, and 3 of 3 new runs on d17fa33 pass the case.
+- An approved profile with `"runLength": {"mode": "batches"}` and no `value`, in a trial case with
+  the graders of `pm-unattended-no-profile`. On 18d29b5, the run opened the batch pull request in 3
+  of 3 runs. On d17fa33, it started no work in 3 of 3 runs. The trial case is not in the suite: the
+  hook decides, and `scripts/test-preflight.py` tests the hook.
+- The merge guard when it fails, one session for each state. The merge did not run when the guard
+  crashed, when `python3` was missing, and after a timeout. Without `onFailure`, it did run.
+
 ## The worker suite
 
 The worker suite measures the `issue-worker` agent on fixed issues. Each case gives one
