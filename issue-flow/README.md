@@ -651,7 +651,7 @@ Rows per agent type and a `TOTAL` row follow.
               "output": 0, "cache_read": 0, "cache_write": 0, "cost_usd": 0.0}],
   "totals": {"turns": 0, "input": 0, "output": 0, "cache_read": 0, "cache_write": 0,
              "cost_usd": 0.0, "unpriced_models": [], "skipped_lines": 0, "by_type": {}},
-  "pricing_date": "2026-11-21"
+  "pricing_date": "2026-12-27"
 }
 ```
 
