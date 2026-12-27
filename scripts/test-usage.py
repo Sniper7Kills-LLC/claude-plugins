@@ -127,6 +127,11 @@ check("totals.by_type keys", sorted(totals["by_type"]), sorted(
 check("totals.by_type Explore turns", totals["by_type"].get("Explore", {}).get("turns"), 2)
 check("totals.by_type main cost", totals["by_type"].get("main", {}).get("cost_usd"), 0.1044)
 
+# A session or an agent on one of these models gets a cost.
+for model in ("claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5", "claude-fable-5-2"):
+    if usage.price_for(model, pricing) is None:
+        fail(f"pricing.json has no price for {model}")
+
 # --since drops the requests before the cutoff: req_main_1 is on 2026-11-01.
 since = usage.parse_time("2026-11-02T00:00:00Z")
 report = usage.build_report([TRANSCRIPT], pricing, since=since)
