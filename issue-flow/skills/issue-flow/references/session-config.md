@@ -221,7 +221,8 @@ Two caveats, stated to the user when they switch it on:
 - **It makes the loop synchronous at every batch start.** The plan ask is a real
   interactive question, and the batch does not launch until it is answered. `planReview`
   is for sessions where the operator is at the keyboard; an unattended run wants it off. With
-  it on, an unattended run parks the plans on the tracker and launches no worker.
+  it on, an unattended run parks the plans on the tracker and launches no worker. Each member
+  gets `status:needs-feedback`, so the next run does not plan it again.
 - It complements, never replaces, the merge gates — `prAuthority` still governs what the
   PM may merge.
 
@@ -243,16 +244,17 @@ inventory in front of it, aging against a moving dev, not throughput. The cap co
 silent stacking into one explicit signal.
 
 It binds only under an authority setting that parks batches for review
-(`batch-review`, `review-all`, `propose-only`); under `autonomous` nothing is ever
-`status:awaiting-review` long enough to count. Set it to `null` to disable the cap
+(`batch-review`, `review-all`, `propose-only`); under `autonomous`, in an attended session, nothing is ever
+`status:awaiting-review` long enough to count. An [unattended run](#unattended-runs) is the
+exception: it parks each batch pull request, so the cap binds also under `autonomous`. Set it to `null` to disable the cap
 explicitly — recorded, like every other setting.
 
 ## runLength
 
 | Mode | Meaning | Stop condition |
 |---|---|---|
-| `batches` | finish N batches | N batches merged (or terminally parked) |
-| `issues` | up to N issues (default 25) | N issues closed |
+| `batches` | finish N batches | N batches merged (or terminally parked); unattended: N batches that wait for review |
+| `issues` | up to N issues (default 25) | N issues closed; unattended: N issues whose pull request into dev is open |
 | `backlog` | until nothing is workable | Stage A finds no workable issue |
 | `open` | until the user stops it | user says stop, or budget spent |
 
@@ -329,7 +331,7 @@ E2E harness exists yet), file it as an issue rather than quietly disabling the p
 
 The scheduler of the operating system can start a run with no operator. The run asks
 nothing, parks each question on the tracker, and stops at open pull requests into dev. The
-plugin installs no scheduled job. Claude Code v2.1.295 or later is necessary.
+plugin installs no scheduled job.
 
 ### The profile
 
@@ -348,8 +350,11 @@ The profile is in the committed `.issue-flow.json`. The preflight hook does not 
 - the operator answers yes to an `AskUserQuestion` that shows the profile and the limits
   below.
 
-An unattended run never writes it. A usual session asks no new question. The profile removes
-the questions of Phase 0. It removes no gate.
+Before the PM writes the profile, it records the branch model in `notes` of the file, because
+an unattended run cannot ask for it.
+
+An unattended run never writes the profile. A usual session asks no new question. The
+profile removes the questions of Phase 0. It removes no gate.
 
 ### The limits
 
@@ -357,7 +362,10 @@ The profile cannot change these limits:
 
 - No merge into dev or into live, also with `prAuthority: autonomous`. No promotion.
 - No change of the run configuration.
-- Sub-merges into an `epic/` or `batch/` branch stay permitted.
+- Sub-merges into an `epic/` or `batch/` branch stay permitted as `prAuthority` allows.
+- For the run length, a batch counts when its pull request into dev is open and its tracking
+  issue has `status:awaiting-review`, an issue counts when its pull request into dev is open,
+  and `reviewWipLimit` applies with each `prAuthority`.
 
 The cost limit is the option `--max-budget-usd` of the start command. Claude Code applies it.
 
@@ -371,9 +379,12 @@ When it is set:
 - The preflight digest has one `- unattended:` line. It gives the approval, or `STOP` and the
   reason. This line is also the proof that the hooks run. There is no digest, and so no line,
   without a `.issue-flow.json` or with `ISSUE_FLOW_PREFLIGHT=off`. With no line, the run stops.
-- A guard (`hooks/guard-unattended-merge.py`) reads the usual forms of a `gh` or `tea` merge
-  call, and reads the base branch of the pull request. It lets the call run only when the base
-  starts with `epic/` or `batch/`. When it cannot read the base, it refuses.
+- A guard (`hooks/guard-unattended-merge.py`) lets a merge through in one form only:
+  `gh pr merge <number>` or `tea pr merge <number>` (also `tea pulls`, `tea pull` and `m`),
+  with the flags that [forge.md](../../../references/forge.md) uses. It reads the base branch
+  of the pull request, and the base must start with `epic/` or `batch/`. It refuses each other
+  merge call, and each `gh api` or `tea api` call that merges. The refusal names the accepted
+  form. When the guard cannot read the base, it refuses.
 
 **What the guard is for.** Its purpose is to stop a merge that the PM makes by habit, or by a
 wrong reading of `prAuthority`. It does not protect against a command that hides a merge, for
@@ -381,7 +392,8 @@ example `gh pr mer''ge 5` or `echo 'gh pr merge 5' | sh`.
 
 **Known limits of the guard.** It also does not see these:
 
-- a direct `git push`;
+- a `git push` to a branch;
+- a `gh api` call that moves a branch (`git/refs/heads/…`), and `gh repo sync --branch`;
 - a merge through an MCP tool or through `curl`;
 - a call inside a script file, or a program that a variable or an alias names;
 - an API endpoint or a GraphQL query that a variable or a file holds;
@@ -466,7 +478,8 @@ runs. Set an interval that is longer than a run, or add a lock of your own.
 
 Read these:
 
-1. The open pull requests into dev. Each one waits for your review.
+1. The open pull requests into dev. Each one waits for your review. You review and merge
+   them. The next session, attended or not, does the steps after the merge.
 2. The `issue-flow: session status` issue.
 3. The issues with `status:needs-feedback` or `status:blocked`. They hold the parked questions.
 
@@ -477,6 +490,7 @@ Read these:
 | sees that the budget is almost used, and stops | 0 | yes |
 | goes over the cap in one turn | 1 | no |
 | loses background work after the wait limit | 0 | yes, but without the lost work |
+| starts no work | 0 | yes. The reason is only in the output of the run |
 
 For the last row, look in the error output for the line that starts with
 `Background tasks still running`. The exit codes were measured on Claude Code 2.1.358.

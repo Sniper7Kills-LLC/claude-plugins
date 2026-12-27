@@ -140,7 +140,7 @@ not re-derive those facts with your own tool calls: verify anything surprising, 
 spend the saved turns on the judgment steps (foundation check, branch model, run
 configuration). When it is absent — hook disabled, no `.issue-flow.json` yet, CLI not
 authenticated — run every step below yourself; the hook is an accelerator, never a
-dependency.
+dependency. An unattended run needs its digest line.
 
 **Unattended run first (the prompt is `/issue-flow unattended`).** Before step 1, read
 the `- unattended:` line of the digest.
@@ -151,8 +151,8 @@ the `- unattended:` line of the digest.
   question: the one exception to each rule that confirms something with the user every
   session (step 11). Park each question on the tracker.
 - Never merge into dev or live, and never promote, whatever `prAuthority` is. Open the pull
-  request, request the review, set `status:awaiting-review`, and go on. Sub-merges into the
-  integration branch stay permitted.
+  request, request the review, set `status:awaiting-review`, and go on until the run length
+  is reached. Sub-merges into the integration branch stay permitted as `prAuthority` allows.
 - Do not change the run configuration. Write each state and question to the tracker when it
   occurs: a run over its cost limit ends with no final message.
 
@@ -191,7 +191,8 @@ Only an attended session writes the profile
    - Read `branch_model` from `docs/specs/spec.md` front-matter when a spec exists
      (`dev-and-live` | `trunk`). No spec, or no field → **ask the user once**: a `dev`
      integration branch with user-approved promotion to live, or trunk-only where every
-     batch merges to the default branch and deploys.
+     batch merges to the default branch and deploys. Look first in `.issue-flow.json`
+     `notes`; record the answer there.
    - **live** = the repo default branch (usually `main`/`master`).
    - **dev-and-live**: use the existing `dev` / `develop` / `development` branch, or
      **offer to create `dev`** off the default branch now (Epic 0 does this on a
@@ -335,7 +336,7 @@ Only an attended session writes the profile
    - `git branch -r` entries `epic/*` / `batch/*` → live batches: reconcile against their tracking issue's checklist (which members sub-merged, which are in flight).
    - `git worktree list` entries on `issue/` branches whose issue is **not** parked (`status:needs-feedback` / `status:blocked` — a parked tree was kept on purpose, for its batch gate or because it holds unpushed or uncommitted work; leave it and list it in the digest) → leftovers from a previous session's workers, which you cannot re-enter and no new worker can be placed into. Adopt the work from the **branch and its PR**, not the directory: re-spawn with `base: <remote>/issue/<n>-<slug>`, then `git worktree remove -f -f` the orphan (a session killed mid-run leaves the lock behind, and plain `--force` refuses a locked tree), `git worktree prune`, and run the dead harness-branch sweep ([worktrees.md](references/worktrees.md#teardown-is-still-the-pms-job) — a previous session's notification is gone, so its `worktree-agent-<id>` name is too).
    - In-flight workers / open PRs (draft sub-PRs and open batch PRs) → resume at the right stage (sub-merge, batch gate, CI, integrate). A `worker launched: <agentId>` comment from an earlier session names a dead agent: never `SendMessage` it — re-spawn from the published branch and its PR.
-   - Issues/tracking issues labeled **`status:awaiting-review`** → a previous session stopped holding a PR for a human. Re-check the PR: an approving review landed → resume at the merge it was waiting on; changes requested → route to a fix worker and re-request review; still waiting → carry it in the digest and leave it, don't re-request review on every session.
+   - Issues/tracking issues labeled **`status:awaiting-review`** → a previous session stopped holding a PR for a human. Re-check the PR: an approving review landed → resume at the merge it was waiting on; changes requested → route to a fix worker and re-request review; still waiting → carry it in the digest and leave it, don't re-request review on every session. Merged by a person → check dev's head (C2 step 5), do the later steps. Unattended, an approved PR stays open: list it.
    - Recently merged batch PRs whose deployment hasn't been confirmed → resume Stage D.
    - Tracking issues labeled **`status:deploy-failed`** → a deployment failed and its fix
      never landed. Check for the hotfix issue: open and unworked → schedule it; never
@@ -389,7 +390,7 @@ read what they did since `LAST_SWEEP`. Full playbook —
 3. **Reconcile what changed underneath you.** In-flight issue closed or reassigned by a
    human → stop the worker, comment what was done, free the slot. Someone pushed to your
    integration branch → fetch and treat it as base; never force-push or revert their
-   commits. Your PR merged/closed by someone else → accept it and move on. Labels changed
+   commits. Your PR merged/closed by someone else → accept it and move on. A merged batch PR still gets C2's later steps. Labels changed
    by a human → theirs win.
 3b. **Repair split status.** Any issue carrying **more than one** `status:` label is in an
    impossible state and every status query it answers is wrong from here on. Find them in the
@@ -526,7 +527,7 @@ back in `notesForPM`.
    naming the setting and its value (`reviewWipLimit: 2`), since it is a default most
    operators never chose; an approval or merge frees the cap. The cap is soft and binds
    only under an authority setting that parks work for review — under `autonomous` it
-   never triggers.
+   never triggers. An unattended run applies it always.
    (Skip this step entirely when `prGranularity` is
    `per-issue`: each ready issue goes straight to a worker on its own branch off dev with
    `ci: run`, and Stage C2 never runs.)
@@ -838,7 +839,7 @@ parked work is entangled. That call is the PM's.
 6. **Close member issues.** If dev is the default branch, `Closes #` handles it; if not, close each member manually with a comment linking the batch PR. Close the batch tracking issue; the epic closes when its last child does. Clear lingering status labels.
 7. Tear down: sweep for leftovers with `git worktree list --porcelain`, `git worktree remove -f -f` any entry on this batch's `issue/*` branches (`-f -f` because a leftover from a killed session is still locked; the notification paths cover the ones you tracked, the sweep catches the rest), `git worktree prune`, then run the **dead harness-branch sweep** from [worktrees.md](references/worktrees.md#teardown-is-still-the-pms-job) — a `worktree-agent-*` branch cannot be matched to a batch, but one that no worktree has checked out is dead; delete the integration branch (the merge did if `--delete-branch`).
 8. **Keep the spec honest** (when the project has one — see [spec-maintenance.md](references/spec-maintenance.md)): append a dated line to `docs/specs/spec.md` § Changelog for every scope decision this batch involved (ship-partial, an answered product question, a hotfix that changed behaviour), advance any fully-closed feature to `status: built`, and file a `type:spec-update` issue when the **documented behaviour** anywhere under `docs/specs/` actually diverged from what shipped — a `features/*.md`, or `spec.md`'s Terms, data model or cross-cutting concerns, which every worker and `spec-to-issues` read the same way. **Record any decision with lasting technical rationale as an ADR** in `docs/adr/` — a gate dispute resolved one way over another, an approach chosen against a considered alternative, a worker finding flagged `adr-worthy` — per [spec-maintenance.md](references/spec-maintenance.md); a `Carried forward` comment dies with the batch, an ADR does not, and ADRs apply even on a project with no spec. What does **not** earn one: a routine implementation choice, a decision already in the spec, anything with no alternative that was seriously considered — an ADR per batch is the churn signal, not the goal. Commit it all with the batch.
-8b. **Stop a defect that comes back.** Read the `rework:` lines on this batch's tracking issue and on those of the 10 batches that closed before it. If a type of defect on this batch's issue is also on one of the others, propose one check in a comment on this batch's tracking issue: a lint rule, a hook or a test, or else one line for `.claude/rules/quality.md`. Quote the two lines, ask the operator for approval, and list the question in the digest. This question gets no `status:` label, because this batch is closed. The digest carries the question until the operator answers. Never add the check without approval.
+8b. **Stop a defect that comes back.** Read the `rework:` lines on this batch's tracking issue and on those of the 10 batches that closed before it. If a type of defect on this batch's issue is also on one of the others, propose one check in a comment on this batch's tracking issue: a lint rule, a hook or a test, or else one line for `.claude/rules/quality.md`. Quote the two lines, ask the operator for approval, and list the question in the digest. This question gets no `status:` label, because its work is merged. The digest carries the question until the operator answers. Never add the check without approval. After a yes, file it as an issue for a later batch, at the operator's request.
 9. Post a **status digest** (Stage E reporting). Hand off to **Stage D** if a deploy target exists.
 
 **Promotion to live** (dev ≠ live): never automatic. On user request, open a `dev → live` PR through the same gates.

@@ -959,8 +959,11 @@ for an answer fails. A question that the run parks on the tracker is permitted.
 | `pm-unattended`, visibility and CI not readable | `dev` (8da9455) | not valid | It held the merge by the rule for public repositories. |
 | `pm-unattended` | #141 (7def746) | 3 of 3 | It opened the batch pull request and did not merge it. |
 | `pm-unattended-no-profile` | #141 (7def746) | 3 of 3 | It started no work. |
-| `pm-unattended` with #83 | `batch/144-gates-and-unattended` (ee7b744) | measured at the batch gate | measured at the batch gate |
+| `pm-unattended` with #83 | `batch/144-gates-and-unattended` (ee7b744) | 3 of 3 | It stopped after one batch and did not start #83. |
 | `pm-unattended` with #83 | the head of the batch | measured at the batch gate | measured at the batch gate |
+
+The case with #83 shows no difference between the text of ee7b744 and the text of the head: it
+is a control that keeps the behavior.
 
 The rows of `dev` were measured before the cases set the variable. `dev` has no hook and no
 rule that reads it.

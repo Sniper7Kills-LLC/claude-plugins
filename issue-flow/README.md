@@ -546,9 +546,9 @@ changes from run to run.
 | `propose-only` | nothing — the PM opens PRs and stops |
 
 Any standalone PR into dev — a hotfix, an urgent singleton, or every PR under
-`per-issue` granularity — takes the batch-PR authority. Two rules override the setting:
-a person approves every promotion from `dev` to the live branch, and branch protection
-always wins.
+`per-issue` granularity — takes the batch-PR authority. Three rules override the setting:
+a person approves every promotion from `dev` to the live branch, an unattended run never
+merges into dev, and branch protection always wins.
 
 `practices` travel in the worker handoff brief, and the PM checks them at the merge gate.
 The PM returns a missed practice to the worker instead of waiving it.
@@ -564,8 +564,9 @@ The run asks nothing and parks each question on the tracker. It never merges int
 live: you find open pull requests that wait for your review. The plugin installs no scheduled
 job.
 
-A merge guard reads the usual forms of a merge call. It stops a merge that the PM makes by
-habit or by a wrong reading of `prAuthority`. It does not protect against a command that hides
+A merge guard lets a merge through only as `gh pr merge <number>` or `tea pr merge <number>`
+into an `epic/` or `batch/` branch. It stops a merge that the PM makes by habit or by a wrong
+reading of `prAuthority`. It does not protect against a command that hides
 a merge, for example `gh pr mer''ge 5` or `echo 'gh pr merge 5' | sh`.
 
 The full command, the examples for `launchd` and `cron`, and the limits of the guard
