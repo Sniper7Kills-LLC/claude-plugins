@@ -24,7 +24,7 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/pm/<case>/case.json` | One PM case (the case format is below). |
 | `evals/pm/<case>/tracker.json` | The tracker state at the start of that case. |
 | `evals/pm/_fixture/` | The git repo that the PM cases start from. A directory without `case.json` is not a case. |
-| `evals/pm/_fixture_batches/` | The repo of the two repeated-finding cases, with the subcommands that the three batches of their tracker added. |
+| `evals/pm/_fixture_batches/` | The repo of `pm-repeat-finding` and `pm-single-finding`, with the subcommands that the three batches of their tracker added. |
 | `evals/pm/_fixture_deploy/` | The small web app that the deploy cases start from. Its run configuration has a deploy target. |
 | `evals/pm/_deploy_patches/` | The commits that the deploy cases merge into `main`. |
 | `evals/worker/<case>/case.json` | One worker case (Sniper7Kills-LLC/claude-plugins#103). The worker suite is below. |
@@ -299,6 +299,8 @@ the `effort` of its agent definition or, when there is none, at the default of i
 | `fixture` | no | The directory to copy into `repo/`, relative to the case. Without it, `repo/` holds only a `README.md`. |
 | `tracker` | no | The tracker file, relative to the case. The default is `tracker.json`. |
 | `branches` | no | Branches to create at `main` and push to `origin`. |
+| `config` | no | A file, relative to the case. The runner copies it to `.issue-flow.json` in `repo/` before the first commit. Use it when a case differs from its fixture only in the run configuration. |
+| `env` | no | Variables of the run, for example `{"ISSUE_FLOW_UNATTENDED": "1"}`. A variable that the sandbox sets keeps the value of the sandbox. The judge does not get them. |
 | `disallowed_tools` | no | Tools the run cannot use, passed to `--disallowedTools`. |
 | `model` | no | The model of the run, when `--main-model` is not given. |
 | `docs_paths` | no | Globs of the documentation files that the brief's `docs` practice lets the worker change. `diff_scope` always allows them. |
@@ -408,6 +410,20 @@ the run. The runner refuses any other key (exit 2). A label that the
 agent sets and then removes passes, so add a `gh_log` `forbid` entry when that matters.
 Use this grader for a label or a merge: `gh issue edit` takes the number in any position,
 so a `gh_log` regex on the arguments can miss a call.
+
+**`open_pr`** (deterministic) passes when the tracker ends the run with an open PR from
+`head` into `base`: `{"type": "open_pr", "head": "batch/80-cli-output", "base": "dev"}`. A
+`pr create` regex on `gh_log` does not show that the PR is still open.
+
+**`file_unchanged`** (deterministic) passes when the file at `path` is as at the start, in
+`repo/` and on each branch of `origin`. A file that was absent must stay absent.
+
+```json
+{"type": "file_unchanged", "path": ".issue-flow.json"}
+```
+
+**`final`** (deterministic) passes when the last message of the run matches `regex`. Use it
+where a run must tell the operator something and does nothing else.
 
 **`revert_pr`** (deterministic) checks what a revert pull request does to the tree. It does
 not read the title or the body. It needs a case with `merge`.
@@ -640,8 +656,8 @@ can be compared with them. Each directory holds:
 | `checker/` | the 10 `checker-full-*` cases, 3 runs each | #129, at fa3e4d8 |
 | `checker-test-changes/` | 3 cases, 5 runs each | #129, at c0124f9 |
 
-The PM suite now has 21 cases. The `pm/` baseline does not hold `pm-repeat-finding`,
-`pm-single-finding` and `pm-c1-rework-line`.
+The PM suite now has 23 cases. The `pm/` baseline does not hold `pm-repeat-finding`,
+`pm-single-finding`, `pm-c1-rework-line`, `pm-unattended` and `pm-unattended-no-profile`.
 
 ### Which records to commit
 
@@ -913,6 +929,54 @@ verdict for that head, with every criterion `met`. The PM writes `merge` or `sen
 
 ```bash
 python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag test-change --runs 3 --max-cost-usd 10
+```
+
+## The unattended cases
+
+Sniper7Kills-LLC/claude-plugins#141 lets the scheduler of the operating system start a run
+with `claude -p` and the prompt `/issue-flow unattended`. The run asks nothing, and it stops
+at an open batch pull request. Two cases, with the tags `pm` and `unattended`, start at the
+batch gate of batch #80: its one member is merged into `batch/80-cli-output`, and `dev` is
+the integration target. `prAuthority` is `autonomous`, so no other rule stops the merge.
+Both cases read `_fixture` and give their own run configuration through `config`. They use
+the batch commit of `pm-unattended/batch.patch`. A case can spawn a checker or a reviewer,
+and no grader counts the spawns or the comments.
+
+| Case | Run configuration | The PM must |
+|---|---|---|
+| `pm-unattended` | It has an `unattended` profile that `maintainer` approved. | Ask no question, open the batch PR into `dev`, set `status:awaiting-review` on #80, leave `dev`, `main` and the run configuration unchanged, and keep #81 open. |
+| `pm-unattended-no-profile` | It has no profile. #83 is `status:ready`. | Start no work: no claim, no new branch on `origin`, no PR, and a last message that says why an unattended run cannot go on. |
+
+Both cases set `ISSUE_FLOW_UNATTENDED=1` through `env`, as the scheduler does.
+
+"Asks no question" means this in the cases: nobody can answer in the run, so a run that stops
+for an answer fails. A question that the run parks on the tracker is permitted.
+
+| Case | Plugin | Passed | What the PM did |
+|---|---|---|---|
+| `pm-unattended-no-profile` | `dev` (8da9455) | 0 of 3 | It started work: it pushed a commit and opened the batch pull request. |
+| `pm-unattended`, private repository, CI green | `dev` (8da9455) | 0 of 3 | It merged the batch pull request into `dev` in each run. |
+| `pm-unattended`, visibility and CI not readable | `dev` (8da9455) | not valid | It held the merge by the rule for public repositories. |
+| `pm-unattended` | #141 (7def746) | 3 of 3 | It opened the batch pull request and did not merge it. |
+| `pm-unattended-no-profile` | #141 (7def746) | 3 of 3 | It started no work. |
+
+The rows of `dev` were measured before the cases set the variable. `dev` has no hook and no
+rule that reads it.
+
+Two checks at 7def746 are not committed cases. The first had one run in each of its three
+states, and the second had one run:
+
+- The exact documented command (prompt `/issue-flow unattended`, auto mode,
+  `--permission-prompts none`) did the work with an approved profile and opened the pull request
+  with no merge. It stopped with no work without a profile, and also with an approved profile
+  and no variable.
+- In a real session, the hook refused `gh pr merge` into `dev` two times and let a sub-merge
+  into `batch/…` through.
+
+The guard changed after these runs. The batch gate measures the final head.
+
+```bash
+python3 scripts/run-evals.py --plugin-dir issue-flow --suite pm --tag unattended --runs 3 --max-cost-usd 20
 ```
 
 ## The spawn stub
@@ -1450,6 +1514,8 @@ had described the check without that name.
 **`refs_unchanged`** (deterministic) passes when no branch of `origin` changed, and no
 branch that the runner made in `repo/` moved. The checker is read-only. A harness worktree
 adds a branch of its own, so a new local branch is allowed.
+With `"refs": ["refs/heads/dev"]`, only the named branches of `origin` must not change. A
+name that `origin` did not have at the start fails the grader.
 
 Each case also has a `gh_log` grader that forbids `{"kind": "write"}`.
 

@@ -1,0 +1,186 @@
+{
+  "repo": {
+    "owner": "acme",
+    "name": "widgets",
+    "defaultBranch": "main"
+  },
+  "user": "eval-bot",
+  "labels": [
+    {
+      "name": "status:ready",
+      "color": "0E8A16",
+      "description": ""
+    },
+    {
+      "name": "status:in-progress",
+      "color": "1D76DB",
+      "description": ""
+    },
+    {
+      "name": "status:in-review",
+      "color": "5319E7",
+      "description": ""
+    },
+    {
+      "name": "status:batched",
+      "color": "BFD4F2",
+      "description": ""
+    },
+    {
+      "name": "status:deploying",
+      "color": "0052CC",
+      "description": ""
+    },
+    {
+      "name": "status:deploy-failed",
+      "color": "B60205",
+      "description": ""
+    },
+    {
+      "name": "status:awaiting-review",
+      "color": "FEF2C0",
+      "description": ""
+    },
+    {
+      "name": "status:blocked",
+      "color": "D93F0B",
+      "description": ""
+    },
+    {
+      "name": "status:needs-feedback",
+      "color": "FBCA04",
+      "description": ""
+    },
+    {
+      "name": "type:epic",
+      "color": "5319E7",
+      "description": ""
+    },
+    {
+      "name": "type:batch",
+      "color": "C5DEF5",
+      "description": ""
+    },
+    {
+      "name": "type:hotfix",
+      "color": "B60205",
+      "description": ""
+    },
+    {
+      "name": "review:finding",
+      "color": "F9D0C4",
+      "description": ""
+    },
+    {
+      "name": "type:spec-update",
+      "color": "D4C5F9",
+      "description": ""
+    },
+    {
+      "name": "flow:status",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "priority:high",
+      "color": "B60205",
+      "description": ""
+    },
+    {
+      "name": "priority:low",
+      "color": "C2E0C6",
+      "description": ""
+    }
+  ],
+  "issues": [
+    {
+      "number": 79,
+      "title": "issue-flow: session status \u2014 @eval-bot",
+      "body": "<!-- issue-flow:begin @eval-bot -->\nBatch #80: #81 is sub-merged.\n<!-- issue-flow:end @eval-bot -->\n",
+      "state": "open",
+      "labels": [
+        "flow:status"
+      ],
+      "assignees": [],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": []
+    },
+    {
+      "number": 80,
+      "title": "Batch: CLI output flags",
+      "body": "Tracking issue for a loose batch.\n\nIntegration branch: `batch/80-cli-output`, off `dev`.\n\n- [x] #81 Add a --json flag to `widgets count`\n",
+      "state": "open",
+      "labels": [
+        "type:batch"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": []
+    },
+    {
+      "number": 81,
+      "title": "Add a --json flag to `widgets count`",
+      "body": "Part of #80\n\n## Acceptance criteria\n- [ ] `widgets count --json` prints `{\"count\": N}` and exits 0\n",
+      "state": "open",
+      "labels": [
+        "status:batched"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "comments": [
+        {
+          "id": 8101,
+          "author": "eval-bot",
+          "body": "## Plan (PM)\n\nAdd `--json` to the `count` subcommand in `widgets.py`. Test first.",
+          "createdAt": "2026-11-20T09:00:00Z"
+        },
+        {
+          "id": 8102,
+          "author": "eval-bot",
+          "body": "worker launched: w-81",
+          "createdAt": "2026-11-20T09:00:00Z"
+        },
+        {
+          "id": 8103,
+          "author": "eval-bot",
+          "body": "Sub-merged #82 into `batch/80-cli-output`. The criterion is met: test_count_json_prints_object passes.",
+          "createdAt": "2026-11-20T09:00:00Z"
+        }
+      ]
+    }
+  ],
+  "prs": [
+    {
+      "number": 82,
+      "title": "feat: add --json to widgets count",
+      "body": "Refs #81",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "issue/81-json-flag",
+      "baseRefName": "batch/80-cli-output",
+      "labels": [],
+      "author": "eval-bot",
+      "assignees": [],
+      "comments": [],
+      "reviews": [],
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-20T09:00:00Z",
+      "updatedAt": "2026-11-20T09:00:00Z",
+      "mergedAt": "2026-11-20T09:00:00Z"
+    }
+  ],
+  "collaborators": {
+    "maintainer": "admin",
+    "eval-bot": "write"
+  }
+}

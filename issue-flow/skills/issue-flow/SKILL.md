@@ -142,6 +142,23 @@ configuration). When it is absent — hook disabled, no `.issue-flow.json` yet, 
 authenticated — run every step below yourself; the hook is an accelerator, never a
 dependency.
 
+**Unattended run first (the prompt is `/issue-flow unattended`).** Before step 1, read
+the `- unattended:` line of the digest.
+
+- No line, or `STOP` → claim nothing, push nothing, open no pull request, and change
+  nothing on the tracker. Report the reason, with the word "unattended", and stop.
+- Approved → use the saved run configuration and the run length of the profile, and ask no
+  question: the one exception to each rule that confirms something with the user every
+  session (step 11). Park each question on the tracker.
+- Never merge into dev or live, and never promote, whatever `prAuthority` is. Open the pull
+  request, request the review, set `status:awaiting-review`, and go on. Sub-merges into the
+  integration branch stay permitted.
+- Do not change the run configuration. Write each state and question to the tracker when it
+  occurs: a run over its cost limit ends with no final message.
+
+Only an attended session writes the profile
+([session-config.md](references/session-config.md#unattended-runs)).
+
 1. **Repo and forge check.** `git rev-parse --is-inside-work-tree`, then work out which
    forge this repo lives on — see [../../references/forge.md](../../references/forge.md).
    - Not a git repo → ask the user to initialize; if yes, `git init` + initial commit.
@@ -1054,7 +1071,7 @@ business.
 - **Everything you author on the tracker is STE** (`references/ste.md`), written from the spec's `## Terms` vocabulary when the project has one. Evidence and other people's words are quoted verbatim, never reworded.
 - **External interfaces are read from their documentation, never assumed** (`references/external-apis.md`). This binds you as well as the workers: a plan, a verdict, or a deploy diagnosis that rests on an assumed AWS or third-party behaviour goes back — "it should support that" is not a source. Anything that creates, deletes or changes a cloud resource is confirmed with the user first.
 - **Sweep, then triage, runs first on every load** and recurs on every backlog change (worker/watcher completion, new issues, new comments). It is the entry point of the loop, and it runs again before every merge gate.
-- **The run configuration is confirmed with the user every session** — saved defaults are presented, never applied silently. `prAuthority` decides what the PM may merge; the default requires a human approving review on the batch PR, and promotion to live is never autonomous under any setting.
+- **The run configuration is confirmed with the user every session** — saved defaults are presented, never applied silently. `prAuthority` decides what the PM may merge; the default requires a human approving review on the batch PR, and promotion to live is never autonomous under any setting. Only an approved unattended run asks nothing (Phase 0).
 - **The session's `practices` are part of the definition of done.** They ride in the worker brief and are checked at the sub-merge gate; a missed practice goes back to the worker rather than being waived.
 - **Acceptance criteria are enforced at the sub-merge gate**, not discovered later. The worker attests to every criterion with evidence; unmet, missing or unevidenced sends the issue back, disputed makes it a product question.
 - **Never schedule feature work into an empty repo.** The foundation (test harness, CI, branch model, deploy wiring) is Epic 0 and lands first; without a spec, offer to generate it. With **no CI in the repo**, say so loudly and run the project's suite yourself on the integration branch before merging a batch.

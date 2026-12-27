@@ -27,6 +27,10 @@ Scope, deliberately narrow:
 
 `ISSUE_FLOW_PREFLIGHT=off` disables it (set in `.claude/settings.json` `env`, like the
 spawn guard's switch — the environment is read at session start).
+
+The scheduler of an unattended run sets `ISSUE_FLOW_UNATTENDED` to a value other than
+"" and "0". The digest then has one `- unattended:` line. A repository without
+`.issue-flow.json` gets no digest, and a run without the line stops.
 """
 
 import json
@@ -177,6 +181,27 @@ def version_line(config):
     )
 
 
+def unattended_line(config):
+    """The line of an unattended run (SKILL.md Phase 0). It is also the proof that the hooks run."""
+    if os.environ.get("ISSUE_FLOW_UNATTENDED", "") in ("", "0"):
+        return None
+    profile = config.get("unattended")
+    if not isinstance(profile, dict):
+        why = "`.issue-flow.json` has no readable `unattended` profile"
+    elif profile.get("approved") is not True:
+        why = "the `unattended` profile is not approved"
+    elif not profile.get("approvedBy") or not (
+        isinstance(profile.get("runLength"), dict)
+        and profile["runLength"].get("mode") in ("batches", "issues", "backlog", "open")
+    ):
+        why = "the `unattended` profile has no `approvedBy` or no `runLength` with a known `mode`"
+    else:
+        return "- unattended: the profile is approved by {}; run length {}".format(
+            json.dumps(profile["approvedBy"]), json.dumps(profile["runLength"])
+        )
+    return f"- unattended: STOP, {why}"
+
+
 def gh_json(root, args):
     out = run(["gh"] + args, root, timeout=FORGE_TIMEOUT)
     if out is None:
@@ -258,6 +283,10 @@ def digest(cwd):
         config = {}
 
     lines = ["issue-flow preflight (mechanical facts, gathered by the SessionStart hook):"]
+
+    unattended = unattended_line(config)
+    if unattended:
+        lines.append(unattended)
 
     drift = version_line(config)
     if drift:

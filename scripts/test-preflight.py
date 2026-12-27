@@ -32,6 +32,7 @@ def run_hook(payload, cwd, env=None):
     """Return the digest text the hook emitted, or None when it stayed silent."""
     environment = dict(os.environ)
     environment.pop("ISSUE_FLOW_PREFLIGHT", None)
+    environment.pop("ISSUE_FLOW_UNATTENDED", None)
     environment.update(env or {})
     result = subprocess.run(
         [sys.executable, HOOK],
@@ -179,6 +180,40 @@ with tempfile.TemporaryDirectory() as base:
     if "leftover worktrees" in digest:
         failures.append(f"'leftover' tells the PM to remove a tree Phase 0 may keep:\n{digest}")
     git(project, "worktree", "remove", "--force", worktree)
+
+    # --- the line of an unattended run ----------------------------------------
+    profile = {"approved": True, "approvedBy": "maintainer", "runLength": {"mode": "batches", "value": 1}}
+
+    def unattended_lines(config, value="1"):
+        with open(os.path.join(project, ".issue-flow.json"), "w", encoding="utf-8") as handle:
+            handle.write(config if isinstance(config, str) else json.dumps(config))
+        env = {} if value is None else {"ISSUE_FLOW_UNATTENDED": value}
+        digest = run_hook(payload_here, project, env=env) or ""
+        return [line for line in digest.splitlines() if line.startswith("- unattended:")]
+
+    approved = {"version": 1, "forge": {"type": "gitea"}, "unattended": profile}
+    lines = unattended_lines(approved)
+    if len(lines) != 1 or "STOP" in lines[0] or not all(
+            part in lines[0] for part in ("approved", '"maintainer"', "batches", "1")):
+        failures.append(f"an approved profile gets one line with the approver and the run length: {lines}")
+    for label, config in (
+        ("no profile", {"version": 1, "forge": {"type": "gitea"}}),
+        ("not approved", dict(approved, unattended=dict(profile, approved=False))),
+        ("approved as a string", dict(approved, unattended=dict(profile, approved="true"))),
+        ("no approver", dict(approved, unattended={k: v for k, v in profile.items() if k != "approvedBy"})),
+        ("no run length", dict(approved, unattended={k: v for k, v in profile.items() if k != "runLength"})),
+        ("an empty run length", dict(approved, unattended=dict(profile, runLength={}))),
+        ("an unknown run length", dict(approved, unattended=dict(profile, runLength={"mode": "forever"}))),
+        ("a profile that is not an object", dict(approved, unattended=True)),
+        ("broken JSON", "{broken json"),
+    ):
+        lines = unattended_lines(config)
+        if len(lines) != 1 or not lines[0].startswith("- unattended: STOP"):
+            failures.append(f"{label}: the line must say STOP: {lines}")
+    for value in (None, "", "0"):
+        lines = unattended_lines(approved, value)
+        if lines:
+            failures.append(f"ISSUE_FLOW_UNATTENDED={value!r} is not set, but the digest has {lines}")
 
     # --- fail open ------------------------------------------------------------
     if run_hook("{not json", project) is None:
