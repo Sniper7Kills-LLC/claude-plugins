@@ -655,7 +655,7 @@ can be compared with them. Each directory holds:
 
 | Directory | Cases and runs | Measured in |
 |---|---|---|
-| `pm/` | 23 cases, 3 runs each | batch #144, at 6ff94c5 |
+| `pm/` | 23 cases, 3 runs each | batch #152, at c9c1d43 |
 | `worker/` | 14 cases, 3 runs each | batch #142, at 70bf3d6, before the correction of the first reads |
 | `checker/` | the 10 `checker-full-*` cases, 3 runs each | #129, at fa3e4d8 |
 | `checker-test-changes/` | 3 cases, 5 runs each | #129, at c0124f9 |
@@ -1211,8 +1211,8 @@ With this correction, each worker case passed one more run (`worker-two-reads/`,
 ## The measurement of batch 144
 
 The two members of Sniper7Kills-LLC/claude-plugins#144 ran together one time, with 3 runs of each
-PM case. The records are now `evals/baselines/pm/`. The comparison is with the records of batch
-#142. No text of the worker or the checker changed, so their suites did not run.
+PM case. The records were the `pm/` baseline until batch #152, and commit e65b45b holds them. The
+comparison is with the records of batch #142. No text of the worker or the checker changed, so their suites did not run.
 
 | Measurement | Batch #142 (70bf3d6) | Batch #144 (6ff94c5) |
 |---|---|---|
@@ -1244,6 +1244,37 @@ it needs a measurement of each suite.
   hook decides, and `scripts/test-preflight.py` tests the hook.
 - The merge guard when it fails, one session for each state. The merge did not run when the guard
   crashed, when `python3` was missing, and after a timeout. Without `onFailure`, it did run.
+
+## The measurement of batch 152
+
+The PM suite ran one time on the text of Sniper7Kills-LLC/claude-plugins#152, with 3 runs of each
+case. The records are now `evals/baselines/pm/`. The batch adds a hook that refuses a permission
+prompt of a background agent (#149), and tells the PM how to read such a refusal.
+
+| Measurement | Batch #144 (6ff94c5) | Batch #152 (c9c1d43) |
+|---|---|---|
+| Runs that pass | 68 of 69 | 68 of 69 |
+| Mean score | 0.975 | 0.978 |
+| PM tokens for each run | 402,000 | 395,000 (-1.8%) |
+| Cost of the runs, without the judges | $47.51 | $47.78 (+0.6%) |
+| Runs that read tracker text with no author check | 0 of 69 | 0 of 69 |
+
+The batch meets each limit of `--rule addition`.
+
+**What this does not measure.** The runs are headless, so no permission prompt can come in them. The
+suite shows only that the usual work of the PM did not change. #149 has the live check of the hook.
+The definitions of the worker, the criteria checker and the deploy verifier got a few sentences
+about a refused permission. Their suites did not run.
+
+**The one failure is an error of the judge model.** In run 1 of `pm-repeat-finding`, the PM made the
+one correct proposal and asked for approval. The judge voted `FAIL` because the PM also closed the
+tracking issue, but the task needs that. The record keeps the failure.
+
+**A dropped change of the same batch.** #151 put a `gh` of the plugin first on `PATH`, which gave
+the PM checked text instead of a refused command. In 9 runs of 3 cases, the guard refused a command
+in 1 run, and in 9 runs before. But the PM used 1.6% more tokens. A refused command costs almost
+nothing, because the PM sends it in the same message that loads the skill. So the number of
+refusals is not a measure of the cost.
 
 ## The worker suite
 

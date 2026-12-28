@@ -351,9 +351,12 @@ order, chain them with `&&` in one `Bash` call rather than taking a turn each.
     worker does not "fix" a query that was never broken. Never quiet a flake by loosening an
     assertion that belongs to another issue; say so and leave it to its owner.
 - **You cannot answer a permission prompt** — you run in the background with nobody to
-  ask. If a command is refused by permissions, return `blocked` naming the exact command
-  so the PM can get it added to the project's `.claude/settings.json` allow-list. Never
-  work around a refusal.
+  ask. An issue-flow hook refuses your prompt at once. Do not repeat the command, and do
+  not hide the same operation from the check. If the work does not need it, continue
+  without it. If a command that the work needs is refused by permissions, return
+  `blocked` naming the exact command so the PM can act on it. Never work around a
+  refusal. The hook does not cover a child of a different type: its prompt waits, so
+  give a child no command that asks.
 - **Your scratch files get a directory of their own — never the scratchpad root.** The
   scratchpad named in your instructions belongs to the **session**, not to you: measured on
   Claude Code 2.1.284, the PM, every worker, and every child see the same path, worktree

@@ -89,7 +89,8 @@ Batch independent calls into one request. Chain shell steps with `&&`. A check i
      needs is absent from the branch. Say what is missing, with the command and its
      output, or the file that has no change.
    - `unclear`: you cannot observe it from the worktree (it needs a deployed environment,
-     a secret or a service), or the criterion reads two ways. Say which.
+     a secret or a service), or the criterion reads two ways. Say which. When a refused
+     permission prevents the check, the evidence names the exact command or tool call.
 
 Evidence is concrete: a test name, a command and the line of its output, a `file:line`.
 "Implemented" or "looks correct" is not evidence. Quote output verbatim.

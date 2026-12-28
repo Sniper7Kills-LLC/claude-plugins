@@ -139,7 +139,7 @@ removes it when the fix deploys and verifies.
 
 | verdict | PM action |
 |---|---|
-| `succeeded` | **Verify before declaring done** — build-green ≠ working. Spawn `issue-flow:deploy-verifier` against the deployed URL. On `verified`: remove `status:deploying`, comment confirmation + screenshot. On `broken`/`unreachable`: treat as a deploy failure (rows below). |
+| `succeeded` | **Verify before declaring done** — build-green ≠ working. Spawn `issue-flow:deploy-verifier` against the deployed URL. On `verified`: remove `status:deploying`, comment confirmation + screenshot. On `broken`/`unreachable`: treat as a deploy failure (rows below). An `unreachable` from a refused tool call is not one (SKILL.md Stage D). |
 | `failed` / `rolled-back` (cause `code-regression`) | `forge.issue.status.set <n> status:deploy-failed` (removes `status:deploying`), then open a `priority:high` `type:hotfix` `status:ready` **hotfix issue** citing the failed deploy, commit, failing step, and log excerpt. Hotfixes **bypass batching**: schedule a standalone worker immediately (`ci: run`, normal PR straight to dev — the merge gate follows the batch-PR column of `prAuthority`, [session-config.md](session-config.md)). After a merge into the deploy branch, also offer a revert (**Revert offer**, below). |
 | `failed` (cause `config`/`secret`/`quota`/`infra`) | `forge.issue.status.set <n> status:deploy-failed` (removes `status:deploying`), then route for **human input as a comment** — `needs human input: <what>` naming the cause — and surface it to the user per the feedback policy. **No second `status:` label:** `deploy-failed` stays the only one, so no park is added here for Stage A0 step 3b to destroy. The cost is that the issue is not in the Stage A step 4 `status:needs-feedback` gather; the surfacing is what reaches the user. Do not guess at infra/secret changes. Prepare no revert. |
 | `timed-out` | A deployment was observed but never reached a terminal state in the budget. Re-query once (run the status command directly). Still not terminal → surface to the user with the job id/link — never assume success. Leave `status:deploying` in place. |
@@ -268,7 +268,8 @@ issue/pr: #<n> / PR #<m>
 Requires a browser MCP connected (`playwright`, `chrome-devtools`) — `claude mcp add ...`.
 If none is available, the verifier degrades to an HTTP/content check via `WebFetch`/`curl`
 and says so. A `broken`/`unreachable` verdict flows into the same hotfix / needs-feedback
-routing as a deploy failure.
+routing as a deploy failure, except an `unreachable` from a refused tool call (SKILL.md
+Stage D).
 
 ## Recovery note
 
