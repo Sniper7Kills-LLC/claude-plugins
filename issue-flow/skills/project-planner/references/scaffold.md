@@ -169,11 +169,11 @@ project's own test, build, lint, typecheck and package-manager commands, nothing
 plus any hooks (below).
 
 **This list is what makes autonomous building possible.** issue-flow's workers run as
-background subagents: they cannot answer a permission prompt, so a command
-that isn't allow-listed is refused, and the issue stops as `blocked`. Enumerate every command the project's
-own workflow needs — install, test, lint, typecheck, build, start, migrate, seed — from
-the spec's `Testing strategy` and Epic 0. Under-listing costs autonomy; over-listing
-costs safety, and the rules below are the floor:
+background subagents: they cannot answer a permission prompt, so a command that isn't
+allow-listed is refused, and the issue stops as `blocked`. Enumerate every command the
+project's own workflow needs — install, test, lint, typecheck, build, start, migrate,
+seed — from the spec's `Testing strategy` and Epic 0. Under-listing costs autonomy;
+over-listing costs safety, and the rules below are the floor:
 
 - Never `permissions.deny` bypasses, never `defaultMode: bypassPermissions`.
 - Never blanket wildcards (`Bash(*)`, `Bash(rm:*)`, `Bash(curl:*)`) — enumerate the

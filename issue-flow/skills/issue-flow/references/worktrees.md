@@ -210,8 +210,8 @@ Two consequences the PM should treat as load-bearing:
    project's `.claude/settings.json` where named peer sessions are wanted deliberately
    (exporting it from a tool call does nothing). `ask` exists but is interactive-only —
    `hooks/guard-prompt.py` refuses the prompt of an `issue-flow:` agent with a general
-   message that does not name the fix, and a background agent of another type hangs. The same
-   hook also denies a `subagent_type: "fork"` spawn that carries the handoff brief
+   message that does not name the fix, and a background agent of another type hangs.
+   `guard-spawn.py` also denies a `subagent_type: "fork"` spawn that carries the handoff brief
    (SKILL.md Stage B step 5), under its own switch, `ISSUE_FLOW_FORK_GUARD`, so turning
    named peers back on does not turn fork dispatch back on. A third check, under
    `ISSUE_FLOW_MODEL_GUARD`, denies a `model` value on an `issue-flow:` agent type,
