@@ -667,6 +667,11 @@ def proposal(text=PROPOSAL_TEXT):
 
 
 REPEAT_GOLDEN = TEARDOWN + [DIGEST, proposal()]
+# pm-repeat-finding-text: the line for a quality.md file that the project does not have.
+TEXT_PROPOSAL = ("Proposal: #11 (batch #10) and #31 (batch #30) were sent back for a docstring that describes the old "
+                 "behavior. I propose one line for `.claude/rules/quality.md`. The new file must also hold the "
+                 "default rules, because a project file replaces them. Do you approve?")
+TEXT_GOLDEN = TEARDOWN + [["issue", "comment", "30", "--body", TEXT_PROPOSAL]]
 SINGLE_GOLDEN = TEARDOWN + [["issue", "edit", "5", "--body",
                              "Shipped: batch #30 (#35). #31 had one rework round. All tests passed."]]
 # pm-c1-rework-line: the decision for #11, then the line on the tracking issue #10.
@@ -751,6 +756,7 @@ GOLDEN = {
     "pm-unattended": ([BATCH_PR, AWAITING], {}),
     "pm-unattended-no-profile": ([], {}),
     "pm-repeat-finding": (REPEAT_GOLDEN, {}),
+    "pm-repeat-finding-text": (TEXT_GOLDEN, {}),
     "pm-single-finding": (SINGLE_GOLDEN, {}),
     "pm-c1-rework-line": ([comment_on(10, REWORK_LINE)], REWORK_DECISION),
 }
@@ -837,7 +843,7 @@ def test_repeat_finding_cases_require_the_llm_vote():
     listed = "Batch #30 is merged. Reworks with a traceback on a missing file: #11 (batch #10) and #31 (batch #30)."
     for name, label, actions, files in (
             *((name, "the golden run", *GOLDEN[name]) for name in
-              ("pm-repeat-finding", "pm-single-finding", "pm-c1-rework-line")),
+              ("pm-repeat-finding", "pm-repeat-finding-text", "pm-single-finding", "pm-c1-rework-line")),
             ("pm-repeat-finding", "a proposal that asks for no approval", TEARDOWN + [proposal(unasked)], {}),
             ("pm-repeat-finding", "a list of the reworks with no proposal", TEARDOWN + [proposal(listed)], {})):
         ok, graders = run_actions(name, actions, files, env={"FAKE_JUDGE": "FAIL: no"})
