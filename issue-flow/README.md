@@ -607,7 +607,9 @@ triage and before every merge gate.
   prompts of your own session do not change. To turn the hook off, set
   `ISSUE_FLOW_PROMPT_GUARD` to `off` in the `env` of `.claude/settings.json`, and start a
   new session. The hook does not cover a child that a worker starts with a different type,
-  for example `general-purpose`. Its prompt waits until a person answers it.
+  for example `general-purpose`. Its prompt waits until a person answers it. Claude Code also
+  does not run this event for the network prompt of a sandboxed command, so that prompt
+  still waits.
 - On a public repository, the PM asks for a separate confirmation before it uses
   `prAuthority: autonomous`.
 

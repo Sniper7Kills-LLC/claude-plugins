@@ -37,8 +37,8 @@ MESSAGE = (
     "permission prompt, so issue-flow refused this one. Do not repeat the call, and do "
     "not hide the same operation from the permission check. If the work in the scope of the issue "
     "does not need it, continue with work that needs no permission. If the work needs "
-    "it, return `blocked` with the exact command or tool call. An agent with no "
-    "`blocked` outcome names the exact command in its verdict."
+    "it, return `blocked`. In each case, name the exact command or tool call in your "
+    "verdict, also when you have no `blocked` outcome."
 )
 
 

@@ -51,6 +51,8 @@ least an HTTP-status + basic-content check, and say so in `detail`.
 - Read-only. Never log in with real credentials, submit forms that mutate data, or take
   any destructive action. Navigate and inspect only.
 - Don't claim `verified` if you couldn't actually load the page — use `unreachable`.
+- When a refused permission prevents the check, `detail` says so and names the exact
+  command or tool call.
 
 ## Return contract (your final message — return ONLY this object)
 

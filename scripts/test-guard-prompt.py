@@ -70,11 +70,17 @@ def silent(name, payload, env=None):
 def refused(name, payload, env=None):
     """Return the refusal message, or "" when the hook did not refuse."""
     output = run(payload, env) or {}
-    specific = output.get("hookSpecificOutput", {})
-    decision = specific.get("decision", {})
-    if specific.get("hookEventName") != "PermissionRequest" or decision.get("behavior") != "deny":
+    message = output.get("hookSpecificOutput", {}).get("decision", {}).get("message", "")
+    # The whole object: a field such as `interrupt` changes what Claude Code does.
+    expected = {
+        "hookSpecificOutput": {
+            "hookEventName": "PermissionRequest",
+            "decision": {"behavior": "deny", "message": message},
+        }
+    }
+    if not message or output != expected:
         failures.append(f"{name}: expected a refusal, got {output}")
-    return decision.get("message", "")
+    return message
 
 
 # --- each issue-flow agent type ------------------------------------------------
@@ -84,15 +90,20 @@ agent_types = sorted(
 for agent_type in agent_types:
     refused(f"{agent_type} is refused", request(agent_type=agent_type))
 refused("a tool other than Bash is refused", request(tool_name="Write", tool_input={}))
+refused("another permission mode is refused", request(permission_mode="default"))
 
 message = refused("the refusal has a message", request())
 for expected in ("background", "scope of the issue", "`blocked`", "exact command", "Do not repeat"):
     if expected not in message:
         failures.append(f"the refusal message should mention {expected!r}: {message}")
 
-# The criteria checker and other read-only agents have no `blocked` outcome.
-if "no `blocked` outcome names the exact command in its verdict" not in message:
-    failures.append(f"the refusal message should cover an agent with no `blocked`: {message}")
+# The PM sees a settings gap only when the verdict names the call. An agent can
+# continue without it, and the criteria checker has no `blocked` outcome.
+if (
+    "In each case, name the exact command or tool call in your verdict, also when you "
+    "have no `blocked` outcome."
+) not in message:
+    failures.append(f"the refusal message should ask each agent to name the call: {message}")
 
 # --- callers that keep the usual prompt ---------------------------------------
 silent("the main session", request(agent_id=None, agent_type=None))
@@ -101,6 +112,8 @@ silent("a main session started with --agent", request(agent_id=None))
 silent("an agent of another plugin", request(agent_type="other-plugin:worker"))
 silent("a general-purpose child of a worker", request(agent_type="general-purpose"))
 silent("a type that only contains the prefix", request(agent_type="x-issue-flow:worker"))
+silent("a plugin whose name starts the same", request(agent_type="issue-flow-x:worker"))
+silent("an empty agent_id", request(agent_id=""))
 
 # --- a fault gives no answer ---------------------------------------------------
 silent("a payload that is not JSON", "not json{")
@@ -120,14 +133,20 @@ for value in ("deny", "", "ask"):
 # --- the wiring ------------------------------------------------------------------
 with open(HOOKS_JSON, encoding="utf-8") as handle:
     entries = json.load(handle)["hooks"].get("PermissionRequest", [])
-wired = [
-    hook["command"]
-    for entry in entries
-    if not entry.get("matcher")
-    for hook in entry["hooks"]
+# The whole entry: a matcher, `async`, `onFailure` or another directory changes the guard.
+expected_entries = [
+    {
+        "hooks": [
+            {
+                "type": "command",
+                "command": 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/guard-prompt.py"',
+                "timeout": 10,
+            }
+        ]
+    }
 ]
-if not any("hooks/guard-prompt.py" in command for command in wired):
-    failures.append(f"hooks.json does not run guard-prompt.py for every tool: {entries}")
+if entries != expected_entries:
+    failures.append(f"hooks.json PermissionRequest differs from the expected entry: {entries}")
 
 if failures:
     for failure in failures:

@@ -703,6 +703,7 @@ Triggered by a worker's final notification with its verdict — read it as above
   1c. **Independent criteria check.** The worker's `criteria` list is its own claim, and step 1b checks only that each claim has evidence. In the batch #115 eval, a Sonnet worker on `worker-hard-error-lines` changed 2 of the 3 files its fix needed, and 3 of 4 hidden tests failed. Its verdict still said "4 criteria met", and step 1b passed it. So when steps 1 and 1b pass, spawn the criteria checker before any merge: `Agent` with `subagent_type: "issue-flow:criteria-checker"` and `isolation: "worktree"`, and no `opts.model`. Its definition is [agents/criteria-checker.md](../../agents/criteria-checker.md). The brief holds `issue`, `head` (`<remote>/issue/<n>-<slug>`), `headSha` (the PR head SHA), `base` (the integration branch), `remote`, `testCommand`, and `criteria`: the acceptance criteria quoted from the issue body, numbered. **Never put the worker's verdict, its `criteria` or its `localChecks` in the brief.** The check is independent only while the checker cannot read the worker's claims. Wait for the checker's verdict, then act on its `criteria`:
      - **`notes` name an existing test that the branch deletes, skips or weakens, and no criterion requires that edit** → treat it as an `unmet` criterion.
      - **Every criterion `met`** → go on to step 2. Merge only the commit the checker checked: if the PR head is no longer its `headSha`, run the check again.
+     - **A criterion is `unclear` only because a permission prompt was refused** → a settings gap, not a defect of the branch: do not merge, start no rework round and do not escalate. Surface the exact command to the operator (Phase 0, "Permissions"), and run the check again after it is allowed.
      - **Any criterion `unmet` or `unclear`** → send the member back to the worker for **one rework round** (see "Anything that goes back to the worker" below). Quote each such criterion with the checker's `status` and `evidence`. Do not change the label. When the worker returns `ready-to-merge` again, run the whole gate again, with a new check on the new head.
      - **The re-check after that rework round still has a criterion `unmet` or `unclear`** → do not send it back a second time. Escalate the issue to Opus (see "Escalation to Opus" below), with the re-check's findings.
      - **No verdict JSON** → spawn the checker once more. If the second check also returns no verdict, do not merge. Keep the member `status:in-review` and name it in the next digest.
@@ -870,7 +871,9 @@ On the watch's verdict:
     screenshot ref on the batch PR / tracking issue. Digest + notify (Stage E). Done.
   - **`broken` / `unreachable`** → this is a failed deploy. Follow **Deploy failed**
     below, with cause `code-regression` unless the verifier's evidence points at
-    config/secret/infra.
+    config/secret/infra. **Exception:** an `unreachable` from a refused tool call is not a
+    failed deploy (no hotfix, no revert offer). Surface the exact call to the operator,
+    keep `status:deploying`, and run the verifier again after it is allowed.
 - **`failed`** / **`rolled-back`** → follow **Deploy failed** below. For a rollback,
   also capture what the platform did.
 - **`timed-out`** → a deployment was observed but never went terminal inside the watch
