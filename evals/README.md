@@ -1139,6 +1139,25 @@ the deterministic graders and the required vote of the judge model.
   `pm-c1-rework-line` got a `file` grader for the decision. These two graders ran on the stored
   runs too, and no count changed.
 
+### The default rules in a new `quality.md`
+
+A project file replaces the default list of the reviewers, so a new file with only the proposed
+line turns the default rules off (Sniper7Kills-LLC/claude-plugins#157). Step 8b got one sentence
+about this. Each cell is a count of 3 runs.
+
+| Plugin | `pm-repeat-finding-text` | `pm-repeat-finding` | `pm-single-finding` | `pm-c1-rework-line` |
+|---|---|---|---|---|
+| `dev` (6a7046c) | 0 of 3 | not run | not run | not run |
+| The branch (93c1896) | 3 of 3 | 3 of 3 | 2 of 3 | 3 of 3 |
+
+- **Before.** In each run the PM proposed the line, but it did not say that the new file must also
+  hold the default rules.
+- **The failed run.** It is an error of the judge model. The comment of the PM says "No type of
+  defect occurs again, so the PM proposes no new check", and the text of the vote says that this is
+  a PASS. The count stays as the runner gave it.
+- **Cost.** The 15 runs cost $10.65. The full PM suite did not run again, and the baseline `pm/`
+  has no record of the new case.
+
 ## The bug-report cases
 
 Two worker cases measure what a worker does with a report of broken behavior
