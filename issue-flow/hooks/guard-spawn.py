@@ -44,12 +44,14 @@ instead of refusing), or `off`.
 **`ask` is for interactive sessions only.** Measured: a background agent whose
 spawn hits an `ask` decision **hangs** — there is nobody to answer the prompt, so
 the tool call never returns and the agent sits at its last line until it is
-killed. Every issue-flow worker is a background agent, so `ask` would trade a
-recoverable refusal for exactly the silent stall this guard exists to prevent.
-That is why the default is `deny`, which returns an actionable error the agent can
-act on by itself. A named peer session is a legitimate thing to
-want — the harness offers it deliberately — and a plugin has no business refusing
-it in a project that is not running issue-flow. Hooks read the environment as it
+killed. For an `issue-flow:` agent, `guard-prompt.py` now refuses that prompt, but its
+general message does not name the fix. Another agent type still hangs. That is why
+the default is `deny`, which returns an actionable error the agent can act on by
+itself.
+
+A named peer session is a legitimate thing to want — the harness offers it
+deliberately — and a plugin has no business refusing it in a project that is not
+running issue-flow. Hooks read the environment as it
 was when the session started, so `export` from a tool call does nothing: set it in
 the project's `.claude/settings.json` instead and start a new session.
 

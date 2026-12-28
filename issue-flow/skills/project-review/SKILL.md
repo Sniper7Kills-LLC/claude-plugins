@@ -164,7 +164,9 @@ uses the repo's own Playwright install, not the MCP) can run.
 The PM does not sit and wait — between explorer completions, process verdicts already
 in hand (Phase 3 dedup/filing can start immediately). An explorer returning `blocked`
 (app down, login impossible) is itself a high-severity finding; check the sandbox is
-still up before launching the next explorer.
+still up before launching the next explorer. A `blocked` from a refused permission is not
+a finding: surface the exact command or tool call to the operator, and run that explorer
+again after it is allowed.
 
 # Phase 3 — Gather & file (PM only — this is the gate)
 

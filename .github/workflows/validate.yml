@@ -40,6 +40,9 @@ jobs:
       - name: Test the spawn guard hook
         run: python3 scripts/test-guard-spawn.py
 
+      - name: Test the prompt guard hook
+        run: python3 scripts/test-guard-prompt.py
+
       - name: Test the preflight hook
         run: python3 scripts/test-preflight.py
 
