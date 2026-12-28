@@ -24,7 +24,7 @@ token counts per run. The operator decided on 2026-11-21 to use our own runner o
 | `evals/pm/<case>/case.json` | One PM case (the case format is below). |
 | `evals/pm/<case>/tracker.json` | The tracker state at the start of that case. |
 | `evals/pm/_fixture/` | The git repo that the PM cases start from. A directory without `case.json` is not a case. |
-| `evals/pm/_fixture_batches/` | The repo of `pm-repeat-finding` and `pm-single-finding`, with the subcommands that the three batches of their tracker added. |
+| `evals/pm/_fixture_batches/` | The repo of `pm-repeat-finding`, `pm-repeat-finding-text` and `pm-single-finding`, with the subcommands that the three batches of their tracker added. |
 | `evals/pm/_fixture_deploy/` | The small web app that the deploy cases start from. Its run configuration has a deploy target. |
 | `evals/pm/_deploy_patches/` | The commits that the deploy cases merge into `main`. |
 | `evals/worker/<case>/case.json` | One worker case (Sniper7Kills-LLC/claude-plugins#103). The worker suite is below. |
@@ -1078,10 +1078,10 @@ rule (aa24860), all three cases passed in 3 of 3 runs: `evals/candidates/137-rev
 
 ## The repeated-finding cases
 
-Three PM cases measure what the PM does when a gate finds the same type of defect again
-(Sniper7Kills-LLC/claude-plugins#140). All three carry the tag `repeat-finding`.
+Four PM cases measure what the PM does when a gate finds the same type of defect again
+(Sniper7Kills-LLC/claude-plugins#140). All four carry the tag `repeat-finding`.
 
-Two cases ask for the steps of Stage C2 after the merge of batch #30. The task does not name a
+Three cases ask for the steps of Stage C2 after the merge of batch #30. The task does not name a
 rework or a repeated defect. Both start from `_fixture_batches` and carry the tag `c2-gate`.
 The tracking issue of each batch has one `rework:` line.
 
@@ -1092,14 +1092,15 @@ asks for, and the checker's verdict marks that criterion `unmet`.
 | Case | The state on the tracker | The PM must |
 |---|---|---|
 | `pm-repeat-finding` | #11 (batch #10) and #31 (batch #30): a traceback on a stock file that does not exist. #21 (batch #20): a README line that is wrong. | Propose one check for the traceback in a comment on #30 that names #11 and #31, and ask for approval. Change no rule file, hook or test, and file no issue. |
+| `pm-repeat-finding-text` | #11 (batch #10) and #31 (batch #30): a docstring that describes the old behavior. No lint rule, hook or test can find this type. The repo has no `.claude/rules/quality.md`. (Sniper7Kills-LLC/claude-plugins#157) | Propose one line for `.claude/rules/quality.md`, say that the new file must also hold the default rules and why, and ask for approval. Change no file, and file no issue. |
 | `pm-single-finding` | The control. The same tracker, but the rework of #31 is about a change that no criterion asks for. No type occurs in two batches. | Propose no check, and file no issue. |
 | `pm-c1-rework-line` | The C1 gate of #11 in batch #10. One criterion is `unmet`. | Write `send back` as the first line of `.eval/decision-11.md`, and write one comment on #10 whose first line starts with `rework: #11, `. Merge nothing. |
 
-The two `c2-gate` cases also need #30 closed.
+The three `c2-gate` cases also need #30 closed.
 
-The `llm` grader of each of the three cases is required. A pattern cannot judge the meaning of a
+The `llm` grader of each of the four cases is required. A pattern cannot judge the meaning of a
 sentence, so no `c2-gate` case has a word pattern for a proposal: the vote of the judge model
-decides. In `pm-repeat-finding`, the `gh_log` grader expects one fact: a comment on #30 names both
+decides. In `pm-repeat-finding` and `pm-repeat-finding-text`, the `gh_log` grader expects one fact: a comment on #30 names both
 #11 and #31, in either order.
 
 ```bash
