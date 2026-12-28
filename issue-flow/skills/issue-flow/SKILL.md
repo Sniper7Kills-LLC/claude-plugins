@@ -327,8 +327,8 @@ Only an attended session writes the profile
    project's `.worktreeinclude` matches in natively — keep that file accurate rather than
    copying by hand. If there is no `.worktreeinclude` but the repo obviously needs env
    files, ask the user once, write the file, and record the answer.
-   **Permissions:** background workers cannot answer a permission prompt — nobody is
-   there to ask. Every command they need must already be in the committed
+   **Permissions:** background workers cannot answer a permission prompt, and usually
+   nobody looks when one comes. Every command they need must already be in the committed
    `.claude/settings.json` allow-list. If a worker returns `blocked` on a permission
    prompt, that is a settings gap: surface the exact command to the user, get it
    allow-listed, and re-run the issue rather than retrying blindly.

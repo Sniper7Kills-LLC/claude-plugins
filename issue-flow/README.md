@@ -603,11 +603,11 @@ triage and before every merge gate.
   such a read can set `ISSUE_FLOW_READ_GUARD` to `off`.
 - A permission prompt of a background agent comes in your session, but usually nobody
   looks at that moment. A hook refuses each prompt of an `issue-flow:` agent at once. The
-  agent continues without the command, or returns `blocked` with the exact command. The prompts of your own session do not change. To turn
-  the hook off, set `ISSUE_FLOW_PROMPT_GUARD` to `off` in the `env` of
-  `.claude/settings.json`, and start a new session. The hook does not cover a child that a
-  worker starts with a different type, for example `general-purpose`. Its prompt waits
-  until a person answers it.
+  agent continues without the command, or returns `blocked` with the exact command. The
+  prompts of your own session do not change. To turn the hook off, set
+  `ISSUE_FLOW_PROMPT_GUARD` to `off` in the `env` of `.claude/settings.json`, and start a
+  new session. The hook does not cover a child that a worker starts with a different type,
+  for example `general-purpose`. Its prompt waits until a person answers it.
 - On a public repository, the PM asks for a separate confirmation before it uses
   `prAuthority: autonomous`.
 
