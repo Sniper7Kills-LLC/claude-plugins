@@ -107,7 +107,9 @@ needs (and never passes) a path in. The PM's job is
 to keep `.worktreeinclude` accurate — a worktree is a fresh checkout of *tracked* files,
 so `.env` and local secrets are otherwise missing and env-dependent suites fail as
 `blocked`. And remember the worker **cannot answer a permission prompt**: every command
-it needs must already be in the committed `.claude/settings.json` allow-list.
+it needs must already be in the committed `.claude/settings.json` allow-list. The hook
+`hooks/guard-prompt.py` refuses such a prompt at once, and the worker continues without
+the command or returns `blocked` with it.
 
 ## Rework: message the same worker, don't spawn a new one
 

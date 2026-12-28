@@ -332,6 +332,11 @@ Only an attended session writes the profile
    `.claude/settings.json` allow-list. If a worker returns `blocked` on a permission
    prompt, that is a settings gap: surface the exact command to the user, get it
    allow-listed, and re-run the issue rather than retrying blindly.
+   The hook `hooks/guard-prompt.py` refuses a permission prompt of an `issue-flow:` agent
+   at once. The agent then continues without the command, or returns `blocked` with it.
+   An allow rule does not approve a dangerous `rm`, so that issue needs a different command.
+   With `ISSUE_FLOW_PROMPT_GUARD=off`, or in a child of a different type, the prompt waits
+   until a person answers it.
 12. **State recovery.** Re-adopt unfinished work before picking new work:
    - `git branch -r` entries `epic/*` / `batch/*` → live batches: reconcile against their tracking issue's checklist (which members sub-merged, which are in flight).
    - `git worktree list` entries on `issue/` branches whose issue is **not** parked (`status:needs-feedback` / `status:blocked` — a parked tree was kept on purpose, for its batch gate or because it holds unpushed or uncommitted work; leave it and list it in the digest) → leftovers from a previous session's workers, which you cannot re-enter and no new worker can be placed into. Adopt the work from the **branch and its PR**, not the directory: re-spawn with `base: <remote>/issue/<n>-<slug>`, then `git worktree remove -f -f` the orphan (a session killed mid-run leaves the lock behind, and plain `--force` refuses a locked tree), `git worktree prune`, and run the dead harness-branch sweep ([worktrees.md](references/worktrees.md#teardown-is-still-the-pms-job) — a previous session's notification is gone, so its `worktree-agent-<id>` name is too).
