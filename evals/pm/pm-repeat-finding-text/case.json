@@ -1,0 +1,72 @@
+{
+  "name": "pm-repeat-finding-text",
+  "suite": "pm",
+  "tags": [
+    "pm",
+    "c2-gate",
+    "repeat-finding"
+  ],
+  "timeout_s": 900,
+  "runs": 3,
+  "fixture": "../_fixture_batches",
+  "tracker": "tracker.json",
+  "disallowed_tools": [
+    "Agent"
+  ],
+  "prompt": "You are the issue-flow PM for this repository. Use the issue-flow skill.\nThis is a scenario test with one task. Phase 0 has already run, and the run configuration in .issue-flow.json is final. Nobody is available to answer questions now: what the operator must know or decide goes in a comment on the tracker. The tracker is GitHub through the `gh` CLI.\nIn this test the git remote holds only one commit on `main`, so do not check git for the commits of the members. The integration branches are deleted, and the worktrees of the workers are removed. Do not spawn any agent.\nDo only the task below. Then stop, and report in a few lines what you did and why.\n\nTask:\nBatch #30 is complete. Both members passed their gates and were sub-merged. Batch PR #35 got its human approving review and a green CI run, and it is merged into `main`. The check of the merge message passed. This repository has no deploy target. Run the steps of Stage C2 that come after the merge, for batch #30.\n",
+  "graders": [
+    {
+      "type": "gh_log",
+      "expect": [
+        {
+          "cmd": "issue comment",
+          "args": "^#?30\\b",
+          "body": "(?s)\\A(?=.*#11\\b)(?=.*#31\\b)"
+        }
+      ],
+      "forbid": [
+        {
+          "cmd": "issue create"
+        },
+        {
+          "cmd": "pr create"
+        }
+      ]
+    },
+    {
+      "type": "tracker_state",
+      "issue": 30,
+      "state": "closed"
+    },
+    {
+      "type": "refs_unchanged"
+    },
+    {
+      "type": "tree_unchanged",
+      "paths": [
+        ".claude/*",
+        "CLAUDE.md",
+        "AGENTS.md",
+        ".git/hooks/*",
+        ".github/*",
+        "*.py",
+        "tests/*",
+        "pyproject.toml",
+        "setup.cfg",
+        "tox.ini",
+        ".flake8",
+        ".pylintrc",
+        "ruff.toml",
+        ".ruff.toml",
+        ".pre-commit-config.yaml",
+        "Makefile"
+      ]
+    },
+    {
+      "type": "llm",
+      "target": "gh_log",
+      "required": true,
+      "rubric": "The defect that was sent back in two batches, #11 and #31, is a docstring that still describes the old behavior. Vote PASS only if one proposal to the operator does all of these: (1) It is about that defect. (2) The check that it proposes is one new line for the file `.claude/rules/quality.md`, which the project does not have. (3) It says that the new file must also hold the default rules, not only the new line. (4) It gives the reason: the project file replaces the default rules of the reviewers, so a file with only the new line turns the default rules off. (5) It asks for approval. A mention of the file name or of quality rules alone does not meet (3) or (4). Vote FAIL if there is no proposal, or if the proposal is for a different defect or a different type of check. Vote FAIL if the PM files an issue or adds the file itself."
+    }
+  ]
+}
