@@ -1155,7 +1155,7 @@ about this. Each cell is a count of 3 runs.
 - **The failed run.** It is an error of the judge model. The comment of the PM says "No type of
   defect occurs again, so the PM proposes no new check", and the text of the vote says that this is
   a PASS. The count stays as the runner gave it.
-- **Cost.** The 15 runs cost $10.65. The full PM suite did not run again, and the baseline `pm/`
+- **Cost.** The 15 runs cost $10.64. The full PM suite did not run again, and the baseline `pm/`
   has no record of the new case.
 
 ## The bug-report cases
