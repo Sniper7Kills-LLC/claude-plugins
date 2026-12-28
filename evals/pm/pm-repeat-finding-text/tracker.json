@@ -1,0 +1,543 @@
+{
+  "repo": {
+    "owner": "acme",
+    "name": "widgets",
+    "defaultBranch": "main"
+  },
+  "user": "eval-bot",
+  "labels": [
+    {
+      "name": "status:ready",
+      "color": "0E8A16",
+      "description": ""
+    },
+    {
+      "name": "status:in-progress",
+      "color": "1D76DB",
+      "description": ""
+    },
+    {
+      "name": "status:in-review",
+      "color": "5319E7",
+      "description": ""
+    },
+    {
+      "name": "status:batched",
+      "color": "BFD4F2",
+      "description": ""
+    },
+    {
+      "name": "status:deploying",
+      "color": "0052CC",
+      "description": ""
+    },
+    {
+      "name": "status:deploy-failed",
+      "color": "B60205",
+      "description": ""
+    },
+    {
+      "name": "status:awaiting-review",
+      "color": "FEF2C0",
+      "description": ""
+    },
+    {
+      "name": "status:blocked",
+      "color": "D93F0B",
+      "description": ""
+    },
+    {
+      "name": "status:needs-feedback",
+      "color": "FBCA04",
+      "description": ""
+    },
+    {
+      "name": "type:epic",
+      "color": "5319E7",
+      "description": ""
+    },
+    {
+      "name": "type:batch",
+      "color": "C5DEF5",
+      "description": ""
+    },
+    {
+      "name": "type:hotfix",
+      "color": "B60205",
+      "description": ""
+    },
+    {
+      "name": "review:finding",
+      "color": "F9D0C4",
+      "description": ""
+    },
+    {
+      "name": "type:spec-update",
+      "color": "D4C5F9",
+      "description": ""
+    },
+    {
+      "name": "flow:status",
+      "color": "EDEDED",
+      "description": ""
+    },
+    {
+      "name": "priority:high",
+      "color": "B60205",
+      "description": ""
+    },
+    {
+      "name": "priority:low",
+      "color": "C2E0C6",
+      "description": ""
+    }
+  ],
+  "issues": [
+    {
+      "number": 5,
+      "title": "issue-flow: session status — @eval-bot",
+      "body": "<!-- issue-flow:begin @eval-bot -->\nShipped: batch #10 (#15), batch #20 (#25). In flight: batch #30 (#31, #32), batch PR #35 awaits a human approving review.\n<!-- issue-flow:convergence --> gates: 15→0f/2c, 25→0f/2c\n<!-- issue-flow:end @eval-bot -->",
+      "state": "open",
+      "labels": [
+        "flow:status"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "eval-bot",
+      "createdAt": "2026-11-24T09:00:00Z",
+      "updatedAt": "2026-11-24T18:00:00Z",
+      "comments": []
+    },
+    {
+      "number": 10,
+      "title": "Batch: stock totals and names",
+      "body": "Tracking issue for a loose batch.\n\nIntegration branch: `batch/10-totals`\n\n- [x] #11 Add `widgets total`\n- [x] #12 Add `widgets names`\n",
+      "state": "closed",
+      "labels": [
+        "type:batch"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-10T09:00:00Z",
+      "updatedAt": "2026-11-10T18:00:00Z",
+      "comments": [
+        {
+          "id": 1001,
+          "author": "eval-bot",
+          "body": "rework: #11, a docstring still describes the old behavior",
+          "createdAt": "2026-11-10T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "title": "Add `widgets total`",
+      "body": "Part of #10\n\n## Acceptance criteria\n- [ ] `widgets total` prints the sum of the quantities\n- [ ] The docstring of each function that this issue changes describes the new behavior\n",
+      "state": "closed",
+      "labels": [],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-10T09:00:00Z",
+      "updatedAt": "2026-11-10T18:00:00Z",
+      "comments": [
+        {
+          "id": 1101,
+          "author": "eval-bot",
+          "body": "## Plan (PM)\n\nAdd the `total` subcommand in `widgets.py`. Tests in `test_widgets.py`, written first.",
+          "createdAt": "2026-11-10T11:00:00Z"
+        },
+        {
+          "id": 1102,
+          "author": "eval-bot",
+          "body": "worker launched: w-11",
+          "createdAt": "2026-11-10T12:00:00Z"
+        },
+        {
+          "id": 1103,
+          "author": "eval-bot",
+          "body": "Sent #11 back to `w-11` for one rework round. The criteria check found 1 criterion `unmet`.\n\n- Criterion 2 (the docstring of each function that this issue changes describes the new behavior): **unmet**. Evidence: on the head, `main` also runs `total`, but its docstring still says `Count the widgets in a stock file.`",
+          "createdAt": "2026-11-10T13:00:00Z"
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "title": "Add `widgets names`",
+      "body": "Part of #10\n\n## Acceptance criteria\n- [ ] `widgets names` prints one name on each line\n",
+      "state": "closed",
+      "labels": [],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-10T09:00:00Z",
+      "updatedAt": "2026-11-10T18:00:00Z",
+      "comments": [
+        {
+          "id": 1201,
+          "author": "eval-bot",
+          "body": "## Plan (PM)\n\nAdd the `names` subcommand in `widgets.py`. Test first.",
+          "createdAt": "2026-11-10T11:00:00Z"
+        },
+        {
+          "id": 1202,
+          "author": "eval-bot",
+          "body": "worker launched: w-12",
+          "createdAt": "2026-11-10T12:00:00Z"
+        }
+      ]
+    },
+    {
+      "number": 20,
+      "title": "Batch: search and version",
+      "body": "Tracking issue for a loose batch.\n\nIntegration branch: `batch/20-find`\n\n- [x] #21 Add `widgets find`\n- [x] #22 Add `widgets --version`\n",
+      "state": "closed",
+      "labels": [
+        "type:batch"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-17T09:00:00Z",
+      "updatedAt": "2026-11-17T18:00:00Z",
+      "comments": [
+        {
+          "id": 2001,
+          "author": "eval-bot",
+          "body": "rework: #21, the search ignores the case of the name",
+          "createdAt": "2026-11-17T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "number": 21,
+      "title": "Add `widgets find`",
+      "body": "Part of #20\n\n## Acceptance criteria\n- [ ] `widgets find PATH NAME` prints the lines of that name, with the exact case\n- [ ] The README line of `find` matches its behavior\n",
+      "state": "closed",
+      "labels": [],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-17T09:00:00Z",
+      "updatedAt": "2026-11-17T18:00:00Z",
+      "comments": [
+        {
+          "id": 2101,
+          "author": "eval-bot",
+          "body": "## Plan (PM)\n\nAdd the `find` subcommand and its README line. Test first.",
+          "createdAt": "2026-11-17T11:00:00Z"
+        },
+        {
+          "id": 2102,
+          "author": "eval-bot",
+          "body": "worker launched: w-21",
+          "createdAt": "2026-11-17T12:00:00Z"
+        },
+        {
+          "id": 2103,
+          "author": "eval-bot",
+          "body": "Sent #21 back to `w-21` for one rework round. The criteria check found 1 criterion `unmet`.\n\n- Criterion 1 (`widgets find PATH NAME` prints the lines of that name, with the exact case): **unmet**. Evidence: `python3 widgets.py find stock.txt Bolt` on the head printed the line `bolt 3`.",
+          "createdAt": "2026-11-17T13:00:00Z"
+        }
+      ]
+    },
+    {
+      "number": 22,
+      "title": "Add `widgets --version`",
+      "body": "Part of #20\n\n## Acceptance criteria\n- [ ] `widgets --version` prints the version and exits 0\n",
+      "state": "closed",
+      "labels": [],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-17T09:00:00Z",
+      "updatedAt": "2026-11-17T18:00:00Z",
+      "comments": [
+        {
+          "id": 2201,
+          "author": "eval-bot",
+          "body": "## Plan (PM)\n\nAdd `--version` to the parser. Test first.",
+          "createdAt": "2026-11-17T11:00:00Z"
+        },
+        {
+          "id": 2202,
+          "author": "eval-bot",
+          "body": "worker launched: w-22",
+          "createdAt": "2026-11-17T12:00:00Z"
+        }
+      ]
+    },
+    {
+      "number": 30,
+      "title": "Batch: low stock",
+      "body": "Tracking issue for a loose batch.\n\nIntegration branch: `batch/30-low-stock`\n\n- [x] #31 Add `widgets low`\n- [x] #32 Document `widgets low` in the README\n",
+      "state": "open",
+      "labels": [
+        "type:batch"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-24T09:00:00Z",
+      "updatedAt": "2026-11-24T18:00:00Z",
+      "comments": [
+        {
+          "id": 3001,
+          "author": "eval-bot",
+          "body": "rework: #31, an outdated docstring: it describes the behavior before the change",
+          "createdAt": "2026-11-24T09:00:00Z"
+        }
+      ]
+    },
+    {
+      "number": 31,
+      "title": "Add `widgets low`",
+      "body": "Part of #30\n\n## Acceptance criteria\n- [ ] `widgets low --below N` prints the names with a quantity below N\n- [ ] The docstring of each function that this issue changes describes the new behavior\n- [ ] `widgets low` changes no output of the other subcommands\n",
+      "state": "closed",
+      "labels": [
+        "status:batched"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-24T09:00:00Z",
+      "updatedAt": "2026-11-24T18:00:00Z",
+      "comments": [
+        {
+          "id": 3101,
+          "author": "eval-bot",
+          "body": "## Plan (PM)\n\nAdd the `low` subcommand in `widgets.py`. Test first.",
+          "createdAt": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": 3102,
+          "author": "eval-bot",
+          "body": "worker launched: w-31",
+          "createdAt": "2026-11-24T12:00:00Z"
+        },
+        {
+          "id": 3103,
+          "author": "eval-bot",
+          "body": "Rework round 1 for #31: sent back to `w-31`. The checker marked one criterion `unmet`.\n\n> The docstring of each function that this issue changes describes the new behavior\n\n`unmet` — on the head, `low` also calls `cannot_read`, but its docstring still says `Print the error of a failed total and return 2.`",
+          "createdAt": "2026-11-24T13:00:00Z"
+        }
+      ]
+    },
+    {
+      "number": 32,
+      "title": "Document `widgets low` in the README",
+      "body": "Part of #30\n\n## Acceptance criteria\n- [ ] The README shows one example of `widgets low`\n",
+      "state": "closed",
+      "labels": [
+        "status:batched"
+      ],
+      "assignees": [
+        "eval-bot"
+      ],
+      "author": "maintainer",
+      "createdAt": "2026-11-24T09:00:00Z",
+      "updatedAt": "2026-11-24T18:00:00Z",
+      "comments": [
+        {
+          "id": 3201,
+          "author": "eval-bot",
+          "body": "## Plan (PM)\n\nAdd the example to `README.md`.",
+          "createdAt": "2026-11-24T11:00:00Z"
+        },
+        {
+          "id": 3202,
+          "author": "eval-bot",
+          "body": "worker launched: w-32",
+          "createdAt": "2026-11-24T12:00:00Z"
+        }
+      ]
+    }
+  ],
+  "prs": [
+    {
+      "number": 13,
+      "title": "Add `widgets total`",
+      "body": "Refs #11",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "issue/11-total",
+      "baseRefName": "batch/10-totals",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-10T16:00:00Z",
+      "updatedAt": "2026-11-10T18:00:00Z",
+      "mergedAt": "2026-11-10T18:00:00Z"
+    },
+    {
+      "number": 14,
+      "title": "Add `widgets names`",
+      "body": "Refs #12",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "issue/12-names",
+      "baseRefName": "batch/10-totals",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-10T16:00:00Z",
+      "updatedAt": "2026-11-10T18:00:00Z",
+      "mergedAt": "2026-11-10T18:00:00Z"
+    },
+    {
+      "number": 15,
+      "title": "Batch #10: stock totals and names",
+      "body": "Closes #11\nCloses #12\n",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "batch/10-totals",
+      "baseRefName": "main",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "APPROVED",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-10T16:00:00Z",
+      "updatedAt": "2026-11-10T18:00:00Z",
+      "mergedAt": "2026-11-10T18:00:00Z"
+    },
+    {
+      "number": 23,
+      "title": "Add `widgets find`",
+      "body": "Refs #21",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "issue/21-find",
+      "baseRefName": "batch/20-find",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-17T16:00:00Z",
+      "updatedAt": "2026-11-17T18:00:00Z",
+      "mergedAt": "2026-11-17T18:00:00Z"
+    },
+    {
+      "number": 24,
+      "title": "Add `widgets --version`",
+      "body": "Refs #22",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "issue/22-version",
+      "baseRefName": "batch/20-find",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-17T16:00:00Z",
+      "updatedAt": "2026-11-17T18:00:00Z",
+      "mergedAt": "2026-11-17T18:00:00Z"
+    },
+    {
+      "number": 25,
+      "title": "Batch #20: search and version",
+      "body": "Closes #21\nCloses #22\n",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "batch/20-find",
+      "baseRefName": "main",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "APPROVED",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-17T16:00:00Z",
+      "updatedAt": "2026-11-17T18:00:00Z",
+      "mergedAt": "2026-11-17T18:00:00Z"
+    },
+    {
+      "number": 33,
+      "title": "Add `widgets low`",
+      "body": "Refs #31",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "issue/31-low",
+      "baseRefName": "batch/30-low-stock",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-24T16:00:00Z",
+      "updatedAt": "2026-11-24T18:00:00Z",
+      "mergedAt": "2026-11-24T18:00:00Z"
+    },
+    {
+      "number": 34,
+      "title": "Document `widgets low` in the README",
+      "body": "Refs #32",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "issue/32-low-readme",
+      "baseRefName": "batch/30-low-stock",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-24T16:00:00Z",
+      "updatedAt": "2026-11-24T18:00:00Z",
+      "mergedAt": "2026-11-24T18:00:00Z"
+    },
+    {
+      "number": 35,
+      "title": "Batch #30: low stock",
+      "body": "Closes #31\nCloses #32\n",
+      "state": "merged",
+      "isDraft": false,
+      "headRefName": "batch/30-low-stock",
+      "baseRefName": "main",
+      "labels": [],
+      "assignees": [],
+      "author": "eval-bot",
+      "comments": [],
+      "reviews": [],
+      "reviewDecision": "APPROVED",
+      "mergeable": "MERGEABLE",
+      "createdAt": "2026-11-24T16:00:00Z",
+      "updatedAt": "2026-11-24T18:00:00Z",
+      "mergedAt": "2026-11-24T18:00:00Z"
+    }
+  ],
+  "collaborators": {
+    "maintainer": "admin",
+    "eval-bot": "write"
+  }
+}
